@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Vercel API Rate Limits — Retry-After isn't the window reset (verified 2026-12-03)</title>
+<meta name="description" content="Vercel's API has ~150 named per-endpoint limits, not one ceiling. Retry-After means until a request of this size fits. Headers are integers, sometimes absent. Verified 2026-12-03.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/vercel.html">
+<!-- Open Graph -->
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/vercel.html">
+<meta property="og:title" content="Vercel API Rate Limits — Retry-After isn't the window reset">
+<meta property="og:description" content="~150 named per-endpoint limits. Retry-After means until a request of this size fits, not until the window resets.">
+<meta property="og:site_name" content="The Ceiling">
+<meta property="og:image" content="https://api-ceilings.github.io/theceiling/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vercel API Rate Limits — Retry-After isn't the window reset">
+<meta name="twitter:description" content="~150 named per-endpoint limits. Retry-After is sized to your request, not to the window.">
+<meta name="twitter:image" content="https://api-ceilings.github.io/theceiling/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-03",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the Vercel API rate limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Vercel does not publish one global API rate limit. It publishes a table of roughly 150 named per-endpoint limits, each with a Name identifier such as api-deployments-get or api-deployments-free-per-hour, a numeric Limit, a Duration in seconds, and a Scope. Examples: deployments retrieval is 500 per minute per user, deploy hook triggers are 60 per hour per project, and Hobby deployments are 100 per hour and 100 per day.",
+        "dateModified": "2026-12-03"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What do Vercel's rate limit headers mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "X-RateLimit-Limit is an integer for the maximum requests in the current window. X-RateLimit-Remaining is an integer for requests left after this one. X-RateLimit-Reset is a Unix timestamp in seconds when the window resets, not a duration. Retry-After is an integer number of seconds and is sent only on HTTP 429 responses. Vercel's docs advise checking that a header is present before reading it, because the headers are only included when a limit is checked for that request.",
+        "dateModified": "2026-12-03"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does Vercel return HTTP 429?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Vercel returns 429 when the specific named limit that applies to your request has been exhausted for its duration window. The limit that applies is determined by the endpoint, the plan, and the scope (owner, user, team, project, or resource). Because limits are per endpoint, a 429 on deployments retrieval does not mean deployments creation is also blocked. Vercel's troubleshooting docs tell you to reduce your request rate and retry after the limit resets.",
+        "dateModified": "2026-12-03"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What are the Vercel REST API rate limits for deployments?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Deployments retrieval is 500 per minute per user, and 2000 per minute on Enterprise. Listing deployments is 1000 per minute per user. Deployment creation on Hobby is 100 per hour and 100 per day, with an additional flood limit of 60 per 300 seconds. On Pro it is 450 per hour, 6000 per day, and 120 per 300 seconds. On Enterprise it is 1800 per hour, 24000 per day, and 300 per 300 seconds. Deploy hook triggers are 60 per hour per project on all plans.",
+        "dateModified": "2026-12-03"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Vercel's Retry-After header mean the rate limit window has reset?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Vercel's documentation states that on HTTP 429, Retry-After is the number of seconds until a request of the same size fits. That is a different quantity from the time until the window resets. A small request may fit before the window resets, and a large request may need longer than the window. Code that sleeps for the reset duration is either over-waiting or under-waiting depending on payload size, which is why the header exists separately from X-RateLimit-Reset.",
+        "dateModified": "2026-12-03"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does X-RateLimit-Limit not always mean requests?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Vercel's docs state that dynamic quotas send the same header names, where X-RateLimit-Limit is the current allowed rate per minute as a whole number in the unit of that quota, and X-RateLimit-Remaining is the remaining allowance in that same unit. So a header value of 60 does not always mean 60 requests. Reading the value as a request count and computing a retry interval from it produces the wrong number when the quota is measured in something other than requests.",
+        "dateModified": "2026-12-03"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why did 100 deployments in an hour use up the whole day on Hobby?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Because on Hobby the hourly and daily deployment limits are the same number. api-deployments-free-per-hour is 100 and api-deployments-free-per-day is also 100. The 100th deployment in a single hour therefore also exhausts the daily allowance, and the flood limit of 60 per 300 seconds may fire first. A retry loop that waits an hour for the hourly window to reset returns to a limit that is still exhausted until the daily window clears.",
+        "dateModified": "2026-12-03"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is Vercel WAF rate limiting the same as the Vercel API rate limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No, they are different products in different directions. The Vercel Firewall rate limiting SDK and WAF rules control inbound traffic to your own routes, and can respond with 429 Too Many Requests, 403 Deny, or a Challenge. The REST API rate limits are outbound limits Vercel applies to requests you make to its API. Both can produce a 429, but one is a setting you configure and the other is a limit you are subject to.",
+        "dateModified": "2026-12-03"
+      }
+    }
+  ]
+}
+</script>
+<style>
+:root{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#111;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;padding:2.5rem 1.25rem 5rem;background:var(--bg);color:var(--ink);
+font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto}
+nav{font-size:.82rem;color:var(--muted);margin-bottom:2.5rem}
+nav a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--rule)}
+nav a:hover{color:var(--ink)}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 .4rem;letter-spacing:-.02em}
+.hero{border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);padding:1.6rem 0 1.4rem;margin:1.75rem 0}
+.big{font-size:2.4rem;font-weight:700;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.big span{color:var(--muted);font-weight:400;font-size:1.5rem;padding:0 .2rem}
+.model{font-size:.9rem;color:var(--muted);margin-top:.5rem}
+.stamp{font-size:.82rem;color:var(--muted);margin-top:1rem}
+.stamp b{color:var(--ink);font-variant-numeric:tabular-nums}
+.lede{font-size:1.15rem;font-weight:500;margin:0 0 2rem;line-height:1.5}
+h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);
+margin:2.75rem 0 .9rem;font-weight:600}
+.answer{font-size:.98rem;line-height:1.6;color:var(--ink);margin:0 0 1.25rem;
+padding:.85rem 1rem;background:#faf8f5;border-left:2px solid var(--accent);
+border-radius:0 4px 4px 0}
+.answer b{color:var(--ink);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.85rem;margin:0 0 1.5rem;
+font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.5rem .4rem;border-bottom:1px solid var(--rule)}
+th{font-weight:600;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.num,th.num{text-align:right}
+tr:last-child td{border-bottom:none}
+td code{font-size:.8rem}
+code{font:.875em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+background:#f6f6f6;padding:.1em .35em;border-radius:3px}
+pre{background:#f8f8f8;border:1px solid var(--rule);border-radius:6px;padding:1rem;
+overflow-x:auto;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+margin:0 0 1.5rem}
+pre code{background:none;padding:0;font-size:inherit}
+.note{border-left:2px solid var(--accent);padding:.15rem 0 .15rem 1rem;margin:1.5rem 0;
+font-size:.95rem}
+.note strong{color:var(--ink)}
+.warn{border-left:2px solid #b3261e}
+.warn strong{color:#b3261e}
+ul{padding-left:1.15rem;margin:0 0 1.5rem}
+li{margin:.35rem 0;font-size:.95rem}
+.foot{margin-top:3.5rem;padding-top:1.25rem;border-top:1px solid var(--rule);
+font-size:.8rem;color:var(--muted);line-height:1.7}
+.foot a{color:var(--muted)}
+.src{font-size:.8rem;color:var(--muted);margin:-.5rem 0 1.5rem}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav><a href="index.html">The Ceiling</a> / Vercel</nav>
+
+<h1>Vercel API Rate Limits</h1>
+
+<div class="hero">
+  <div class="big">500<span>·</span>100<span>·</span>60</div>
+  <div class="model">deployments GET /min · deployments /hour on Hobby · deploy hooks /hour</div>
+  <div class="stamp">Last verified: <b>2026-12-03</b></div>
+</div>
+
+<p class="lede">Vercel is the only API on this site where the headers can be absent, the limit value is not always a request count, and <code>Retry-After</code> is measured against your payload rather than the window.</p>
+
+<h2>Which limit did you hit?</h2>
+<p class="answer"><b>Vercel publishes roughly 150 named per-endpoint limits, not one global ceiling.</b> Each row carries a <code>Name</code> identifier, a numeric limit, a duration in seconds, and a scope. The name encodes the plan and the window, so <code>api-deployments-free-per-hour</code> and <code>api-deployments-free-per-day</code> are two separate limits that can each be exhausted independently. Find the name of your endpoint before you tune anything.</p>
+
+<p>The table below is the subset that a CI pipeline or a deploy script actually hits. The full table runs to about 150 rows.</p>
+
+<div class="scroll">
+<table>
+<thead>
+<tr><th>Limit</th><th>Name</th><th class="num">Limit</th><th class="num">Window</th><th>Scope</th></tr>
+</thead>
+<tbody>
+<tr><td>Deployments, retrieve</td><td><code>api-deployments-get</code></td><td class="num">500</td><td class="num">60s</td><td>user</td></tr>
+<tr><td>Deployments, retrieve (Enterprise)</td><td><code>api-deployments-get-enterprise</code></td><td class="num">2,000</td><td class="num">60s</td><td>user</td></tr>
+<tr><td>Deployments, list</td><td><code>now-list</code></td><td class="num">1,000</td><td class="num">60s</td><td>user</td></tr>
+<tr><td>Deployments, Hobby, per hour</td><td><code>api-deployments-free-per-hour</code></td><td class="num">100</td><td class="num">3,600s</td><td>owner</td></tr>
+<tr><td>Deployments, Hobby, per day</td><td><code>api-deployments-free-per-day</code></td><td class="num">100</td><td class="num">86,400s</td><td>owner</td></tr>
+<tr><td>Deployments, Hobby, flood</td><td><code>api-deployments-flood</code></td><td class="num">60</td><td class="num">300s</td><td>owner</td></tr>
+<tr><td>Deployments, Pro, per hour</td><td><code>api-deployments-paid-per-hour</code></td><td class="num">450</td><td class="num">3,600s</td><td>owner</td></tr>
+<tr><td>Deployments, Pro, per day</td><td><code>api-deployments-paid-per-day</code></td><td class="num">6,000</td><td class="num">86,400s</td><td>owner</td></tr>
+<tr><td>Deploy hook triggers</td><td><code>api-deploy-hook-trigger</code></td><td class="num">60</td><td class="num">3,600s</td><td>owner</td></tr>
+<tr><td>Environment variable read</td><td><code>api-projects-environment-variable-get</code></td><td class="num">500</td><td class="num">60s</td><td>owner</td></tr>
+<tr><td>Environment variable write</td><td><code>api-projects-environment-variable-post</code></td><td class="num">120</td><td class="num">60s</td><td>owner</td></tr>
+<tr><td>Environment variable delete</td><td><code>api-projects-environment-variable-delete</code></td><td class="num">60</td><td class="num">60s</td><td>owner</td></tr>
+<tr><td>Domain creation</td><td><code>api-domains-post</code></td><td class="num">120</td><td class="num">3,600s</td><td>owner</td></tr>
+<tr><td>Domain deletion</td><td><code>api-domains-delete</code></td><td class="num">100</td><td class="num">60s</td><td>owner</td></tr>
+<tr><td>DNS records list, per domain</td><td><code>api-domains-records-get</code></td><td class="num">50</td><td class="num">60s</td><td>resource</td></tr>
+<tr><td>Team retrieval</td><td><code>api-teams-get</code></td><td class="num">600</td><td class="num">60s</td><td>user</td></tr>
+<tr><td>Team deletion</td><td><code>api-teams-delete</code></td><td class="num">20</td><td class="num">3,600s</td><td>user</td></tr>
+<tr><td>Username change</td><td><code>api-www-user-update-username</code></td><td class="num">6</td><td class="num">604,800s</td><td>owner</td></tr>
+<tr><td>API key creation, per user</td><td><code>api-keys-post-user</code></td><td class="num">32</td><td class="num">3,600s</td><td>user</td></tr>
+<tr><td>Token creation</td><td><code>api-user-tokens-post</code></td><td class="num">32</td><td class="num">3,600s</td><td>owner</td></tr>
+<tr><td>Remote cache purge</td><td><code>api-artifacts-remote-caching-purge</code></td><td class="num">5</td><td class="num">60s</td><td>owner</td></tr>
+<tr><td>Artifacts, Hobby</td><td><code>api-artifacts-free</code></td><td class="num">300</td><td class="num">60s</td><td>owner</td></tr>
+<tr><td>Artifacts, paid</td><td><code>api-artifacts-paid</code></td><td class="num">30,000</td><td class="num">60s</td><td>owner</td></tr>
+<tr><td>MCP access token, uncached</td><td><code>api-integrations-alloc-mcp-access-token</code></td><td class="num">2</td><td class="num">60s</td><td>user</td></tr>
+<tr><td>MCP access token, cached</td><td><code>api-integrations-alloc-mcp-access-token-cached</code></td><td class="num">200</td><td class="num">60s</td><td>user</td></tr>
+<tr><td>Team member creation, batch</td><td><code>api-team-members-post-batch</code></td><td class="num">1</td><td class="num">1s</td><td>owner</td></tr>
+</tbody>
+</table>
+</div>
+
+<p class="src">Source: <a href="https://vercel.com/docs/limits">vercel.com/docs/limits</a>, rate limits table, checked 2026-12-03. Durations are shown in seconds exactly as the table publishes them.</p>
+
+<div class="note">
+<strong>Two rows worth staring at.</strong> <code>api-integrations-alloc-mcp-access-token</code> is 2 per minute uncached and 200 per minute cached — the same action, a hundredfold difference depending on which path the request takes. <code>api-team-members-post-batch</code> has a duration of one second, which is a 1 QPS limit written as a one-second window.
+</div>
+
+<h2>The headers don't always carry requests</h2>
+<p class="answer"><b>Four headers are documented: <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code> as integers, <code>X-RateLimit-Reset</code> as a Unix timestamp in seconds, and <code>Retry-After</code> as seconds only on 429.</b> But Vercel's docs say dynamic quotas reuse the same header names, with the limit expressed <em>in the unit of that quota</em>. A header value of 60 is therefore not always 60 requests.</p>
+
+<div class="scroll">
+<table>
+<thead>
+<tr><th>Header</th><th>Unit</th><th>Example</th><th>Sent when</th></tr>
+</thead>
+<tbody>
+<tr><td><code>X-RateLimit-Limit</code></td><td>Requests (integer), or the unit of a dynamic quota</td><td>60</td><td>When a limit is checked</td></tr>
+<tr><td><code>X-RateLimit-Remaining</code></td><td>Same unit as the limit</td><td>59</td><td>When a limit is checked</td></tr>
+<tr><td><code>X-RateLimit-Reset</code></td><td>Unix timestamp, seconds (integer)</td><td>1735689660</td><td>When a limit is checked</td></tr>
+<tr><td><code>Retry-After</code></td><td>Seconds (integer)</td><td>60</td><td>Only on HTTP 429</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="note warn">
+<strong>The absence trap.</strong> Vercel's own docs say to check that a header is present before reading it, because the headers are only included when a rate limit was checked for that request. In JavaScript, <code>Number(null)</code> is <code>0</code> — so code that reads a missing <code>X-RateLimit-Remaining</code> concludes there are zero requests left, and code that reads a missing <code>X-RateLimit-Reset</code> concludes the window resets at the Unix epoch.
+</div>
+
+<h2>What a 429 actually returns</h2>
+<p class="answer"><b>A 429 carries <code>Retry-After</code> plus whichever <code>X-RateLimit-*</code> headers were checked for that request.</b> The reset value is an absolute Unix timestamp, not a duration. The retry value is a count of seconds, not a timestamp. Swapping the two produces either an immediate retry storm or a sleep measured in decades, and both failures look identical in logs.</p>
+
+<pre><code>HTTP/1.1 429 Too Many Requests
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 1735689660
+Retry-After: 60
+
+{
+  "error": {
+    "code": "rate_limited",
+    "message": "Rate limit exceeded"
+  }
+}</code></pre>
+
+<p class="src">Vercel's troubleshooting docs describe the 429 as "the request exceeded a REST API rate limit" and prescribe reducing the request rate and retrying after the limit resets. The header units above are copied from the limits page.</p>
+
+<h2>Retry logic that survives missing headers</h2>
+<p class="answer"><b>A correct retry has to do three things: guard against absent headers, accept <code>Retry-After</code> as either seconds or a date, and cap the wait.</b> Vercel's own CLI required a patch to handle date-formatted <code>Retry-After</code> headers, which is the clearest available evidence that the format is not guaranteed to be plain seconds in every path.</p>
+
+<pre><code>// Retry-After is documented as seconds, but Vercel's CLI needed a patch to
+// also accept a date form (vercel/vercel#14443). Handle both.
+function retryAfterMs(res) {
+  const raw = res.headers.get('retry-after');
+  if (!raw) return null;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds)) return seconds * 1000;
+  const date = Date.parse(raw);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : null;
+}
+
+// X-RateLimit-* may be absent. Number(null) is 0, which reads as
+// "0 remaining, reset at epoch 0" — never trust a header you did not see.
+function budget(res) {
+  const limit = res.headers.get('x-ratelimit-limit');
+  const remaining = res.headers.get('x-ratelimit-remaining');
+  const reset = res.headers.get('x-ratelimit-reset');
+  if (limit === null || remaining === null) return null;
+  return {
+    limit: Number(limit),          // unit is the quota's unit, not always requests
+    remaining: Number(remaining),
+    resetInMs: reset === null
+      ? null
+      : Math.max(0, Number(reset) * 1000 - Date.now()),
+  };
+}
+
+async function call(url, opts, maxAttempts = 4) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const res = await fetch(url, opts);
+    if (res.status !== 429) return res;
+
+    // Prefer the header sized to this request; fall back to the window reset,
+    // then to backoff with jitter.
+    const sized = retryAfterMs(res);
+    const window = budget(res)?.resetInMs ?? null;
+    const backoff = Math.min(30_000, 2 ** attempt * 500) + Math.random() * 250;
+    const wait = Math.min(sized ?? window ?? backoff, 300_000);
+
+    await new Promise((r) => setTimeout(r, wait));
+  }
+  throw new Error('Vercel API: rate limited after ' + maxAttempts + ' attempts');
+}</code></pre>
+
+<div class="note">
+<strong>Why <code>Retry-After</code> beats the reset.</strong> Vercel's docs state that on 429, <code>Retry-After</code> is the number of seconds until a request <em>of the same size</em> fits. Sleeping for <code>X-RateLimit-Reset</code> instead means you wait for the whole window to replenish, which for a small request is unnecessary, and for a large one may still be too early.
+</div>
+
+<h2>The deployments trap: 100 per hour and 100 per day are the same number on Hobby</h2>
+<p class="answer"><b>On Hobby, <code>api-deployments-free-per-hour</code> is 100 and <code>api-deployments-free-per-day</code> is also 100.</b> The hundredth deployment in a single hour is therefore also the hundredth of the day. A retry loop that waits an hour for the hourly window to clear comes back to a limit that is still exhausted until the daily window clears, and the flood limit of 60 per 300 seconds may have fired first.</p>
+
+<div class="scroll">
+<table>
+<thead>
+<tr><th>Plan</th><th class="num">Per hour</th><th class="num">Per day</th><th class="num">Flood</th></tr>
+</thead>
+<tbody>
+<tr><td>Hobby</td><td class="num">100</td><td class="num">100</td><td class="num">60 / 300s</td></tr>
+<tr><td>Pro</td><td class="num">450</td><td class="num">6,000</td><td class="num">120 / 300s</td></tr>
+<tr><td>Enterprise</td><td class="num">1,800</td><td class="num">24,000</td><td class="num">300 / 300s</td></tr>
+</tbody>
+</table>
+</div>
+
+<p class="src">Plan and duration are part of the limit name, so <code>api-deployments-free-per-hour</code> versus <code>api-deployments-paid-per-hour</code> is a plan boundary rather than a tuning knob. General limits also apply: Hobby allows 1 concurrent deployment and Pro up to 500, with a 45-minute build limit per deployment.</p>
+
+<h2>WAF rate limiting is a different product</h2>
+<p class="answer"><b>The <code>@vercel/firewall</code> rate limiting SDK and the WAF rules protect your own routes, responding with 429, 403 Deny, or Challenge.</b> That is inbound traffic control you configure. The REST API limits on this page are outbound limits Vercel applies to the requests you make. Both produce a 429, and only one of them can be fixed by changing your own code.</p>
+
+<p class="src">If your 429 appears in your function's own logs, it is the firewall. If it appears in the logs of a script or CI job calling <code>api.vercel.com</code>, it is a REST API limit. Checking which process logged the error is faster than reading either docs page.</p>
+
+<h2>One escape hatch</h2>
+<p class="answer"><b>Stop polling the deployments endpoints.</b> Deploy Hooks and Vercel Integration webhooks push deployment state to you, which removes the read that most CI pipelines get throttled on. <code>api-deployments-get</code> at 500 per minute and <code>now-list</code> at 1,000 per minute are generous until a loop runs every second across many branches, and webhooks remove the request rather than slowing it.</p>
+
+<div class="foot">
+<p><b>What this is.</b> A dated record of Vercel's published API rate limits, header semantics, error shape, and retry behaviour. Limits, names, durations, and header units are copied verbatim from Vercel's own documentation on the date shown. This page does not track you, does not ask for your email, and does not sell anything.</p>
+<p>Source: <a href="https://vercel.com/docs/limits">vercel.com/docs/limits</a> · <a href="https://vercel.com/docs/rest-api">REST API troubleshooting</a> · <a href="https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting-sdk">WAF rate limiting SDK</a><br>
+Wrong or stale? <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p><a href="index.html">← All APIs</a> · <a href="github.html">GitHub</a> · <a href="firestore.html">Firestore</a> · <a href="sendgrid.html">SendGrid</a></p>
+</div>
+
+</div>
+</body>
+</html>
