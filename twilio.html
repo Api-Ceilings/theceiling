@@ -3,9 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Twilio API Rate Limits — 100 concurrent REST requests, 1 MPS per long code (verified 2026-11-11)</title>
+<title>Twilio Rate Limits — Backoff doesn't fix a concurrency 429 (verified 2026-11-11)</title>
 <meta name="description" content="Twilio API: ~100 concurrent REST requests. 1 MPS on unverified long code, 100 MPS short code. 429/20429 is never processed, safe to retry. Verified 2026-11-11.">
 <link rel="canonical" href="https://api-ceilings.github.io/theceiling/twilio.html">
+<!-- Open Graph -->
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/twilio.html">
+<meta property="og:title" content="Twilio Rate Limits — Backoff doesn't fix a concurrency 429">
+<meta property="og:description" content="~100 concurrent REST requests. 429/20429 is never processed, safe to retry. But backoff doesn't fix a concurrency 429 — a semaphore does.">
+<meta property="og:site_name" content="The Ceiling">
+<meta property="og:image" content="https://api-ceilings.github.io/theceiling/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Twilio Rate Limits — Backoff doesn't fix a concurrency 429">
+<meta name="twitter:description" content="429/20429 is safe to retry. Backoff doesn't fix it — fewer simultaneous connections does.">
+<meta name="twitter:image" content="https://api-ceilings.github.io/theceiling/og-image.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -141,7 +155,7 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 
 <nav><a href="index.html">The Ceiling</a> / Twilio</nav>
 
-<h1>Twilio API Rate Limits</h1>
+<h1>Twilio Rate Limits: Backoff Doesn't Fix a Concurrency 429</h1>
 
 <div class="hero">
   <div class="big">100<span>·</span>1<span>·</span>100</div>
