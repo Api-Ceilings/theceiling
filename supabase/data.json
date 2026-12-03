@@ -1,0 +1,97 @@
+{
+  "api": "supabase",
+  "product": "Supabase (Postgres, Auth, Storage, Edge Functions, Realtime)",
+  "last_verified_at": "2026-12-04",
+  "source": "https://supabase.com/docs/guides/platform/compute-and-disk",
+  "limiting_model": "per_service",
+  "note": "Supabase has no single rate limit. Each service has its own limits with its own failure shape. Postgres fails with a FATAL, not a 429.",
+  "services": {
+    "postgres": {
+      "direct_connection_limit": "scales with compute, not with plan tier",
+      "by_compute": {
+        "micro_free":  {"direct": 60,  "pooler": 200},
+        "small":       {"direct": 90,  "pooler": 400},
+        "medium":      {"direct": 120, "pooler": 600},
+        "large":       {"direct": 160, "pooler": 800},
+        "xl_and_up":   {"direct": "240+", "pooler": "1000+"}
+      },
+      "verify_note": "figures change between Supabase releases; check compute-and-disk table on read date",
+      "pooler_modes": {
+        "transaction": {
+          "port": 6543,
+          "session_state": "does not survive",
+          "supports": ["high concurrency", "serverless clients"],
+          "does_not_support": ["prepared statements", "LISTEN / NOTIFY", "temporary tables", "advisory locks", "session-level SET"]
+        },
+        "session": {
+          "port": 5432,
+          "hostname": "pooler hostname",
+          "session_state": "preserved",
+          "use_when": "library needs session features but you cannot afford direct connections"
+        },
+        "direct": {
+          "port": 5432,
+          "hostname": "db.<project>.supabase.co",
+          "session_state": "preserved",
+          "use_when": "migrations, admin, psql — not application traffic"
+        }
+      }
+    },
+    "auth": {
+      "product": "GoTrue",
+      "limits": "per-endpoint, configurable per project in the dashboard",
+      "defaults_vary": true,
+      "endpoints": ["sign_up", "sign_in", "token_refresh", "email_send"],
+      "email_send": {
+        "builtin_smtp": "hard per-project cap; low enough that a signup surge exhausts it",
+        "custom_smtp": "moves email off the shared service; your SMTP provider's quota applies",
+        "error_string": "over_email_send_rate_limit",
+        "backoff_helps": false
+      }
+    },
+    "storage": {
+      "limits": "bandwidth and operation quotas by plan",
+      "error_shape": "429"
+    },
+    "edge_functions": {
+      "limits": "invocation counts by plan"
+    },
+    "realtime": {
+      "limits": "concurrent connection ceiling by plan"
+    }
+  },
+  "errors": {
+    "auth_429": {
+      "http_status": 429,
+      "body": {"code": 429, "error": "string", "msg": "string"},
+      "retryable": true,
+      "fix": "backoff; raise per-endpoint limit in dashboard"
+    },
+    "auth_email_429": {
+      "http_status": 429,
+      "body": {"code": 429, "error": "over_email_send_rate_limit", "msg": "email rate limit exceeded"},
+      "retryable": false,
+      "fix": "custom SMTP — backoff cannot get past the shared email cap"
+    },
+    "postgres_connection_exhausted": {
+      "http_status": null,
+      "shape": "Postgres FATAL at the protocol level, thrown by the client library",
+      "message_examples": ["FATAL: sorry, too many clients already", "FATAL: remaining connection slots are reserved for non-replication superuser connections"],
+      "retryable": false,
+      "fix": "route application traffic through the pooler (6543). Retrying with backoff opens another connection and makes it worse."
+    },
+    "storage_429": {
+      "http_status": 429,
+      "body": {"statusCode": 429, "error": "Too Many Requests", "message": "Rate limit exceeded"},
+      "retryable": true
+    }
+  },
+  "retry_guidance": {
+    "branch_on": "failure shape, not HTTP status",
+    "postgres": "do not retry — the fix is a connection string, not a sleep",
+    "auth_email": "do not retry — the fix is custom SMTP",
+    "auth_other": "backoff and raise the per-endpoint limit",
+    "storage": "backoff"
+  },
+  "escape_hatch": "use the pooler for every application connection (port 6543 for serverless, session pooler on 5432 when the library needs session features); reserve direct connections for migrations and admin"
+}
