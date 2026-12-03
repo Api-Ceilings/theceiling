@@ -1,0 +1,93 @@
+{
+  "api": "vercel",
+  "product": "Vercel REST API",
+  "last_verified_at": "2026-12-03",
+  "source": "https://vercel.com/docs/limits",
+  "limiting_model": "named_per_endpoint_limits",
+  "note": "Vercel does not publish a single global API rate limit. The documentation contains a table of roughly 150 named per-endpoint limits, each with a Name identifier, a Limit, a Duration in seconds, and a Scope.",
+  "limit_table_columns": ["Description", "Name", "Limit", "Duration (seconds)", "Scope"],
+  "scopes": {
+    "owner": "team or individual user, depending on the resource",
+    "user": "individual user",
+    "team": "the team",
+    "project": "individual project",
+    "resource": "the specific resource, e.g. per domain for api-domains-records-get"
+  },
+  "headers": {
+    "X-RateLimit-Limit": {
+      "unit": "integer, requests, or the unit of a dynamic quota",
+      "example": 60,
+      "note": "Dynamic quotas send the same header names; the value is the allowed rate per minute in the unit of that quota, so 60 is not always 60 requests"
+    },
+    "X-RateLimit-Remaining": {
+      "unit": "integer, same unit as the limit",
+      "example": 59
+    },
+    "X-RateLimit-Reset": {
+      "unit": "Unix timestamp in seconds (integer)",
+      "example": 1735689660,
+      "note": "absolute timestamp, not a duration"
+    },
+    "Retry-After": {
+      "unit": "seconds (integer)",
+      "example": 60,
+      "sent": "only on HTTP 429",
+      "note": "on 429 this is the number of seconds until a request of the same size fits, not until the window resets"
+    }
+  },
+  "header_presence": "headers are included when the REST API checks a rate limit for the request; check that a header is present before reading it",
+  "retry_after_format_caveat": "Vercel's CLI required a patch (vercel/vercel#14443) to also handle date-formatted Retry-After headers",
+  "deployments": {
+    "hobby":   {"per_hour": 100,  "per_day": 100,   "flood_per_300s": 60,  "note": "hourly and daily limits are the same number, so 100 in an hour also exhausts the day"},
+    "pro":     {"per_hour": 450,  "per_day": 6000,  "flood_per_300s": 120},
+    "enterprise": {"per_hour": 1800, "per_day": 24000, "flood_per_300s": 300},
+    "retrieval_per_min": {"user": 500, "enterprise": 2000},
+    "list_per_min": {"user": 1000},
+    "deploy_hook_triggers_per_hour": 60
+  },
+  "selected_named_limits": [
+    {"name": "api-deployments-get", "limit": 500, "duration_seconds": 60, "scope": "user"},
+    {"name": "api-deployments-get-enterprise", "limit": 2000, "duration_seconds": 60, "scope": "user"},
+    {"name": "now-list", "limit": 1000, "duration_seconds": 60, "scope": "user"},
+    {"name": "api-deployments-free-per-hour", "limit": 100, "duration_seconds": 3600, "scope": "owner"},
+    {"name": "api-deployments-free-per-day", "limit": 100, "duration_seconds": 86400, "scope": "owner"},
+    {"name": "api-deployments-flood", "limit": 60, "duration_seconds": 300, "scope": "owner"},
+    {"name": "api-deployments-paid-per-hour", "limit": 450, "duration_seconds": 3600, "scope": "owner"},
+    {"name": "api-deployments-paid-per-day", "limit": 6000, "duration_seconds": 86400, "scope": "owner"},
+    {"name": "api-deploy-hook-trigger", "limit": 60, "duration_seconds": 3600, "scope": "owner"},
+    {"name": "api-projects-environment-variable-get", "limit": 500, "duration_seconds": 60, "scope": "owner"},
+    {"name": "api-projects-environment-variable-post", "limit": 120, "duration_seconds": 60, "scope": "owner"},
+    {"name": "api-projects-environment-variable-delete", "limit": 60, "duration_seconds": 60, "scope": "owner"},
+    {"name": "api-domains-post", "limit": 120, "duration_seconds": 3600, "scope": "owner"},
+    {"name": "api-domains-delete", "limit": 100, "duration_seconds": 60, "scope": "owner"},
+    {"name": "api-domains-records-get", "limit": 50, "duration_seconds": 60, "scope": "resource"},
+    {"name": "api-teams-get", "limit": 600, "duration_seconds": 60, "scope": "user"},
+    {"name": "api-teams-delete", "limit": 20, "duration_seconds": 3600, "scope": "user"},
+    {"name": "api-www-user-update-username", "limit": 6, "duration_seconds": 604800, "scope": "owner"},
+    {"name": "api-keys-post-user", "limit": 32, "duration_seconds": 3600, "scope": "user"},
+    {"name": "api-user-tokens-post", "limit": 32, "duration_seconds": 3600, "scope": "owner"},
+    {"name": "api-artifacts-remote-caching-purge", "limit": 5, "duration_seconds": 60, "scope": "owner"},
+    {"name": "api-artifacts-free", "limit": 300, "duration_seconds": 60, "scope": "owner"},
+    {"name": "api-artifacts-paid", "limit": 30000, "duration_seconds": 60, "scope": "owner"},
+    {"name": "api-integrations-alloc-mcp-access-token", "limit": 2, "duration_seconds": 60, "scope": "user"},
+    {"name": "api-integrations-alloc-mcp-access-token-cached", "limit": 200, "duration_seconds": 60, "scope": "user"},
+    {"name": "api-team-members-post-batch", "limit": 1, "duration_seconds": 1, "scope": "owner"}
+  ],
+  "errors": {
+    "429": {
+      "meaning": "the named limit that applies to this request is exhausted for its duration",
+      "retryable": true,
+      "fix": "reduce request rate and retry after the limit resets; prefer Retry-After over X-RateLimit-Reset"
+    }
+  },
+  "adjacent_products": {
+    "waf_rate_limiting": "inbound control you configure on your own routes via @vercel/firewall or WAF rules; can return 429, 403 Deny, or Challenge; not the same as the REST API outbound limits"
+  },
+  "retry_guidance": {
+    "guard_missing_headers": "Number(null) is 0, so an absent X-RateLimit-Remaining reads as zero remaining",
+    "prefer": "Retry-After (sized to the request) over X-RateLimit-Reset (whole window)",
+    "accept_both_formats": "seconds or an HTTP date, matching the CLI patch",
+    "fallback": "capped exponential backoff with jitter"
+  },
+  "escape_hatch": "use Deploy Hooks or Vercel Integration webhooks to receive pushed deployment state instead of polling the deployments endpoints"
+}
