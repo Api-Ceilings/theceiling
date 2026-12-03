@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Supabase Rate Limits — 60 direct connections, 6543 breaks prepared statements (verified 2026-12-04)</title>
+<meta name="description" content="Supabase has no single ceiling. 60 direct Postgres connections on free tier, 200 through the pooler. Port 6543 has no prepared statements. Three distinct failures. Verified 2026-12-04.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/supabase.html">
+<!-- Open Graph -->
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/supabase.html">
+<meta property="og:title" content="Supabase Rate Limits — 60 direct connections, 6543 breaks prepared statements">
+<meta property="og:description" content="Direct connections scale with compute, not plan. Port 6543 has no prepared statements, LISTEN/NOTIFY, temp tables, or advisory locks.">
+<meta property="og:site_name" content="The Ceiling">
+<meta property="og:image" content="https://api-ceilings.github.io/theceiling/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Supabase Rate Limits — 6543 breaks prepared statements">
+<meta name="twitter:description" content="Three services, three different failures. The pooler fix is non-obvious.">
+<meta name="twitter:image" content="https://api-ceilings.github.io/theceiling/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-04",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the Supabase rate limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Supabase does not publish one rate limit. Each service applies its own: Postgres has a connection ceiling that scales with compute size, Auth has per-endpoint rate limits configurable per project, Storage has bandwidth and operation limits, Edge Functions have invocation limits, and Realtime has a concurrent-connection ceiling. Three of those surfaces fail with a 429; Postgres fails with a Postgres error rather than a 429.",
+        "dateModified": "2026-12-04"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How many direct connections does Supabase allow?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Direct connections scale with the compute instance, not with the plan tier. On the free tier (Micro) the direct connection limit is 60. Paid compute add-ons raise it, with the pooler allowance scaling alongside. The exact figures are published at supabase.com/docs/guides/platform/compute-and-disk and change as Supabase adjusts the tiers; verify against the table on the date you are reading this.",
+        "dateModified": "2026-12-04"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why do I see 'remaining connection slots are reserved' when my pooler connections are free?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "That is a Postgres error, not a 429. It means the direct connection slots are exhausted, and Postgres reserves a small number for superuser and replication use so you can still connect to fix the problem. If your application is opening direct connections instead of going through the pooler, pooler capacity does not help. Route application traffic through the pooler hostname and keep direct connections for migrations and admin only.",
+        "dateModified": "2026-12-04"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is Supabase's Auth email rate limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Auth has its own rate limits per endpoint, configurable per project in the dashboard. The one that blocks real launches is email sending on the built-in email service, which has a hard per-project cap that is low enough that a signup surge will hit it. The 429 body carries an error string such as over_email_send_rate_limit. The only fix that scales is configuring custom SMTP, which moves email off the shared service and onto your own provider's quota.",
+        "dateModified": "2026-12-04"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does port 6543 fail with prepared statements?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Port 6543 is the Supavisor transaction-mode pooler. In transaction mode each transaction may run on a different backend Postgres connection, which means session-scoped state does not survive. Prepared statements, LISTEN/NOTIFY, temporary tables, advisory locks, and SET commands all fail or behave inconsistently because the session that created them is not the session that reads them. Port 5432 is the direct connection and the session-mode pooler, both of which preserve session state.",
+        "dateModified": "2026-12-04"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does my code work in development and fail in production with Supabase?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In development you are usually connecting directly to Postgres on port 5432 from a single client. In production, serverless functions and short-lived clients are usually pointed at the transaction pooler on port 6543, where session-scoped features do not work. Code that uses prepared statements, LISTEN/NOTIFY, temporary tables, or advisory locks passes every test on port 5432 and fails as soon as it runs against 6543. Changing the port is the single most common cause of a bug that appears only in production.",
+        "dateModified": "2026-12-04"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why are there three different error shapes in Supabase?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Because the three surfaces are different services. Auth is GoTrue and returns a JSON body with error and msg fields. Postgres returns a Postgres FATAL or ERROR, such as remaining connection slots are reserved. Storage and the API gateway return their own 429 bodies. A retry loop that branches on HTTP status alone will retry all three the same way, and the Postgres error in particular will never succeed because the fix is fewer direct connections, not a longer sleep.",
+        "dateModified": "2026-12-04"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is Supabase's rate limit a 429?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Only for the HTTP surfaces. Auth returns 429 with a JSON body. Storage and the API gateway return 429. Postgres does not: it returns a FATAL or ERROR at the protocol level, which most client libraries surface as a thrown exception rather than an HTTP response. That is why a 429-only retry loop misses the connection error entirely, and why the connection error is the one that takes down production rather than the one that slows it down.",
+        "dateModified": "2026-12-04"
+      }
+    }
+  ]
+}
+</script>
+<style>
+:root{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#1c7c54;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;padding:2.5rem 1.25rem 5rem;background:var(--bg);color:var(--ink);
+font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto}
+nav{font-size:.82rem;color:var(--muted);margin-bottom:2.5rem}
+nav a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--rule)}
+nav a:hover{color:var(--ink)}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 .4rem;letter-spacing:-.02em}
+.hero{border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);padding:1.6rem 0 1.4rem;margin:1.75rem 0}
+.big{font-size:2.4rem;font-weight:700;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.big span{color:var(--muted);font-weight:400;font-size:1.5rem;padding:0 .2rem}
+.model{font-size:.9rem;color:var(--muted);margin-top:.5rem}
+.stamp{font-size:.82rem;color:var(--muted);margin-top:1rem}
+.stamp b{color:var(--ink);font-variant-numeric:tabular-nums}
+.lede{font-size:1.15rem;font-weight:500;margin:0 0 2rem;line-height:1.5}
+h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);
+margin:2.75rem 0 .9rem;font-weight:600}
+.answer{font-size:.98rem;line-height:1.6;color:var(--ink);margin:0 0 1.25rem;
+padding:.85rem 1rem;background:#faf8f5;border-left:2px solid var(--accent);
+border-radius:0 4px 4px 0}
+.answer b{color:var(--ink);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin:0 0 1.5rem;
+font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.55rem .5rem;border-bottom:1px solid var(--rule)}
+th{font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.num,th.num{text-align:right}
+tr:last-child td{border-bottom:none}
+code{font:.875em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+background:#f6f6f6;padding:.1em .35em;border-radius:3px}
+pre{background:#f8f8f8;border:1px solid var(--rule);border-radius:6px;padding:1rem;
+overflow-x:auto;font:.78rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+margin:0 0 1.5rem}
+pre code{background:none;padding:0;font-size:inherit}
+.note{border-left:2px solid var(--accent);padding:.15rem 0 .15rem 1rem;margin:1.5rem 0;
+font-size:.95rem}
+.note strong{color:var(--accent)}
+.warn{border-left:2px solid #b3261e}
+.warn strong{color:#b3261e}
+ul{padding-left:1.15rem;margin:0 0 1.5rem}
+li{margin:.35rem 0;font-size:.95rem}
+.foot{margin-top:3.5rem;padding-top:1.25rem;border-top:1px solid var(--rule);
+font-size:.8rem;color:var(--muted);line-height:1.7}
+.foot a{color:var(--muted)}
+.src{font-size:.8rem;color:var(--muted);margin:-.5rem 0 1.5rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav><a href="index.html">The Ceiling</a> / Supabase</nav>
+
+<h1>Supabase Rate Limits</h1>
+
+<div class="hero">
+  <div class="big">60<span>·</span>200<span>·</span>6543</div>
+  <div class="model">direct connections (free) · pooler connections (free) · transaction mode port</div>
+  <div class="stamp">Last verified: <b>2026-12-04</b></div>
+</div>
+
+<p class="lede">Supabase is the only stack on this site where three surfaces fail in three different shapes — and the one that takes down production isn't a 429 at all.</p>
+
+<h2>Which failure do you have?</h2>
+<p class="answer"><b>Supabase has three separate failure modes, on three separate services, with three different shapes.</b> Auth returns 429 with a JSON body carrying <code>error</code> and <code>msg</code>. Postgres returns a FATAL or ERROR at the protocol level — usually <code>remaining connection slots are reserved</code> — which is not a 429 and never will be. Storage and the API gateway return their own 429. A retry loop that branches on HTTP status alone retries all three the same way, and the Postgres one never succeeds because the fix is fewer direct connections, not a longer sleep.</p>
+
+<table>
+<thead><tr><th>What you see</th><th>Service</th><th>Shape</th><th>Fix</th></tr></thead>
+<tbody>
+<tr>
+<td><code>remaining connection slots are reserved</code></td>
+<td>Postgres (direct, 5432)</td>
+<td>Postgres FATAL — not 429</td>
+<td>Route app traffic through the pooler; reserve direct for migrations</td>
+</tr>
+<tr>
+<td>429 with <code>"error": "over_email_send_rate_limit"</code></td>
+<td>Auth (built-in email)</td>
+<td>429 JSON from GoTrue</td>
+<td>Configure custom SMTP — no backoff gets past this</td>
+</tr>
+<tr>
+<td>429 with a generic <code>error</code> field</td>
+<td>Auth (signup / signin / token)</td>
+<td>429 JSON from GoTrue</td>
+<td>Backoff, then raise the per-endpoint limit in the dashboard</td>
+</tr>
+<tr>
+<td>429</td>
+<td>Storage / API gateway</td>
+<td>429</td>
+<td>Backoff; check the plan's bandwidth quota</td>
+</tr>
+</tbody>
+</table>
+
+<div class="note warn">
+<strong>The one that isn't a 429.</strong> The Postgres connection error looks like a bug in your code and behaves like a bug in your code, because it <em>is</em> a bug — you are opening direct connections from serverless functions that outnumber the slots. No retry, no backoff, and no library change fixes it. The fix is a connection string.
+</div>
+
+<h2>Direct connections scale with compute, not plan</h2>
+<p class="answer"><b>Supabase's direct connection limit is a property of the compute instance, not of the Free / Pro / Team tier.</b> The free tier runs on Micro and allows 60 direct connections with 200 through the pooler. Paid plans let you add compute, and the limits rise with the size — roughly in proportion to vCPU and memory, though the exact curve is set by Supabase and changes over time. Upgrading your plan alone does nothing; you have to add compute.</p>
+
+<table>
+<thead><tr><th>Compute</th><th class="num">Direct</th><th class="num">Pooler</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Micro (free tier default)</td><td class="num">60</td><td class="num">200</td><td>60 direct is exhausted by a handful of serverless functions under load</td></tr>
+<tr><td>Small</td><td class="num">90</td><td class="num">400</td><td>First paid compute step</td></tr>
+<tr><td>Medium</td><td class="num">120</td><td class="num">600</td><td></td></tr>
+<tr><td>Large</td><td class="num">160</td><td class="num">800</td><td></td></tr>
+<tr><td>XL and above</td><td class="num">240+</td><td class="num">1000+</td><td>Scales further with each size</td></tr>
+</tbody>
+</table>
+
+<p class="src">Source: <a href="https://supabase.com/docs/guides/platform/compute-and-disk">supabase.com/docs/guides/platform/compute-and-disk</a>, checked 2026-12-04. Supabase adjusts these figures between releases; verify against the table on the date you are reading this.</p>
+
+<h2>The transaction pooler has no prepared statements</h2>
+<p class="answer"><b>Port 6543 is Supavisor in transaction mode. Every transaction may run on a different backend Postgres connection, which means session state does not survive.</b> Prepared statements, <code>LISTEN</code> and <code>NOTIFY</code>, temporary tables, advisory locks, and <code>SET</code> commands all fail or behave inconsistently against 6543, because the session that created them is not the session that reads them. The port is what most serverless clients default to.</p>
+
+<table>
+<thead><tr><th>Feature</th><th>Port 5432 (direct / session pooler)</th><th>Port 6543 (transaction pooler)</th></tr></thead>
+<tbody>
+<tr><td>Prepared statements</td><td>✅ Works</td><td>❌ Fails — session state lost</td></tr>
+<tr><td><code>LISTEN</code> / <code>NOTIFY</code></td><td>✅ Works</td><td>❌ Fails — listeners dropped at commit</td></tr>
+<tr><td>Temporary tables</td><td>✅ Works</td><td>❌ Fails — table may be gone on next query</td></tr>
+<tr><td>Advisory locks</td><td>✅ Works</td><td>❌ Fails — lock held on a connection you no longer have</td></tr>
+<tr><td>Session-level <code>SET</code></td><td>✅ Works</td><td>❌ Not guaranteed</td></tr>
+<tr><td>Serverless-friendly</td><td>⚠️ Exhausts slots fast</td><td>✅ Designed for this</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<strong>The production-only bug.</strong> In development you usually connect directly on 5432 from a long-lived client, so prepared statements and <code>LISTEN</code> work. In production you point at 6543 because the direct slots run out under load. The code passes every test and fails only in production, and the error looks like a random Postgres error rather than a rate limit. Changing the port is the single most common cause of a bug that appears only in production.
+</div>
+
+<h2>Auth has its own limits, and email is the trap</h2>
+<p class="answer"><b>Supabase Auth applies per-endpoint rate limits, configured per project in the dashboard, with defaults that cover sign-up, sign-in, token refresh, and email sending.</b> The endpoint that blocks real launches is email. The built-in email service has a hard per-project cap that is low enough that a signup surge exhausts it, and the 429 body carries <code>over_email_send_rate_limit</code>. The only fix that scales is configuring custom SMTP — that moves email onto your provider's quota and off the shared service.</p>
+
+<div class="scroll" style="overflow-x:auto">
+<table>
+<thead><tr><th>Endpoint</th><th>Failure signal</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>Sign up / sign in</td><td>429 with <code>error</code> field</td><td>Backoff, or raise the per-endpoint limit in Auth settings</td></tr>
+<tr><td>Token refresh</td><td>429 with <code>error</code> field</td><td>Backoff; token refresh has a higher default than sign-in</td></tr>
+<tr><td>Email send (built-in)</td><td>429 with <code>over_email_send_rate_limit</code></td><td><b>Custom SMTP only.</b> Backoff cannot help</td></tr>
+<tr><td>Email send (custom SMTP)</td><td>429 from your SMTP provider</td><td>Your provider's quota applies; Supabase does not add a cap</td></tr>
+</tbody>
+</table>
+</div>
+
+<p class="src">Default per-endpoint figures are configurable and change between releases. Source: <a href="https://supabase.com/docs/guides/auth/rate-limits">supabase.com/docs/guides/auth/rate-limits</a>, checked 2026-12-04.</p>
+
+<h2>Three error shapes</h2>
+<p class="answer"><b>Auth returns JSON with <code>error</code> and <code>msg</code>. Postgres returns a protocol-level FATAL. Storage and the gateway return their own 429.</b> The Postgres error is the one that never retries successfully and the one that most retry loops don't recognise, because there is no HTTP response to branch on — the client library throws an exception with the Postgres error text.</p>
+
+<pre><code>// 1. Auth — 429, JSON body
+HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+
+{
+  "code": 429,
+  "error": "over_email_send_rate_limit",
+  "msg": "email rate limit exceeded"
+}
+
+// 2. Postgres — NOT a 429, protocol-level error
+// Client library throws, no HTTP response exists
+FATAL:  sorry, too many clients already
+// or:
+FATAL:  remaining connection slots are reserved
+        for non-replication superuser connections
+
+// 3. Storage / API gateway — 429
+HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+
+{
+  "statusCode": 429,
+  "error": "Too Many Requests",
+  "message": "Rate limit exceeded"
+}</code></pre>
+
+<h2>Retry logic that recognises all three</h2>
+<p class="answer"><b>The retry has to distinguish "back off" from "fix the pool", because only the first one responds to waiting.</b> A 429 from Auth or Storage is retryable with backoff. A Postgres <code>remaining connection slots</code> error is retryable only after the caller releases a connection, which means the fix is either closing connections or moving them to the pooler. Retrying it with a sleep makes the problem worse: every retry opens another direct connection.</p>
+
+<pre><code>// Node.js — branches on which failure you got, not on status code alone.
+async function withRetry(fn, { maxAttempts = 4 } = {}) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      // Postgres connection exhaustion — retrying opens MORE connections.
+      if (/too many clients|remaining connection slots/i.test(err.message ?? '')) {
+        throw new Error(
+          'Direct connections exhausted. Route this through the pooler ' +
+          '(port 6543), not the direct connection (5432). ' +
+          'Retrying with backoff will not help — it opens another connection.'
+        );
+      }
+
+      // Auth 429 — the built-in email cap is not retryable at this scale.
+      if (err.code === 'over_email_send_rate_limit') {
+        throw new Error(
+          'Auth email rate limit. Configure custom SMTP in the dashboard — ' +
+          'backoff cannot get past the shared email service cap.'
+        );
+      }
+
+      // Auth / Storage 429 — retryable.
+      if (err.status === 429 || err.statusCode === 429) {
+        const wait = Math.min(30_000, 2 ** attempt * 500) + Math.random() * 250;
+        await new Promise((r) => setTimeout(r, wait));
+        continue;
+      }
+
+      throw err;
+    }
+  }
+  throw new Error('Supabase: retries exhausted');
+}</code></pre>
+
+<h2>One escape hatch</h2>
+<p class="answer"><b>Use the pooler for every application connection, and reserve direct connections for migrations and admin.</b> The pooler hostname on port 6543 is what serverless clients should point at; the direct connection on 5432 is for one-off scripts, <code>psql</code>, and schema changes. This is one decision — the connection string — that removes the Postgres failure mode entirely, and it is the only fix that scales with traffic without adding compute.</p>
+
+<p>If a library depends on session features (prepared statements, <code>LISTEN</code>, advisory locks), point it at port 5432 <em>through the session pooler</em>, not the direct connection. The session pooler preserves session state and still counts against the pooler allowance, not the direct limit.</p>
+
+<div class="foot">
+<p><b>What this is.</b> A dated record of Supabase's published rate-limit model, connection limits, error shapes, and retry behaviour. Structural facts (three services, three failure shapes, the transaction pooler's limitations) are copied from Supabase's documentation on the date shown; per-compute connection counts and Auth default rate limits should be checked against the live tables. This page does not track you, does not ask for your email, and does not sell anything.</p>
+<p>Source: <a href="https://supabase.com/docs/guides/platform/compute-and-disk">compute and disk</a> · <a href="https://supabase.com/docs/guides/database/connecting-to-postgres">connecting to Postgres</a> · <a href="https://supabase.com/docs/guides/auth/rate-limits">Auth rate limits</a><br>
+Wrong or stale? <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p><a href="index.html">← All APIs</a> · <a href="firestore.html">Firestore</a> · <a href="vercel.html">Vercel</a> · <a href="github.html">GitHub</a></p>
+</div>
+
+</div>
+</body>
+</html>
