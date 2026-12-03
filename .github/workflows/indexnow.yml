@@ -33,6 +33,7 @@ jobs:
                 "https://api-ceilings.github.io/theceiling/discord.html",
                 "https://api-ceilings.github.io/theceiling/sendgrid.html",
                 "https://api-ceilings.github.io/theceiling/firestore.html",
-                "https://api-ceilings.github.io/theceiling/vercel.html"
+                "https://api-ceilings.github.io/theceiling/vercel.html",
+                "https://api-ceilings.github.io/theceiling/supabase.html"
               ]
             }'
