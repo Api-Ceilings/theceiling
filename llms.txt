@@ -1,6 +1,6 @@
 # The Ceiling
 
-> Cross-API rate limit reference. Every number dated. Every page carries the source it came from. Rate limits, error shapes, and retry logic for OpenAI, Anthropic, Stripe, GitHub, AWS S3, Twilio, Slack, Discord, SendGrid, Firestore, and Vercel.
+> Cross-API rate limit reference. Every number dated. Every page carries the source it came from. Rate limits, error shapes, and retry logic for OpenAI, Anthropic, Stripe, GitHub, AWS S3, Twilio, Slack, Discord, SendGrid, Firestore, Vercel, and Supabase.
 
 ## APIs
 
@@ -15,6 +15,7 @@
 - [SendGrid](https://api-ceilings.github.io/theceiling/sendgrid.html): SendGrid Web API v3 — no published numeric per-endpoint table, 10K req/sec mail send. The real ceiling is the IP warm-up schedule. Verified 2026-11-12.
 - [Firestore](https://api-ceilings.github.io/theceiling/firestore.html): Google Cloud Firestore — RESOURCE_EXHAUSTED has 2 meanings (daily quota vs write ramp-up). 50K reads/day free, 20K writes/day free. Verified 2026-11-28.
 - [Vercel](https://api-ceilings.github.io/theceiling/vercel.html): Vercel REST API — ~150 named per-endpoint limits, not one ceiling. `Retry-After` means until a request of this size fits. Headers are integers and sometimes absent. Verified 2026-12-03.
+- [Supabase](https://api-ceilings.github.io/theceiling/supabase.html): Supabase — no single ceiling. 60 direct Postgres connections on free tier, 200 through the pooler. Port 6543 has no prepared statements, `LISTEN`/`NOTIFY`, temp tables, or advisory locks. Three distinct failures across Auth, Postgres, Storage. Verified 2026-12-04.
 
 ## Machine-readable data
 
@@ -29,6 +30,7 @@
 - [sendgrid/data.json](https://api-ceilings.github.io/theceiling/sendgrid/data.json)
 - [firestore/data.json](https://api-ceilings.github.io/theceiling/firestore/data.json)
 - [vercel/data.json](https://api-ceilings.github.io/theceiling/vercel/data.json)
+- [supabase/data.json](https://api-ceilings.github.io/theceiling/supabase/data.json)
 
 ## Sitemap
 
