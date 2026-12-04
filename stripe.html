@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Stripe Rate Limits — 5 types of 429, by header (verified 2026-11-09)</title>
+<title>Stripe Rate Limits — 5 types of 429, by header</title>
 <meta name="description" content="Stripe returns 5 different 429s. The Stripe-Rate-Limited-Reason header tells you which. 100 req/sec live, 25 test, 50 concurrent. Verified 2026-11-09.">
 <link rel="canonical" href="https://api-ceilings.github.io/theceiling/stripe.html">
 <!-- Open Graph -->
@@ -67,7 +67,7 @@
       "name": "What does it mean when a Stripe 429 has no Stripe-Rate-Limited-Reason header?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "A Stripe 429 without a Stripe-Rate-Limited-Reason header did not come from a rate limiter. Stripe's documentation states these are usually lock timeouts, not rate limits. The correct response is a short fixed delay under one second, not exponential backoff. Treating a no-header 429 as a rate limit wastes your retry budget.",
+        "text": "A Stripe 429 without a Stripe-Rate-Limited-Reason header did not come from a rate limiter. Stripe's documentation states these are usually lock timeouts, not rate limits. The correct response is a short fixed delay under one second, not exponential backoff. Treating a no-header 429 as a rate limit wastes your retry budget and adds latency on a transient failure that would have cleared in milliseconds.",
         "dateModified": "2026-11-09"
       }
     },
@@ -85,7 +85,7 @@
       "name": "Should I retry a Stripe 429 that has no Stripe-Rate-Limited-Reason header?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes, but quickly. A 429 without the Stripe-Rate-Limited-Reason header is usually a lock timeout, not a rate limit. Retry with a short fixed delay under one second rather than exponential backoff. Exponential backoff is correct only for 429s that carry the reason header.",
+        "text": "Yes, but quickly. A 429 without the Stripe-Rate-Limited-Reason header is usually a lock timeout, not a rate limit. Retry with a short fixed delay under one second rather than exponential backoff. Exponential backoff is correct only for 429s that carry the reason header. Applying backoff to a lock timeout converts a transient failure into a multi-second slowdown for no benefit.",
         "dateModified": "2026-11-09"
       }
     },
@@ -94,7 +94,7 @@
       "name": "What is the difference between Stripe's global rate limit and per-endpoint rate limit?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Stripe enforces both simultaneously. The global limit is 100 requests per second per account in live mode. The per-endpoint limit is 25 requests per second per endpoint. A request counts toward both. Exceeding either returns HTTP 429 with a distinguishing Stripe-Rate-Limited-Reason header — global-rate or endpoint-rate — so you can tell which ceiling you hit.",
+        "text": "Stripe enforces both simultaneously. The global limit is 100 requests per second per account in live mode. The per-endpoint limit is 25 requests per second per endpoint. A request counts toward both. Exceeding either returns HTTP 429 with a distinguishing Stripe-Rate-Limited-Reason header — global-rate or endpoint-rate — so you can tell which ceiling you hit and apply the correct fix.",
         "dateModified": "2026-11-09"
       }
     }
