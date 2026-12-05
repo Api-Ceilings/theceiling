@@ -79,16 +79,16 @@
 | 2026-11-11 | IndexNow | api.indexnow.org + GitHub Action | manual + auto on push | ✅ live | permanent |
 | 2026-11-11 | HN | news.ycombinator.com | 3 threads read, 2 comments | ✅ no self-promotion | unlock ~Nov 14 |
 | 2026-11-11 | Perplexity (baseline) | perplexity.ai | "Stripe API rate limit" | ⚠️ not cited | expected at day 7 |
-| 2026-11-28 | GSC Performance | Nov 7–25 report | ✅ 2,305 impressions, 22 clicks, 0.95% CTR | first real traffic signal |
+| 2026-11-28 | GSC Performance | Nov 7–25 report | ✅ 2,305 impressions, 22 clicks, 0.95% CTR | first real traffic signal | |
 | 2026-11-28 | Title rewrites | stripe / slack / github | Trap-name pattern | ✅ applied | watch CTR over 2 weeks |
 | 2026-11-28 | LibHunt | libhunt.com/r/theceiling | Free, open source, MIT | ✅ **LIVE — auto-approved** | DR 66 dofollow; Activity 9.1; 7 alternatives lists |
-| 2026-11-30 | Indie Hackers | indiehackers.com/product/the-ceiling | Free, published | ✅ live | NOFOLLOW — traffic play only |
+| 2026-11-30 | Indie Hackers product | indiehackers.com/product/the-ceiling | Free, published | ✅ LIVE | NOFOLLOW — traffic play only; "Write a post" gate confirmed (Coming soon); images auto-generated as 3 homepage screenshots |
 | 2026-11-30 | PeerPush | peerpush.com | Free queue | 🔄 submitted, live ~mid-Jan | Dofollow DR 74–77 |
 | 2026-12-01 | MicroLaunch | microlaunch.net | Free queue, Business tab | 🔄 submitted, live ~early Feb 2027 | Dofollow DR 64 |
 | 2026-12-01 | Fazier | fazier.com/launches/the-ceiling | Basic (free), badge placeholder | 🔄 pending ≤30d | DR 84 dofollow |
 | 2026-12-01 | Uneed | uneed.best | Free line = Aug 7, 2027 | ⏸️ deferred, unscheduled | 8 months out |
 | 2026-12-01 | Peerlist | peerlist.io | Signup pre-fills real name | ⛔ skipped | Real-name exposure |
-| 2026-12-02 | Dev.to | dev.to/apiceilings/a-rate-limit-reference-got-0-95-ctr | Lesson post | ✅ published | 1 comment, replied |
+| 2026-12-02 | Dev.to | dev.to/apiceilings/a-rate-limit-reference-got-0-95-ctr | Build-in-public lesson post (not a launch) | ✅ published | Title rewrites + GSC data as the story; 4 tags (webdev/api/seo/discuss); one author comment to seed discussion |
 | 2026-12-03 | Google SERP | twilio.html | Organic result | ✅ first SERP evidence | Title truncated, site-name append |
 
 ---
@@ -136,7 +136,7 @@
 | 2026-11-15 | 9 | — | — | — | N / N / N | 0 | 9 pages. Bing + IndexNow live. All schema validated. |
 | 2026-11-22 | 9 | 2,305 | 22 | 0.95% | N / N / N | 0 | SendGrid 2.31% CTR vs Slack 0.65%. GitHub differentiator queries at 46–48. |
 | 2026-11-28 | 10 | 2,305 | 22 | 0.95% | N / N / N | **1** | LibHunt live — DR 66 dofollow. Criterion 2 RESOLVED. Firestore page 10. |
-| 2026-12-05 | **13** | | | | | **1** | Vercel (11), Supabase (12), Cloudflare (13). Twilio title rewritten. Stripe title shortened to 46. First SERP evidence: twilio.html organic in Google. AI Overview cites Twilio docs not archive — pattern: archive wins "docs bury the answer" queries. |
+| 2026-12-05 | **13** | | | | | **1** | Vercel (11), Supabase (12), Cloudflare (13). Twilio title rewritten. Stripe title shortened to 46. Google SERP check 2026-12-03: twilio.html appears in organic results for "Twilio API rate limits" at position ~5 (below Twilio Help Center, below AI Overview). Title displayed is "Twilio API Rate Limits" + "GitHub Pages documentation" appended as site name — the em-dash trap-name is truncated. AI Overview cites Twilio's docs only, not the archive — expected for queries where the primary docs answer cleanly. Citation surface is narrower than assumed: only pages where the docs bury the answer are candidates. Day 60 custom domain fixes the site-name append. Twilio not rewritten to trap-name on 2026-11-28; consider rewriting it as a test. Pattern: archive wins "docs bury the answer" queries (Stripe 5 categories, Firestore 2 meanings, Supabase 6543, Vercel request-sized Retry-After) and loses "docs answer directly" queries (Twilio, OpenAI tier tables). Each new page should lead with the trap the docs bury, not the tier table. |
 | 2026-12-06 | | | | | | | |
 | 2026-12-13 | | | | | | | |
 | 2026-12-20 | | | | | | | |
@@ -189,8 +189,8 @@
 | 2026-12-01 | Uneed free line is Aug 7, 2027 | Product saved, unscheduled | Revisit only if link still wanted | ⏸️ deferred |
 | 2026-12-01 | Peerlist signup pre-fills real name | Skipped | Skip directories requiring real names | ⛔ skipped |
 | 2026-12-01 | Fazier badge placeholder in `index.html` footer | Placeholder renders as broken image | Paste Fazier's exact snippet when received | ⚠️ pending |
-| **2026-12-03** | **Bing: openai.html "Discovered but not crawled" for 22 days** | **Page content verified; stripe.html indexed fine — openai is page-specific** | **Resubmit openai.html via Bing URL Submission individually** | **⚠️ active** |
-| **2026-12-04** | **All 11 page titles were 68–107 chars (Bing flags >60)** | **Stripe fixed 68→46 tonight. Twilio rewritten. Others still trigger the warning** | **Batch fix the remaining pages** | **⚠️ stripe+twilio fixed, 9 remaining** |
+| **2026-12-03** | **Bing: openai.html "Discovered but not crawled" for 22 days (discovered Nov 11)** | **Page content verified — no block, no robots issue, valid schema. stripe.html indexed fine — openai is page-specific. Cause is Bing's crawl budget for github.io project paths** | **(1) Resubmit sitemap2.xml with current 13 URLs, (2) submit openai.html via Bing URL Submission (not URL Inspection), (3) wait. Expected to crawl Dec 10–20 when LibHunt's DR 66 dofollow is crawled by Bing and the domain gains a trust signal. The `github.io` crawl-budget theory is less supported after Dec 4 stripe.html indexed successfully — the domain is being crawled, individual URLs are queued separately** | **⚠️ active — structural, not fixable this week** |
+| **2026-12-04** | **Bing "Title too long" warning on stripe.html — title 68 chars vs Bing's 60 sweet spot. Warning is archive-wide: all 11 pages are 68–107 chars** | **Title shortened to 46 chars by dropping redundant "(verified 2026-11-09)" — date still lives in dateModified, meta description, hero, all 8 answer blocks, and footer. Twilio rewritten to trap-name. The trap-name lands before truncation on every page so the SERP display still works, but the warning fires** | **Same fix needed on the remaining pages (9 after stripe + twilio). Batch fix later this week. Don't treat it as a blocker** | **⚠️ stripe+twilio fixed, 9 remaining** |
 
 ---
 
@@ -248,12 +248,16 @@
 | 2026-11-28 | LibHunt submitted and auto-approved | First external link; DR 66 dofollow |
 | 2026-11-30 | Correction: Indie Hackers is nofollow | Three 2026 sources; traffic play only |
 | 2026-12-01 | Uneed deferred (Aug 2027); Peerlist skipped (real name) | Neither delivers a dofollow link inside the decision window |
-| 2026-12-02 | Dev.to second post is a lesson post, not a launch | 90% finding, one link in context |
+| 2026-12-02 | Dev.to second post: lesson post, not launch | First post (Nov 5) was the announcement. A second "here's my tool" post reads promotional. This post's frame is "here's what the data taught me about titles" — 90% finding, one link in context. Published 27 days after the first, which is close enough to the one-post-per-month guideline without violating its spirit. |
+| 2026-12-03 | Bing crawl of github.io project path is slow — Day 60 Cloudflare migration now has two reasons, not one | The existing reason was zero crawler analytics on GitHub Pages. The second reason is that Bing's crawl budget for shared-host project paths is measured in weeks-to-months, which delays the ChatGPT Search pipeline. A custom domain at Day 60 fixes both. Day 90 kill check does not depend on Bing (Perplexity is on its own crawler, organic is GSC-tracked, external links already ≥1) |
+| 2026-12-03 | First SERP evidence: twilio.html ranks in Google organic results | Confirms Google indexing works. AI Overview cites Twilio docs not the archive — because the docs already answer the query cleanly. The pattern: the archive wins "docs bury the answer" queries (Stripe 5 categories, Firestore 2 meanings, Supabase 6543, Vercel request-sized Retry-After) and loses "docs answer directly" queries (Twilio, OpenAI tier tables). Each new page should lead with the trap the docs bury, not the tier table. |
+| 2026-12-03 | Site-name append ("GitHub Pages documentation") dilutes trap-name titles in SERP | Google auto-classifies the domain. On a custom domain with Organization schema, the site name would show as "The Ceiling." Day 60 Cloudflare migration fixes this on every page. Do not chase it tonight. |
 | 2026-12-03 | Correction: Vercel headers are integers, not decimal strings | Page uses the two traps the docs actually contain |
 | 2026-12-03 | Twilio title rewritten to trap-name | AI Overview cites Twilio docs not archive — title needs to promise something the docs don't say |
 | 2026-12-04 | Correction: Supabase per-compute counts best-reconstructed | Page ships with source URLs; verify at next audit |
 | 2026-12-04 | Stripe title shortened 68→46 | Bing flags titles >60. Date lives in five other places, so dropping it from the title loses nothing |
-| 2026-12-04 | Bing "not crawled" on openai.html is page-specific, not domain-wide | stripe.html indexed successfully. Resubmit openai individually rather than treating it as a crawl-budget problem |
+| 2026-12-04 | Title-length warning is archive-wide, not Stripe-specific | All 11 pages are 68–107 chars vs Bing's 60. The trap-name lands before truncation on every page so the SERP display still works, but the warning fires. Stripe fixed tonight by dropping the redundant date from the title; the other 10 need the same treatment in a batch. Fix one page at a time or in a single batch, but don't treat it as a blocker |
+| 2026-12-04 | Bing inspection confirms stripe.html indexed successfully — "not crawled" on openai.html is page-specific, not site-wide | Last crawl Nov 25, page fetch successful, indexing allowed, JSON-LD parsed. The `github.io` crawl-budget theory from 2026-12-03 is now less supported — the domain is being crawled, individual URLs are queued separately. Stop treating openai.html as evidence of a domain problem; resubmit openai.html via Bing URL Submission individually instead |
 | **2026-12-05** | **Cloudflare leads with the 5-minute penalty box, not the 1,200/5min number alone** | **"All API calls for the next five minutes will be blocked" is the sentence that changes a retry loop. A page that just listed 1,200/5min would duplicate Cloudflare's own docs** |
 | **2026-12-05** | **Cloudflare's shared dashboard quota is the second differentiator** | **The dashboard, API key, and API token draw from the same 1,200/5min budget. A developer cannot debug an incident from the dashboard without burning the quota their automation just exhausted** |
 | **2026-12-05** | **Cloudflare's IETF structured-field headers are the third differentiator** | **`Ratelimit` and `Ratelimit-Policy` replace `X-RateLimit-*`. Code ported from GitHub or Stripe reads `NaN` and then `Number(null) === 0` concludes "zero remaining"** |
