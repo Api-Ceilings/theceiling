@@ -1,0 +1,94 @@
+name: Style upgrade — shared CSS + accent bar + freshness JS
+
+on:
+  push:
+    paths:
+      - '.github/workflows/style-upgrade.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply 3 edits to each of the 12 API pages
+        run: |
+          python3 <<'PY'
+          import re, pathlib
+
+          pages = [
+              "openai.html", "anthropic.html", "stripe.html", "github.html",
+              "aws-s3.html", "slack.html", "discord.html", "sendgrid.html",
+              "firestore.html", "vercel.html", "supabase.html", "cloudflare.html"
+          ]
+
+          CSS_LINK = '<link rel="stylesheet" href="assets/style.css">'
+          ACCENT   = '<div class="accent-bar"></div>'
+          JS_TAG   = '<script src="assets/ceiling.js" defer></script>'
+
+          updated, skipped, noop = [], [], []
+
+          for name in pages:
+              p = pathlib.Path(name)
+              if not p.exists():
+                  skipped.append(name)
+                  print(f"SKIP  {name} — file not found")
+                  continue
+
+              html = p.read_text(encoding="utf-8")
+              orig = html
+
+              # Edit 1 — add CSS link inside <head>, before the JSON-LD script
+              # (falls back to before </head> if no JSON-LD block exists)
+              if "assets/style.css" not in html:
+                  if '<script type="application/ld+json">' in html:
+                      html = html.replace(
+                          '<script type="application/ld+json">',
+                          CSS_LINK + '\n<script type="application/ld+json">',
+                          1
+                      )
+                  else:
+                      html = html.replace('</head>', CSS_LINK + '\n</head>', 1)
+
+              # Edit 2 — accent bar right after <body>
+              if 'class="accent-bar"' not in html:
+                  m = re.search(r'<body[^>]*>', html)
+                  if m:
+                      html = html[:m.end()] + '\n' + ACCENT + html[m.end():]
+
+              # Edit 3 — freshness JS right before </body>
+              if 'assets/ceiling.js' not in html:
+                  html = html.replace('</body>', JS_TAG + '\n</body>', 1)
+
+              if html == orig:
+                  noop.append(name)
+                  print(f"NOOP  {name} — already upgraded")
+              else:
+                  p.write_text(html, encoding="utf-8")
+                  updated.append(name)
+                  print(f"DONE  {name}")
+
+          print()
+          print(f"Updated: {len(updated)}")
+          print(f"No-op:   {len(noop)}")
+          print(f"Skipped: {len(skipped)}")
+          if skipped:
+              print("Missing files:", ", ".join(skipped))
+          PY
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add openai.html anthropic.html stripe.html github.html aws-s3.html slack.html discord.html sendgrid.html firestore.html vercel.html supabase.html cloudflare.html
+          if git diff --staged --quiet; then
+            echo "Nothing to commit — all 12 pages already upgraded."
+          else
+            git commit -m "Style upgrade: shared CSS + accent bar + freshness JS on all 12 API pages"
+            git push
+          fi
