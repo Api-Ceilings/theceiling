@@ -4,19 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>The Ceiling — Every API has a ceiling. Where's yours?</title>
-<meta name="description" content="Cross-API rate limit reference. 12 APIs, every number dated, every retry logic verified. Built for the moment you hit a 429.">
+<meta name="description" content="Cross-API rate limit reference. 13 APIs, every number dated, every retry logic verified. Built for the moment you hit a 429.">
 <link rel="canonical" href="https://api-ceilings.github.io/theceiling/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://api-ceilings.github.io/theceiling/">
 <meta property="og:title" content="The Ceiling — Every API has a ceiling. Where's yours?">
-<meta property="og:description" content="Cross-API rate limit reference. 12 APIs, every number dated, every retry verified.">
+<meta property="og:description" content="Cross-API rate limit reference. 13 APIs, every number dated, every retry verified.">
 <meta property="og:site_name" content="The Ceiling">
 <meta property="og:image" content="https://api-ceilings.github.io/theceiling/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="The Ceiling — Every API has a ceiling">
-<meta name="twitter:description" content="12 APIs. Every number dated. Retry logic for the APIs developers actually use.">
+<meta name="twitter:description" content="13 APIs. Every number dated. Retry logic for the APIs developers actually use.">
 <meta name="twitter:image" content="https://api-ceilings.github.io/theceiling/og-image.png">
 <script type="application/ld+json">
 {
@@ -25,7 +25,7 @@
   "name": "The Ceiling",
   "url": "https://api-ceilings.github.io/theceiling/",
   "description": "Cross-API rate limit reference. Every number dated. Every page carries the source it came from.",
-  "dateModified": "2026-12-04"
+  "dateModified": "2026-12-05"
 }
 </script>
 <style>
@@ -142,7 +142,7 @@ border-bottom:none;opacity:.75;transition:opacity .15s}
   </div>
   <div class="freshness">
     <span class="live"></span>
-    <span>Updated <b>2026-12-04</b></span>
+    <span>Updated <b>2026-12-05</b></span>
   </div>
 </header>
 
@@ -150,11 +150,11 @@ border-bottom:none;opacity:.75;transition:opacity .15s}
 <p class="tagline">A cross-API reference for rate limits, quotas, error shapes, and retry logic. Not a directory. Not a blog. A verified record — every number dated, every page sourced.</p>
 
 <div class="meta">
-  <span><b>12</b> APIs</span>
+  <span><b>13</b> APIs</span>
   <span class="sep">·</span>
-  <span><b>12</b> dated sources</span>
+  <span><b>13</b> dated sources</span>
   <span class="sep">·</span>
-  <span>Newest verify <b>2026-12-04</b></span>
+  <span>Newest verify <b>2026-12-05</b></span>
   <span class="sep">·</span>
   <span>Re-audited every 90 days</span>
 </div>
@@ -197,7 +197,7 @@ border-bottom:none;opacity:.75;transition:opacity .15s}
 </tr>
 <tr>
   <td class="api"><span class="chip" style="background:#8a1f3b"></span><a href="twilio.html">Twilio</a></td>
-  <td class="limit">~100 concurrent REST · 1 MPS long code · 100 MPS short code</td>
+  <td class="limit">Backoff doesn't fix a concurrency 429</td>
   <td class="date">2026-11-11</td>
 </tr>
 <tr>
@@ -229,6 +229,11 @@ border-bottom:none;opacity:.75;transition:opacity .15s}
   <td class="api"><span class="chip" style="background:#1c7c54"></span><a href="supabase.html">Supabase</a></td>
   <td class="limit">60 direct · 200 pooler · 6543 breaks prepared statements</td>
   <td class="date">2026-12-04</td>
+</tr>
+<tr>
+  <td class="api"><span class="chip" style="background:#b45309"></span><a href="cloudflare.html">Cloudflare</a></td>
+  <td class="limit">1,200/5min, then a 5-minute ban · dashboard shares the quota</td>
+  <td class="date">2026-12-05</td>
 </tr>
 </tbody>
 </table>
@@ -263,6 +268,7 @@ border-bottom:none;opacity:.75;transition:opacity .15s}
   <a href="firestore/data.json">firestore</a>
   <a href="vercel/data.json">vercel</a>
   <a href="supabase/data.json">supabase</a>
+  <a href="cloudflare/data.json">cloudflare</a>
 </div>
 
 <!-- FAZIER:BADGE:START -->
