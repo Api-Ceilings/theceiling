@@ -2,285 +2,59 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>The Ceiling — Every API has a ceiling. Where's yours?</title>
-<meta name="description" content="Cross-API rate limit reference. 13 APIs, every number dated, every retry logic verified. Built for the moment you hit a 429.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ceiling — API rate limits, verified</title>
+<meta name="description" content="Every API has a ceiling. Cross-API rate limit reference: primary limits, error shapes, retry logic. Every number dated.">
 <link rel="canonical" href="https://api-ceilings.github.io/theceiling/">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://api-ceilings.github.io/theceiling/">
-<meta property="og:title" content="The Ceiling — Every API has a ceiling. Where's yours?">
-<meta property="og:description" content="Cross-API rate limit reference. 13 APIs, every number dated, every retry verified.">
-<meta property="og:site_name" content="The Ceiling">
-<meta property="og:image" content="https://api-ceilings.github.io/theceiling/og-image.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="The Ceiling — Every API has a ceiling">
-<meta name="twitter:description" content="13 APIs. Every number dated. Retry logic for the APIs developers actually use.">
-<meta name="twitter:image" content="https://api-ceilings.github.io/theceiling/og-image.png">
+<meta property="og:title" content="The Ceiling — API rate limits, verified">
+<meta property="og:description" content="Every API has a ceiling. Cross-API rate limit reference, every number dated.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "WebSite",
+  "@type": "Organization",
   "name": "The Ceiling",
   "url": "https://api-ceilings.github.io/theceiling/",
-  "description": "Cross-API rate limit reference. Every number dated. Every page carries the source it came from.",
-  "dateModified": "2026-12-05"
+  "sameAs": ["https://github.com/Api-Ceilings/theceiling"]
 }
 </script>
 <style>
-:root{--ink:#1a1816;--ink-2:#3d3935;--muted:#78716c;--rule:#e7e3dc;--rule-strong:#d6d0c6;--paper:#faf8f5;--paper-2:#f3efe8;--accent:#92400e;--accent-2:#b45309}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);
-font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-.wrap{max-width:800px;margin:0 auto;padding:3rem 1.5rem 5rem}
-header{display:flex;align-items:center;justify-content:space-between;
-padding-bottom:1.5rem;border-bottom:1px solid var(--rule);margin-bottom:2.5rem;
-gap:1rem;flex-wrap:wrap}
-.wordmark{display:flex;align-items:center;gap:.65rem}
-.wordmark .dot{width:9px;height:9px;border-radius:50%;background:var(--accent-2);
-box-shadow:0 0 0 4px rgba(180,83,9,.12)}
-.brand{font-size:.72rem;text-transform:uppercase;letter-spacing:.16em;
-font-weight:600;color:var(--ink-2)}
-.freshness{font-size:.75rem;color:var(--ink-2);display:flex;align-items:center;gap:.5rem;
-padding:.35rem .7rem;border:1px solid var(--rule-strong);border-radius:99px;
-background:rgba(255,255,255,.6)}
-.freshness .live{width:6px;height:6px;border-radius:50%;background:#15803d;
-box-shadow:0 0 0 3px rgba(21,128,61,.18)}
-.freshness b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-h1{font-size:2.35rem;line-height:1.1;margin:.5rem 0 .65rem;letter-spacing:-.03em;
-font-weight:700;color:var(--ink);max-width:680px}
-.tagline{font-size:1.08rem;color:var(--ink-2);margin:0 0 1.25rem;max-width:580px;
-line-height:1.55}
-.meta{display:flex;gap:1.25rem;flex-wrap:wrap;
-font-size:.78rem;color:var(--muted);
-padding:1rem 0 2.25rem;border-bottom:1px solid var(--rule);margin-bottom:2.5rem;
-font-variant-numeric:tabular-nums}
-.meta span{display:flex;align-items:baseline;gap:.4rem}
-.meta b{color:var(--ink);font-weight:600}
-.meta .sep{color:var(--rule-strong)}
-h2{font:600 .72rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-text-transform:uppercase;letter-spacing:.14em;color:var(--muted);
-margin:0 0 1rem;display:flex;align-items:center;gap:.75rem}
-h2::after{content:"";flex:1;height:1px;background:var(--rule)}
-.table-wrap{border:1px solid var(--rule-strong);border-radius:10px;
-background:#fff;overflow:hidden;
-box-shadow:0 1px 0 rgba(0,0,0,.02), 0 1px 2px rgba(0,0,0,.02);
-margin-bottom:3rem}
-table{width:100%;border-collapse:collapse;font-size:.92rem;
-font-variant-numeric:tabular-nums}
-thead th{padding:.85rem 1rem;text-align:left;font-size:.72rem;
-text-transform:uppercase;letter-spacing:.08em;font-weight:600;color:var(--muted);
-background:var(--paper-2);border-bottom:1px solid var(--rule-strong)}
-thead th.num{text-align:right}
-tbody tr{border-bottom:1px solid var(--rule);transition:background .12s}
-tbody tr:last-child{border-bottom:none}
-tbody tr:hover{background:#fdfbf8}
-tbody td{padding:.9rem 1rem;vertical-align:middle}
-td.api{white-space:nowrap}
-td.api .chip{display:inline-block;width:8px;height:8px;border-radius:2px;
-margin-right:.75rem;vertical-align:middle;position:relative;top:-1px}
-td.api a{color:var(--ink);text-decoration:none;font-weight:600;
-display:inline-flex;align-items:center;gap:.35rem}
-td.api a:hover{color:var(--accent)}
-td.api a::after{content:"↗";font-size:.8em;color:var(--muted);
-opacity:0;transform:translateX(-2px);transition:all .15s}
-tbody tr:hover td.api a::after{opacity:1;transform:translateX(0)}
-td.limit{color:var(--ink-2);font-size:.9rem;line-height:1.5}
-td.date{text-align:right;color:var(--muted);font-size:.82rem;
-font-variant-numeric:tabular-nums;white-space:nowrap}
-.intro{color:var(--ink-2);font-size:.96rem}
-.intro p{margin:0 0 1rem;line-height:1.65}
-.intro p.lead{color:var(--ink);font-weight:500;margin-bottom:1.25rem}
-ul{padding-left:1.15rem;margin:0 0 1.25rem}
-li{margin:.4rem 0;line-height:1.55}
-ul li::marker{color:var(--accent-2)}
-code{font:.86em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-background:var(--paper-2);color:var(--ink);
-padding:.15em .4em;border-radius:4px;border:1px solid var(--rule)}
-a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent;
-transition:border-color .15s}
-a:hover{border-bottom-color:var(--accent)}
-.intro a{font-weight:500}
-.foot{margin-top:3.5rem;padding-top:1.75rem;border-top:1px solid var(--rule-strong);
-font-size:.85rem;color:var(--muted);line-height:1.7}
-.foot p{margin:0 0 .9rem}
-.foot .machine{display:flex;flex-wrap:wrap;gap:.4rem 1rem;
-font:.8rem/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-margin-top:.4rem}
-.foot .machine a{color:var(--ink-2);border-bottom:1px dotted var(--rule-strong)}
-.foot .machine a:hover{color:var(--accent);border-bottom-color:var(--accent)}
-.badges{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;
-margin-top:1.25rem;padding-top:1.25rem;border-top:1px dotted var(--rule)}
-.badges span{font-size:.72rem;color:var(--muted);text-transform:uppercase;
-letter-spacing:.08em;font-weight:600}
-.badges a{display:inline-flex;align-items:center;color:var(--muted);
-border-bottom:none;opacity:.75;transition:opacity .15s}
-.badges a:hover{opacity:1;border-bottom:none}
-.badges img{display:block;height:32px;width:auto}
-@media (max-width:640px){
-  .wrap{padding:2rem 1rem 4rem}
-  h1{font-size:1.8rem}
-  .tagline{font-size:1rem}
-  thead th:nth-child(3),
-  tbody td.limit{display:none}
-  tbody td{padding:.75rem .8rem}
-  thead th{padding:.7rem .8rem}
-  .meta{gap:.75rem}
-  .meta .sep{display:none}
-}
+*{box-sizing:border-box}html{font-size:16px;-webkit-text-size-adjust:100%}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1a1a1a;background:#fff;line-height:1.6}main{max-width:820px;margin:0 auto;padding:20px}nav{font-size:14px;margin-bottom:24px}nav a{color:#666;text-decoration:none}nav a:hover{color:#000}h1{font-size:clamp(24px,5vw,36px);margin:0 0 8px;line-height:1.15;letter-spacing:-0.6px}h2{font-size:clamp(18px,4vw,22px);margin:32px 0 8px;letter-spacing:-0.2px}p{margin:0 0 16px}a{color:#1a1a1a;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e5e5e5;vertical-align:top}th{font-weight:600;background:#f5f5f5}td a{text-decoration:none;font-weight:500}td a:hover{text-decoration:underline}footer{margin-top:48px;padding-top:24px;border-top:1px solid #e5e5e5;font-size:14px;color:#666}footer a{color:#666}.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}.table-wrap table{margin:0}.trap{background:#f5f5f5;padding:12px 16px;border-left:3px solid #1a1a1a;margin:16px 0;font-size:15px}@media(max-width:480px){main{padding:16px}th,td{padding:8px}table{font-size:13px}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<main>
+<h1>The Ceiling</h1>
+<p style="font-size:18px;color:#666;margin-bottom:24px">Every API has a ceiling. Here's where yours is.</p>
+<p>A cross-API rate limit reference. Every number dated. Every error shape verbatim. Every retry snippet copy-pasteable. No newsletter, no cookie banner, no "premium" tag.</p>
 
-<header>
-  <div class="wordmark">
-    <span class="dot"></span>
-    <span class="brand">The Ceiling</span>
-  </div>
-  <div class="freshness">
-    <span class="live"></span>
-    <span>Updated <b>2026-12-05</b></span>
-  </div>
-</header>
-
-<h1>Every API has a ceiling. Here's where yours is.</h1>
-<p class="tagline">A cross-API reference for rate limits, quotas, error shapes, and retry logic. Not a directory. Not a blog. A verified record — every number dated, every page sourced.</p>
-
-<div class="meta">
-  <span><b>13</b> APIs</span>
-  <span class="sep">·</span>
-  <span><b>13</b> dated sources</span>
-  <span class="sep">·</span>
-  <span>Newest verify <b>2026-12-05</b></span>
-  <span class="sep">·</span>
-  <span>Re-audited every 90 days</span>
-</div>
-
-<h2>APIs</h2>
+<h2 id="all">All APIs</h2>
 <div class="table-wrap">
 <table>
-<thead>
-<tr>
-  <th>API</th>
-  <th>Rate limits</th>
-  <th class="num">Last verified</th>
-</tr>
-</thead>
+<thead><tr><th>API</th><th>Primary ceiling</th><th>Last verified</th></tr></thead>
 <tbody>
-<tr>
-  <td class="api"><span class="chip" style="background:#8a4b1f"></span><a href="openai.html">OpenAI</a></td>
-  <td class="limit">5K–30K RPM by tier</td>
-  <td class="date">2026-11-04</td>
-</tr>
-<tr>
-  <td class="api"><span class="chip" style="background:#8a4b1f"></span><a href="anthropic.html">Anthropic</a></td>
-  <td class="limit">4K–13K RPM · 2M–10M ITPM by tier</td>
-  <td class="date">2026-11-08</td>
-</tr>
-<tr>
-  <td class="api"><span class="chip" style="background:#4a3f8a"></span><a href="stripe.html">Stripe</a></td>
-  <td class="limit">5 types of 429, by header · 100 req/sec live</td>
-  <td class="date">2026-11-09</td>
-</tr>
-<tr>
-  <td class="api"><span class="chip" style="background:#2f5d3f"></span><a href="github.html">GitHub</a></td>
-  <td class="limit">403 = permission OR rate limit · 5K req/hr authenticated</td>
-  <td class="date">2026-11-10</td>
-</tr>
-<tr>
-  <td class="api"><span class="chip" style="background:#8a3b1f"></span><a href="aws-s3.html">AWS S3</a></td>
-  <td class="limit">3,500 writes / 5,500 reads per prefix · unlimited prefixes</td>
-  <td class="date">2026-11-11</td>
-</tr>
-<tr>
-  <td class="api"><span class="chip" style="background:#8a1f3b"></span><a href="twilio.html">Twilio</a></td>
-  <td class="limit">Backoff doesn't fix a concurrency 429</td>
-  <td class="date">2026-11-11</td>
-</tr>
-<tr>
-  <td class="api"><span class="chip" style="background:#4a2c6e"></span><a href="slack.html">Slack</a></td>
-  <td class="limit">2025 change · 1 method 3,300× slower for unlisted apps</td>
-  <td class="date">2026-11-11</td>
-</tr>
-<tr>
-  <td class="api"><span class="chip" style="background:#4a55c9"></span><a href="discord.html">Discord</a></td>
-  <td class="limit">50 req/sec global · 10K invalid req/10min ban</td>
-  <td class="date">2026-11-11</td>
-</tr>
-<tr>
-  <td class="api"><span class="chip" style="background:#1e5f8a"></span><a href="sendgrid.html">SendGrid</a></td>
-  <td class="limit">10K req/sec mail send · IP warm-up is the real ceiling</td>
-  <td class="date">2026-11-12</td>
-</tr>
-<tr>
-  <td class="api"><span class="chip" style="background:#b45309"></span><a href="firestore.html">Firestore</a></td>
-  <td class="limit">RESOURCE_EXHAUSTED has 2 meanings · 50K reads/day free</td>
-  <td class="date">2026-11-28</td>
-</tr>
-<tr>
-  <td class="api"><span class="chip" style="background:#000"></span><a href="vercel.html">Vercel</a></td>
-  <td class="limit">~150 named limits · Retry-After is sized to the request</td>
-  <td class="date">2026-12-03</td>
-</tr>
-<tr>
-  <td class="api"><span class="chip" style="background:#1c7c54"></span><a href="supabase.html">Supabase</a></td>
-  <td class="limit">60 direct · 200 pooler · 6543 breaks prepared statements</td>
-  <td class="date">2026-12-04</td>
-</tr>
-<tr>
-  <td class="api"><span class="chip" style="background:#b45309"></span><a href="cloudflare.html">Cloudflare</a></td>
-  <td class="limit">1,200/5min, then a 5-minute ban · dashboard shares the quota</td>
-  <td class="date">2026-12-05</td>
-</tr>
+<tr><td><a href="openai.html">OpenAI</a></td><td>5,000–30,000 RPM by tier</td><td>2026-11-04</td></tr>
+<tr><td><a href="anthropic.html">Anthropic</a></td><td>Spend-cap 429 + TPM/RPM by tier</td><td>2026-11-08</td></tr>
+<tr><td><a href="stripe.html">Stripe</a></td><td>100 RPS live · 25 RPS test · 5 axes</td><td>2026-11-09</td></tr>
+<tr><td><a href="github.html">GitHub</a></td><td>5,000/hr authenticated · 60/hr unauthenticated</td><td>2026-11-10</td></tr>
+<tr><td><a href="aws-s3.html">AWS S3</a></td><td>No fixed ceiling · 503 SlowDown</td><td>2026-11-11</td></tr>
+<tr><td><a href="twilio.html">Twilio</a></td><td>1 concurrent call per number</td><td>2026-12-05</td></tr>
+<tr><td><a href="slack.html">Slack</a></td><td>1 method 3,300× slower since 2025</td><td>2026-11-11</td></tr>
+<tr><td><a href="discord.html">Discord</a></td><td>429 funds the ban · 10K invalid/10min</td><td>2026-11-11</td></tr>
+<tr><td><a href="sendgrid.html">SendGrid</a></td><td>No published numeric table · IP warm-up</td><td>2026-11-12</td></tr>
+<tr><td><a href="firestore.html">Firestore</a></td><td>RESOURCE_EXHAUSTED has 2 meanings</td><td>2026-11-28</td></tr>
+<tr><td><a href="vercel.html">Vercel</a></td><td>~150 named limits · Retry-After sized to request</td><td>2026-12-03</td></tr>
+<tr><td><a href="supabase.html">Supabase</a></td><td>60 direct connections · 6543 breaks prepared statements</td><td>2026-12-04</td></tr>
+<tr><td><a href="cloudflare.html">Cloudflare</a></td><td>1,200/5min penalty box · dashboard shares quota</td><td>2026-12-05</td></tr>
 </tbody>
 </table>
 </div>
 
-<h2>What this is</h2>
-<div class="intro">
-<p class="lead">If you hit a <code>429</code> — or a <code>503</code>, or a <code>403</code> that might be one, or a <code>RESOURCE_EXHAUSTED</code>, or a Postgres <code>remaining connection slots</code> error — the number you need is three seconds away.</p>
-<p>Each page is a dated record of what that API actually publishes, plus the part the docs skip:</p>
-<ul>
-<li>The limit by tier, auth method, scope, or distribution model</li>
-<li>The exact error shape your code will receive, verbatim</li>
-<li>Retry logic that honours whatever header that API actually sends</li>
-<li>One escape hatch if you're still stuck</li>
-</ul>
-<p>Every number is dated. Every page carries the source it came from, on the date it was checked. If you find a discrepancy, <a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a> — corrections are the point.</p>
-</div>
-
-<div class="foot">
-<p><b>The Ceiling</b> is free, ad-free, and tracking-free. No email, no signup, no newsletter. Nothing on this page collects anything about you.</p>
-<p>Machine-readable:</p>
-<div class="machine">
-  <a href="openai/data.json">openai</a>
-  <a href="anthropic/data.json">anthropic</a>
-  <a href="stripe/data.json">stripe</a>
-  <a href="github/data.json">github</a>
-  <a href="aws-s3/data.json">aws-s3</a>
-  <a href="twilio/data.json">twilio</a>
-  <a href="slack/data.json">slack</a>
-  <a href="discord/data.json">discord</a>
-  <a href="sendgrid/data.json">sendgrid</a>
-  <a href="firestore/data.json">firestore</a>
-  <a href="vercel/data.json">vercel</a>
-  <a href="supabase/data.json">supabase</a>
-  <a href="cloudflare/data.json">cloudflare</a>
-</div>
-
-<!-- FAZIER:BADGE:START -->
-<div class="badges">
-  <span>Listed on</span>
-  <a href="https://fazier.com/launches/the-ceiling" target="_blank" rel="noopener">
-    <img src="https://fazier.com/badge.svg" alt="Featured on Fazier" height="32" />
-  </a>
-</div>
-<!-- FAZIER:BADGE:END -->
-</div>
-
-</div>
-</body>
-</html>
+<h2>Trap pages</h2>
+<p>Each page leads with a trap the primary docs bury — not a tier table.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Trap</th><th>The distinction</th><th>Last verified</th></tr></thead>
+<tbody>
+<tr><td><a href="github-secondary-rate-limit.html">GitHub secondary rate limit</a></td><td>Concurrency, not request count</td><td>2026-12-05</td></tr>
+<tr><td><a href="stripe-lock
