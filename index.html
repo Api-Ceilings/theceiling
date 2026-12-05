@@ -57,4 +57,22 @@
 <thead><tr><th>Trap</th><th>The distinction</th><th>Last verified</th></tr></thead>
 <tbody>
 <tr><td><a href="github-secondary-rate-limit.html">GitHub secondary rate limit</a></td><td>Concurrency, not request count</td><td>2026-12-05</td></tr>
-<tr><td><a href="stripe-lock
+<tr><td><a href="stripe-lock-timeout.html">Stripe lock_timeout</a></td><td>Missing header = lock, not rate limit</td><td>2026-12-05</td></tr>
+<tr><td><a href="cloudflare-mitigation-timeout.html">Cloudflare penalty box</a></td><td>5-min block, dashboard shares quota</td><td>2026-12-05</td></tr>
+<tr><td><a href="supabase-prepared-statements.html">Supabase 6543</a></td><td>Transaction mode, no prepared statements</td><td>2026-12-05</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>What this is</h2>
+<p>A reference for developers who hit a rate limit and need the number, the error shape, and the retry logic in one place. The primary docs tell you the limits for their own API. No one tells you the cross-API patterns — the IETF vs X-RateLimit header format, the Retry-After seconds vs milliseconds trap, the concurrency vs rate distinction.</p>
+
+<div class="trap">The archive is free forever. No newsletter, no cookie banner, no tracking. If a number is wrong, <a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a>.</div>
+
+<footer>
+<p><a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="llms.txt">llms.txt</a> · <a href="sitemap2.xml">Sitemap</a></p>
+<p>Last verified 2026-12-05. Every number dated. Every error shape verbatim.</p>
+</footer>
+</main>
+</body>
+</html>
