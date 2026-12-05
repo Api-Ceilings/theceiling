@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cloudflare rate limit penalty: the 5-min lockout</title>
-<meta name="description" content="A Cloudflare 429 rate-limit penalty blocks all API calls, including the dashboard, for 5 minutes. The header format is IETF. Verified December 5, 2026.">
+<meta name="description" content="A Cloudflare 429 rate-limit penalty blocks all API calls, including the dashboard, for 5 minutes. Headers are IETF. Verified December 5, 2026.">
 <link rel="canonical" href="https://api-ceilings.github.io/theceiling/cloudflare-mitigation-timeout.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Cloudflare rate limit penalty: the 5-min lockout">
-<meta property="og:description" content="A Cloudflare 429 rate-limit penalty blocks all API calls, including the dashboard, for 5 minutes. Verified December 5, 2026.">
+<meta property="og:description" content="A Cloudflare 429 blocks API and dashboard together for 5 minutes. Verified December 5, 2026.">
+<link rel="stylesheet" href="assets/style.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -16,30 +17,30 @@
   "dateModified": "2026-12-05",
   "mainEntity": [
     {"@type":"Question","name":"What is a Cloudflare rate limit penalty?","acceptedAnswer":{"@type":"Answer","text":"A Cloudflare rate limit penalty is the mitigation action applied after a client exceeds a configured threshold. For the Cloudflare API itself, exceeding 1,200 requests per 5 minutes triggers a 5-minute penalty where all API calls — including the dashboard — are blocked."}},
-    {"@type":"Question","name":"How long does a Cloudflare rate limit penalty last?","acceptedAnswer":{"@type":"Answer","text":"For the Cloudflare API, the penalty lasts 5 minutes. For WAF rate limiting rules, the penalty duration is configurable via mitigation_timeout: Free plans are fixed at 10 seconds, Pro extends to 1 hour, Business and Enterprise up to 1 day."}},
+    {"@type":"Question","name":"How long does a Cloudflare rate limit penalty last?","acceptedAnswer":{"@type":"Answer","text":"For the Cloudflare API, the penalty lasts 5 minutes. For WAF rate limiting rules, the duration is configurable via mitigation_timeout: Free plans fixed at 10 seconds, Pro up to 1 hour, Business and Enterprise up to 1 day."}},
     {"@type":"Question","name":"How do I fix a Cloudflare 429?","acceptedAnswer":{"@type":"Answer","text":"Wait 5 minutes. Do not retry — retrying extends the penalty. After 5 minutes, resume at a lower request rate. If you hit the penalty again, reduce concurrency and check whether your dashboard usage is competing with your automation."}},
     {"@type":"Question","name":"What is Cloudflare's API rate limit?","acceptedAnswer":{"@type":"Answer","text":"1,200 requests per 5 minutes per user, enforced across the REST API, dashboard, and API tokens. The dashboard, API keys, and API tokens all draw from the same budget — debugging an incident from the dashboard burns the same quota your automation just exhausted."}},
-    {"@type":"Question","name":"What is the Cloudflare mitigation_timeout parameter?","acceptedAnswer":{"@type":"Answer","text":"mitigation_timeout is the penalty duration for WAF rate limiting rules. Setting it to 0 turns the rule into a throttle — traffic above the limit is slowed but not fully blocked. Available on eligible plans and add-ons."}},
-    {"@type":"Question","name":"Why does my Cloudflare dashboard get rate limited?","acceptedAnswer":{"@type":"Answer","text":"The dashboard, API keys, and API tokens share the same 1,200-per-5-minute budget. If your automation hit the limit, opening the dashboard during the penalty window is also blocked. The dashboard cannot rescue you from a quota your automation exhausted."}},
+    {"@type":"Question","name":"What is the Cloudflare mitigation_timeout parameter?","acceptedAnswer":{"@type":"Answer","text":"mitigation_timeout is the penalty duration for WAF rate limiting rules. Setting it to 0 turns the rule into a throttle — traffic above the limit is slowed but not fully blocked."}},
+    {"@type":"Question","name":"Why does my Cloudflare dashboard get rate limited?","acceptedAnswer":{"@type":"Answer","text":"The dashboard, API keys, and API tokens share the same 1,200-per-5-minute budget. If your automation hit the limit, opening the dashboard during the penalty window is also blocked."}},
     {"@type":"Question","name":"What is the Cloudflare Ratelimit header format?","acceptedAnswer":{"@type":"Answer","text":"Cloudflare uses IETF structured-field headers — Ratelimit and Ratelimit-Policy — not the X-RateLimit-* format used by GitHub and Stripe. Code ported from those APIs parses NaN, and Number(null) === 0 can conclude 'zero remaining' incorrectly."}},
     {"@type":"Question","name":"Can I make Cloudflare throttle instead of block?","acceptedAnswer":{"@type":"Answer","text":"Yes, on eligible plans. Set mitigation_timeout to 0 in the API, or choose Throttle in the dashboard. Throttle slows requests above the threshold rather than locking out every request for the full penalty window."}}
   ]
 }
 </script>
-<style>
-*{box-sizing:border-box}html{font-size:16px;-webkit-text-size-adjust:100%}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1a1a1a;background:#fff;line-height:1.6}main{max-width:720px;margin:0 auto;padding:20px}nav{font-size:14px;margin-bottom:24px}nav a{color:#666;text-decoration:none}nav a:hover{color:#000}h1{font-size:clamp(22px,5vw,32px);margin:0 0 16px;line-height:1.25;letter-spacing:-0.5px}h2{font-size:clamp(18px,4vw,22px);margin:32px 0 8px;letter-spacing:-0.2px}h3{font-size:16px;margin:20px 0 6px}.hero{border:2px solid #1a1a1a;padding:20px;margin:24px 0;text-align:center}.number{font-size:clamp(36px,10vw,64px);font-weight:800;letter-spacing:-2px;line-height:1;margin-bottom:8px}.scope{font-size:15px;color:#666;margin-bottom:8px}.verified{font-size:13px;color:#666}.verified time{font-family:ui-monospace,"SF Mono",Menlo,monospace;background:#f5f5f5;padding:1px 6px;border-radius:3px}.lede{font-size:17px;font-weight:500;margin:24px 0;line-height:1.55}.answer{background:#f5f5f5;padding:16px;border-left:3px solid #1a1a1a;margin:12px 0;font-size:15px}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #e5e5e5;vertical-align:top}th{font-weight:600;background:#f5f5f5}pre{background:#f5f5f5;padding:16px;overflow-x:auto;font-size:13px;line-height:1.5;border-radius:4px;margin:12px 0}code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:0.9em}:not(pre)>code{background:#f5f5f5;padding:1px 5px;border-radius:3px}a{color:#1a1a1a;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}footer{margin-top:48px;padding-top:24px;border-top:1px solid #e5e5e5;font-size:14px;color:#666}footer a{color:#666}.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}.table-wrap table{margin:0}@media(max-width:480px){main{padding:16px}.hero{padding:16px}th,td{padding:6px 8px}table{font-size:13px}.lede{font-size:16px}}
-</style>
 </head>
 <body>
+<div class="accent-bar"></div>
 <main>
-<nav><a href="index.html">The Ceiling</a> · <a href="index.html#all">All APIs</a> · <a href="cloudflare.html">Cloudflare</a></nav>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a><span class="sep">·</span><a href="cloudflare.html">Cloudflare</a></nav>
 <article>
 <h1>Cloudflare rate limit penalty: the 5-min lockout</h1>
+
 <div class="hero">
   <div class="number">1,200 / 5 min</div>
   <div class="scope">Cloudflare API per user · penalty box: 5 minutes · dashboard shares the quota</div>
   <div class="verified">Last verified: <time datetime="2026-12-05">2026-12-05</time></div>
 </div>
+
 <p class="lede">A Cloudflare 429 is not a throttle — it is a penalty box. Exceed 1,200 requests per 5 minutes and every API call is blocked for the next 5 minutes, including dashboard access. The dashboard draws from the same quota your automation just exhausted, so you cannot debug from the dashboard during the penalty window.</p>
 
 <h2>What a Cloudflare 429 actually does</h2>
@@ -78,7 +79,7 @@ Ratelimit-Policy: "default";q=1200;w=300
 }</code></pre>
 
 <h2>Why ported code fails</h2>
-<p class="answer">Code ported from GitHub or Stripe reads <code>X-RateLimit-Remaining</code> — which Cloudflare does not send. The IETF header <code>Ratelimit</code> carries <code>r=0</code> (remaining) and <code>t=300</code> (reset in seconds). Parsing the old format returns <code>NaN</code>, and <code>Number(null) === 0</code> concludes "zero remaining" even when the value was simply absent.</p>
+<p class="answer">Code ported from GitHub or Stripe reads <code>X-RateLimit-Remaining</code> — which Cloudflare does not send. The IETF header <code>Ratelimit</code> carries <code>r=0</code> (remaining) and <code>t=300</code> (reset in seconds). Parsing the old format returns <code>NaN</code>, and <code>Number(null) === 0</code> concludes "zero remaining" even when the value was absent.</p>
 <pre><code>// Broken — reads NaN and treats it as zero
 const remaining = Number(res.headers['x-ratelimit-remaining']);
 if (remaining === 0) throw new Error('Rate limited'); // false positive
@@ -93,16 +94,14 @@ function parseRatelimit(headers) {
 <h2>WAF rate-limiting rules are different</h2>
 <p class="answer">The Cloudflare API limit (1,200/5min) is separate from the rate-limiting rules you configure on your own zones. For your zones, the penalty duration is set by <code>mitigation_timeout</code>: 10 seconds fixed on Free, up to 1 hour on Pro, up to 1 day on Business/Enterprise. Setting it to 0 turns the rule into a throttle.</p>
 
-<h2>The escape hatch</h2>
-<p class="answer">For the Cloudflare API itself, there is no escape hatch — wait 5 minutes. For your own zone's WAF rules, set <code>mitigation_timeout: 0</code> to throttle instead of block, or use tiered rules — Managed Challenge at a low threshold, Block at a high threshold — so legitimate bursts get a challenge, not a lockout.</p>
-
 <h2>The one-sentence answer</h2>
 <p class="answer">A Cloudflare 429 is a 5-minute penalty box that blocks the API and the dashboard together — wait it out, do not retry, and parse the IETF Ratelimit header, not X-RateLimit-*.</p>
 </article>
 <footer>
 <p><a href="index.html">← All APIs</a> · <a href="cloudflare.html">Cloudflare</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="cloudflare-mitigation-timeout/data.json">data.json</a></p>
-<p>Last verified 2026-12-05. If a number is wrong, <a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a>.</p>
+<p class="footer-note">Last verified 2026-12-05 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>
+<script src="assets/ceiling.js" defer></script>
 </body>
 </html>
