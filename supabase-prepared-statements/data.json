@@ -1,0 +1,11 @@
+{
+  "api": "Supabase",
+  "slug": "supabase-prepared-statements",
+  "port_5432": {"mode": "session", "prepared_statements": true, "ipv4": "add-on required (direct)"},
+  "port_6543": {"mode": "transaction", "prepared_statements": false, "ipv4": true},
+  "deprecation": "Session mode on 6543 deprecated 2025-02-28",
+  "fix": {"prisma": "?pgbouncer=true", "postgres_js": "prepare: false", "drizzle": "prepare: false"},
+  "username_on_shared_pooler": "postgres.[PROJECT_REF]",
+  "last_verified": "2026-12-05",
+  "source": "https://supabase.com/docs/guides/database/connecting-to-postgres"
+}
