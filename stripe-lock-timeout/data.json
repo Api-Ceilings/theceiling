@@ -1,0 +1,11 @@
+{
+  "api": "Stripe",
+  "slug": "stripe-lock-timeout",
+  "primary_ceiling": "100 RPS live / 25 RPS test (default, endpoint-specific may be lower)",
+  "rate_axes": ["global-rate", "endpoint-rate", "global-concurrency", "endpoint-concurrency", "resource-specific"],
+  "sixth_failure": {"code": "lock_timeout", "http": 429, "header": "Stripe-Rate-Limited-Reason (absent)"},
+  "error": {"http": 429, "body_code": "lock_timeout"},
+  "fix": "Serialize writes per object ID. Backoff makes lock_timeout worse. maxNetworkRetries handles it in the SDK.",
+  "last_verified": "2026-12-05",
+  "source": "https://docs.stripe.com/rate-limits"
+}
