@@ -1,0 +1,12 @@
+{
+  "api": "Cloudflare",
+  "slug": "cloudflare-mitigation-timeout",
+  "primary_ceiling": "1,200 requests / 5 minutes / user",
+  "penalty": {"duration_seconds": 300, "scope": "all API calls, including dashboard"},
+  "shared_quota": ["REST API", "API keys", "API tokens", "Dashboard"],
+  "headers": {"format": "IETF structured field", "names": ["Ratelimit", "Ratelimit-Policy"], "not": "X-RateLimit-*"},
+  "waf_mitigation_timeout": {"free": "10s", "pro": "up to 1h", "business_enterprise": "up to 1d", "0": "throttle instead of block"},
+  "fix": "Wait 5 minutes. Do not retry — retry extends the penalty. Parse IETF Ratelimit header, not X-RateLimit-*.",
+  "last_verified": "2026-12-05",
+  "source": "https://developers.cloudflare.com/fundamentals/api/reference/limits/"
+}
