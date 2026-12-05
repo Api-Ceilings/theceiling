@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Twilio rate limits: 429 means concurrency</title>
-<meta name="description" content="Twilio returns 429 for concurrency limits, not request-rate limits. The Retry-After header misleads most backoff logic. Verified December 5, 2026.">
+<title>Twilio 429: five codes, one retry</title>
+<meta name="description" content="Twilio returns 429 on five different limits. Only 20429 is safe to retry. The Twilio-Concurrent-Requests header is the fuel gauge. Verified November 11, 2026.">
 <link rel="canonical" href="https://api-ceilings.github.io/theceiling/twilio.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Twilio rate limits: 429 means concurrency">
-<meta property="og:description" content="Twilio returns 429 for concurrency limits, not request-rate limits. Verified December 5, 2026.">
+<meta property="og:title" content="Twilio 429: five codes, one retry">
+<meta property="og:description" content="Twilio returns 429 on five different limits. Only 20429 is safe to retry. Verified November 11, 2026.">
 <meta property="og:url" content="https://api-ceilings.github.io/theceiling/twilio.html">
 <script type="application/ld+json">
 {
@@ -16,14 +16,14 @@
   "@type": "FAQPage",
   "dateModified": "2026-12-05",
   "mainEntity": [
-    {"@type":"Question","name":"What does a Twilio 429 mean?","acceptedAnswer":{"@type":"Answer","text":"A Twilio 429 means a concurrency limit was exceeded — too many simultaneous in-progress requests — not that your request rate was too high. The fix is to reduce concurrent calls, not to slow down the request rate."}},
-    {"@type":"Question","name":"What is Twilio's rate limit?","acceptedAnswer":{"@type":"Answer","text":"Twilio does not publish a single requests-per-second ceiling. Each product has its own concurrency limit: Voice allows 1 concurrent call per phone number by default, Messaging allows 1 message per second per long code, and Verify allows 1 request per phone number per minute."}},
-    {"@type":"Question","name":"Is Twilio 429 a rate limit or concurrency limit?","acceptedAnswer":{"@type":"Answer","text":"It is a concurrency limit. Twilio's API returns 429 when you exceed the number of simultaneous in-progress requests, not the total requests per second. The distinction matters because exponential backoff does not fix a concurrency 429."}},
-    {"@type":"Question","name":"How do I fix a Twilio 429?","acceptedAnswer":{"@type":"Answer","text":"Reduce simultaneous in-progress requests to the product's concurrency limit. For Voice, queue calls per phone number. For Messaging, queue SMS per long code. For Verify, queue per phone number. Backoff alone will retry into the same concurrency wall."}},
-    {"@type":"Question","name":"What is the Retry-After header on a Twilio 429?","acceptedAnswer":{"@type":"Answer","text":"Twilio includes a Retry-After header on most 429 responses, but the value reflects queue depth, not a safe retry interval. If you retry every client in lockstep at the Retry-After time, you re-exceed the concurrency limit. Add jitter."}},
-    {"@type":"Question","name":"Why does Twilio backoff not fix a 429?","acceptedAnswer":{"@type":"Answer","text":"Because the limit is concurrency, not rate. Backoff reduces requests per second, but the concurrent in-progress count is unchanged — your slow requests are still occupying slots. The fix is to reduce concurrency, not rate."}},
-    {"@type":"Question","name":"What is Twilio's concurrent call limit?","acceptedAnswer":{"@type":"Answer","text":"By default, each Twilio phone number can handle one concurrent inbound or outbound Voice call. Higher limits require a support request. The limit is per phone number, not per account."}},
-    {"@type":"Question","name":"How is Twilio's 429 different from Stripe's?","acceptedAnswer":{"@type":"Answer","text":"Stripe returns 429 on five different rate axes (global rate, endpoint rate, global concurrency, endpoint concurrency, resource-specific) and includes a Stripe-Rate-Limited-Reason header. Twilio returns 429 primarily on concurrency, with no equivalent disambiguation header."}}
+    {"@type":"Question","name":"What does a Twilio 429 mean?","acceptedAnswer":{"@type":"Answer","text":"A Twilio 429 means one of five different limits was hit. The core REST API limit (error 20429) is concurrency: more than 100 simultaneous in-flight requests per account by default. The other 429s — 51202 Twilsock, 60245 Verify volume, 20429 Verify attempt, 31206 Voice — are different failure modes with different fixes."}},
+    {"@type":"Question","name":"What is Twilio's REST API rate limit?","acceptedAnswer":{"@type":"Answer","text":"Twilio's REST API limit is concurrency, not requests per second: 100 simultaneous in-flight requests per account by default, raisable via Twilio Support. The Twilio-Concurrent-Requests response header reports current in-flight count."}},
+    {"@type":"Question","name":"Is a Twilio 429 safe to retry?","acceptedAnswer":{"@type":"Answer","text":"Only error 20429 on the core REST API is safe to retry — the request was never processed, so retrying has zero side effects. The other 429 codes (20429 Verify, 51202, 60245, 31206) are not safe to retry with backoff; the fix is architectural — reuse the SDK connection, check existing verification, or reduce request rate."}},
+    {"@type":"Question","name":"What is the Twilio-Concurrent-Requests header?","acceptedAnswer":{"@type":"Answer","text":"It reports the number of in-flight REST API requests your account currently has open. Treat it as a fuel gauge: throttle new connections when it climbs past 80 out of 100. It is the leading indicator that a 20429 is about to fire."}},
+    {"@type":"Question","name":"How do I fix Twilio error 20429?","acceptedAnswer":{"@type":"Answer","text":"Cap concurrency with a semaphore or bounded queue — longer backoff does not fix a concurrency limit. Watch Twilio-Concurrent-Requests and throttle new connections past 80. Retrying every client at the same Retry-After time re-exceeds the limit — add jitter."}},
+    {"@type":"Question","name":"How do I fix Twilio error 51202?","acceptedAnswer":{"@type":"Answer","text":"Error 51202 means the Twilsock connection or upstream request limit was exceeded. The fix is to reuse a single SDK connection per subaccount, not to create a new client per call. New connections are capped at 110 per second per subaccount."}},
+    {"@type":"Question","name":"How is Twilio's 429 different from Stripe's?","acceptedAnswer":{"@type":"Answer","text":"Stripe uses a Stripe-Rate-Limited-Reason header to name which of five rate axes you hit. Twilio uses the error code in the response body: 20429 is REST concurrency, 51202 is Twilsock, 60245 is Verify volume, 31206 is Voice. Branch on the code, not the HTTP status."}},
+    {"@type":"Question","name":"What is Twilio's SMS throughput limit?","acceptedAnswer":{"@type":"Answer","text":"SMS throughput is a separate axis from REST API concurrency and is measured in messages per second: 1 MPS for an unverified US long code, up to 75 MPS for a high-trust long code, 3 MPS pre-verification on toll-free, up to 100 post-verification, 100+ on short codes. Overflow is queued, not throttled — it does not return 429."}}
   ]
 }
 </script>
@@ -35,82 +35,111 @@
 <main>
 <nav><a href="index.html">The Ceiling</a> · <a href="index.html#all">All APIs</a></nav>
 <article>
-<h1>Twilio rate limits: 429 means concurrency</h1>
+<h1>Twilio 429: five codes, one retry</h1>
 <div class="hero">
-  <div class="number">1 per number</div>
-  <div class="scope">Voice concurrent-call default · Messaging and Verify vary by product</div>
-  <div class="verified">Last verified: <time datetime="2026-12-05">2026-12-05</time></div>
+  <div class="number">100 concurrent</div>
+  <div class="scope">REST API in-flight requests per account · default, raisable</div>
+  <div class="verified">Last verified: <time datetime="2026-11-11">2026-11-11</time></div>
 </div>
-<p class="lede">A Twilio 429 is almost always a concurrency limit, not a request-rate limit. The fix is to reduce simultaneous in-progress requests — not to slow down. Exponential backoff does not fix a concurrency 429, because the slow requests still occupy slots.</p>
+<p class="lede">Twilio's core REST limit is concurrency, not requests per second. Exceed 100 simultaneous in-flight requests and you get HTTP 429 with error code 20429. But four other 429 codes exist — 51202, 60245, a Verify variant of 20429, and 31206 — and only the core REST 20429 is safe to retry with backoff.</p>
 
-<h2>Why a 429 on Twilio is not a rate limit</h2>
-<p class="answer">Twilio returns HTTP 429 when too many in-progress requests are active at once. The error is concurrency, not rate. A retry loop that backs off but keeps all requests in flight will re-hit the same wall — the slow requests never released their slots.</p>
-<p>This is the trap most retry libraries get wrong. They treat 429 as "you sent too many per second" and add sleep. Twilio's 429 means "you have too many open right now." Reducing the rate while keeping concurrency constant does nothing.</p>
+<h2>Concurrency, not rate</h2>
+<p class="answer">Twilio's REST API returns 20429 when more than 100 in-flight requests are open per account. The metric is simultaneous requests, not requests per second. A slow request holds its slot for its full duration — reducing the request rate while keeping slow requests in flight does not reduce concurrency.</p>
+<p>This is why longer backoff fails. A retry loop that waits and retries every client in lockstep re-arrives at the concurrency wall at the same moment. The fix is a semaphore or bounded queue, not a sleep.</p>
 
-<h2>Limits by product</h2>
+<h2>The five 429 codes</h2>
+<p class="answer">Twilio returns HTTP 429 on five different limits, each with its own error code in the response body. Only error 20429 on the core REST API is safe to retry — the request was never processed, so retrying has zero side effects. The other four require architectural changes.</p>
 <div class="table-wrap">
 <table>
-<thead><tr><th>Product</th><th>Default ceiling</th><th>Dimension</th></tr></thead>
+<thead><tr><th>Code</th><th>Cause</th><th>Retryable?</th><th>Fix</th></tr></thead>
 <tbody>
-<tr><td>Voice</td><td>1 concurrent call per phone number</td><td>Concurrency</td></tr>
-<tr><td>Messaging (US long code)</td><td>1 message per second per long code</td><td>Rate, per number</td></tr>
-<tr><td>Messaging (short code)</td><td>100 messages per second</td><td>Rate</td></tr>
-<tr><td>Verify</td><td>1 verification per phone number per minute</td><td>Rate, per number</td></tr>
-<tr><td>API reads</td><td>100 concurrent requests</td><td>Concurrency</td></tr>
-<tr><td>API writes</td><td>100 concurrent requests</td><td>Concurrency</td></tr>
+<tr><td><code>20429</code></td><td>REST API concurrency &gt;100 in-flight</td><td>✅ Yes</td><td>Semaphore, not backoff</td></tr>
+<tr><td><code>20429</code> (Verify)</td><td>Verify attempt limit or Service Rate Limit</td><td>❌ No</td><td>Check existing verification first</td></tr>
+<tr><td><code>51202</code></td><td>Twilsock connection or upstream limit</td><td>❌ No</td><td>Reuse one SDK connection</td></tr>
+<tr><td><code>60245</code></td><td>Verify messaging / volume limit</td><td>❌ No</td><td>Contact support for volume review</td></tr>
+<tr><td><code>31206</code></td><td>Programmable Voice client request rate</td><td>Depends</td><td>See Voice docs</td></tr>
 </tbody>
 </table>
 </div>
 
+<h2>The fuel gauge: Twilio-Concurrent-Requests</h2>
+<p class="answer">Every REST response includes a <code>Twilio-Concurrent-Requests</code> header reporting the number of in-flight requests your account has open right now. Treat it as a fuel gauge: throttle new connections when it climbs past 80 out of 100. It fires before the 429 does.</p>
+<pre><code>HTTP/1.1 200 OK
+Twilio-Concurrent-Requests: 73
+
+// If &gt; 80, pause new connections until it drops</code></pre>
+
 <h2>The error shape</h2>
-<p class="answer">Twilio returns HTTP 429 with error code 20429 (Too Many Requests). The response body carries a <code>code</code>, <code>message</code>, and <code>more_info</code> URL. The <code>Retry-After</code> header is present on most 429s but reflects queue depth, not a safe retry interval.</p>
+<p class="answer">Twilio returns HTTP 429 with error code 20429 for REST concurrency. The response body carries the code, message, and a more_info URL. The request was never processed — retrying the exact same request is safe.</p>
 <pre><code>HTTP/1.1 429 Too Many Requests
 Content-Type: application/json
-Retry-After: 1
+Twilio-Concurrent-Requests: 100
 
 {
   "code": 20429,
   "message": "Too Many Requests",
-  "more_info": "https://www.twilio.com/docs/errors/20429",
+  "more_info": "https://www.twilio.com/docs/api/errors/20429",
   "status": 429
 }</code></pre>
 
-<h2>Retry logic that actually works</h2>
-<p class="answer">Concurrency limits are fixed by reducing concurrency, not rate. Use a semaphore per product per key (phone number, long code) and acquire it before every request. On a 429, release and re-acquire — do not retry in a loop while holding the slot.</p>
-<pre><code>// Node.js — concurrency limiter per phone number
-const sem = new Map(); // phone -> {active, queue}
+<h2>Retry logic that respects concurrency</h2>
+<p class="answer">Branch on the Twilio error code, not the HTTP status. Retry only 20429 from the core REST API. Cap concurrency with a semaphore and watch the header. For any other 429, do not retry — fix the underlying cause.</p>
+<pre><code>// Node.js — concurrency limiter, header-aware
+let concurrent = 0;
+const MAX = 80;  // throttle before the 100 ceiling
 
-async function withConcurrencyLimit(phone, fn) {
-  const s = sem.get(phone) || { active: 0, queue: [] };
-  sem.set(phone, s);
-  if (s.active >= 1) {  // Twilio Voice default: 1 per number
-    await new Promise(r => s.queue.push(r));
+async function twilioCall(fn) {
+  while (concurrent &gt;= MAX) {
+    await new Promise(r =&gt; setTimeout(r, 100));
   }
-  s.active++;
+  concurrent++;
   try {
-    return await fn();
-  } catch (e) {
-    if (e.status === 429) {
-      // Concurrency is exhausted — wait, then try again
-      await new Promise(r => setTimeout(r, 500 + Math.random() * 500));
+    const res = await fn();
+    // Update the gauge from the response
+    const gauge = Number(res.headers?.get('twilio-concurrent-requests'));
+    if (gauge &amp;&amp; gauge &gt; MAX) {
+      // Slow down before the 429 hits
+      await new Promise(r =&gt; setTimeout(r, 200));
     }
+    return res;
+  } catch (e) {
+    const code = e?.code ?? e?.body?.code;
+    if (code === 20429) {
+      // Safe to retry — request never processed
+      const wait = Number(e?.headers?.['retry-after']) * 1000 || 1000;
+      await new Promise(r =&gt; setTimeout(r, wait + Math.random() * 500));
+    }
+    // 51202, 60245, 31206 — do NOT retry here
     throw e;
   } finally {
-    s.active--;
-    const next = s.queue.shift();
-    if (next) next();
+    concurrent--;
   }
 }</code></pre>
 
+<h2>SMS throughput is a separate axis</h2>
+<p class="answer">Messages per second is a distinct limit from REST API concurrency. US long codes start at 1 MPS unverified, reach ~75 MPS at high trust; toll-free starts at 3 MPS pre-verification, up to 100 post-verification; short codes support 100+ MPS. Overflow is queued, not throttled — it does not return 429.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Sender</th><th>MPS</th></tr></thead>
+<tbody>
+<tr><td>US long code (unverified)</td><td>1</td></tr>
+<tr><td>US long code (high trust)</td><td>~75</td></tr>
+<tr><td>Toll-free (pre-verification)</td><td>3</td></tr>
+<tr><td>Toll-free (post-verification)</td><td>~100</td></tr>
+<tr><td>Short code</td><td>100+</td></tr>
+</tbody>
+</table>
+</div>
+
 <h2>The escape hatch</h2>
-<p class="answer">If you need higher concurrency on Voice, request it from Twilio support with expected peak simultaneous calls per number. For Messaging, use multiple long codes or a short code. For Verify, use a non-Twilio fallback for retries after the first 429.</p>
+<p class="answer">Watch <code>Twilio-Concurrent-Requests</code> as the leading indicator. When it climbs past 80, throttle new connections. For a sustained need above 100 concurrent, request a higher limit from Twilio Support with your expected peak in-flight count.</p>
 
 <h2>The one-sentence answer</h2>
-<p class="answer">Twilio's 429 means concurrency, not rate — reduce simultaneous in-progress requests per phone number or long code. Backoff alone will not fix it.</p>
+<p class="answer">Twilio's 429 means one of five limits, and only 20429 on the core REST API is safe to retry — cap concurrency with a semaphore and watch Twilio-Concurrent-Requests, not backoff.</p>
 </article>
 <footer>
 <p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="twilio/data.json">data.json</a></p>
-<p>Last verified 2026-12-05. If a number is wrong, <a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a>.</p>
+<p>Last verified 2026-11-11. If a number is wrong, <a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a>.</p>
 </footer>
 </main>
 </body>
