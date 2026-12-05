@@ -12,18 +12,18 @@
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | OpenAI | `openai` | ✅ live | 2026-11-04 | ✅ | ✅ | ⚠️ manual | platform.openai.com | 503 + ramp rule; 8-question schema |
 | 2 | Anthropic | `anthropic` | ✅ live | 2026-11-08 | ✅ | ✅ | ⚠️ manual | platform.claude.com | spend-cap 429; 8-question schema |
-| 3 | Stripe | `stripe` | ✅ live | 2026-11-09 | ✅ | ✅ | ⚠️ manual | docs.stripe.com/rate-limits | Title 2026-11-28: "5 types of 429, by header" |
+| 3 | Stripe | `stripe` | ✅ live | 2026-11-09 | ✅ | ✅ | ⚠️ manual | docs.stripe.com/rate-limits | Title shortened 2026-12-04 to 46 chars (Bing warning fix) |
 | 4 | GitHub | `github` | ✅ live | 2026-11-10 | ✅ | ✅ | ⚠️ manual | docs.github.com | Title 2026-11-28: "403 = permission OR rate limit" |
 | 5 | AWS S3 | `aws-s3` | ✅ live | 2026-11-11 | ✅ | ✅ | ⚠️ manual | docs.aws.amazon.com | No fixed ceiling; 503 SlowDown has no Retry-After |
-| 6 | Twilio | `twilio` | ✅ live | 2026-11-11 | ✅ | ✅ | ⚠️ manual | twilio.com/docs/api/errors | Concurrency, not rate |
+| 6 | Twilio | `twilio` | ✅ live | 2026-11-11 | ✅ | ✅ | ⚠️ manual | twilio.com/docs/api/errors | Title 2026-12-03: "Backoff doesn't fix a concurrency 429" |
 | 7 | Slack | `slack` | ✅ live | 2026-11-11 | ✅ | ✅ | ⚠️ manual | docs.slack.dev | Title 2026-11-28: "2025 change made 1 method 3,300× slower" |
 | 8 | Discord | `discord` | ✅ live | 2026-11-11 | ✅ | ✅ | ⚠️ manual | docs.discord.com | 429 funds the ban; 10K invalid/10min → Cloudflare ban |
 | 9 | SendGrid | `sendgrid` | ✅ live | 2026-11-12 | ✅ | ✅ | ⚠️ manual | twilio.com/docs/sendgrid | No published numeric table; IP warm-up is the real ceiling |
 | 10 | Firestore | `firestore` | ✅ live | 2026-11-28 | ✅ | ✅ | ⚠️ manual | firebase.google.com/docs/firestore/quotas | RESOURCE_EXHAUSTED has 2 meanings; hot-spot trap |
 | 11 | Vercel | `vercel` | ✅ live | 2026-12-03 | ✅ | ✅ | ⚠️ manual | vercel.com/docs/limits | ~150 named limits; Retry-After sized to request |
-| 12 | Supabase | `supabase` | ✅ live | 2026-12-04 | ✅ | ✅ | ⚠️ manual | supabase.com/docs/guides/platform | Three services, three failures; 6543 breaks prepared statements; 60 direct / 200 pooler on free |
-| 13 | Cloudflare | `cloudflare` | ⬜ | — | ⬜ | ⬜ | ⬜ | — | **next** — zone-wide plan inheritance; 1200/300s REST ceiling |
-| 14 | Firebase | `firebase` | ⬜ | — | ⬜ | ⬜ | ⬜ | — | |
+| 12 | Supabase | `supabase` | ✅ live | 2026-12-04 | ✅ | ✅ | ⚠️ manual | supabase.com/docs/guides/platform | Three services, three failures; 6543 breaks prepared statements |
+| 13 | Cloudflare | `cloudflare` | ✅ live | 2026-12-05 | ✅ | ✅ | ⚠️ manual | developers.cloudflare.com/fundamentals/api/reference/limits | 1,200/5min penalty box, dashboard shares the quota, IETF header format |
+| 14 | Firebase | `firebase` | ⬜ | — | ⬜ | ⬜ | ⬜ | — | **next** |
 | 15 | Notion | `notion` | ⬜ | — | ⬜ | ⬜ | ⬜ | — | 3 req/sec rolling average |
 | 16 | Airtable | `airtable` | ⬜ | — | ⬜ | ⬜ | ⬜ | — | 5 req/sec per base |
 | 17 | Shopify | `shopify` | ⬜ | — | ⬜ | ⬜ | ⬜ | — | leaky bucket, 2 req/sec refill |
@@ -51,13 +51,13 @@
 
 | # | Check | Where it lives |
 |---|---|---|
-| 1 | `<title>` contains the exact query format and the primary number | `<head>` |
+| 1 | `<title>` contains the exact query format and the primary number, **under 60 chars** (Bing threshold) | `<head>` |
 | 2 | `<meta name="description">` — 140–160 characters, includes the number and the date | `<head>` |
 | 3 | JSON-LD `FAQPage` with `dateModified` matching visible date | `<head>` |
 | 4 | Hero: number (huge), scope label, `Last verified: YYYY-MM-DD` | Above fold |
 | 5 | Full table by tier/scope — no "contact sales" | Below fold |
 | 6 | Error shapes — the actual JSON or XML, or the Postgres FATAL | Below fold |
-| 7 | Retry logic in code — honours that API's header, branches on failure shape | Below fold |
+| 7 | Retry logic in code — branches on failure shape, honours the header format | Below fold |
 | 8 | One escape hatch | Below fold |
 | 9 | `{api}/data.json` at repo root, matches visible numbers | Folder |
 | 10 | Answer block (40–60 words) under every `<h2>` | Between heading and table |
@@ -85,10 +85,11 @@
 | 2026-11-30 | Indie Hackers | indiehackers.com/product/the-ceiling | Free, published | ✅ live | NOFOLLOW — traffic play only |
 | 2026-11-30 | PeerPush | peerpush.com | Free queue | 🔄 submitted, live ~mid-Jan | Dofollow DR 74–77 |
 | 2026-12-01 | MicroLaunch | microlaunch.net | Free queue, Business tab | 🔄 submitted, live ~early Feb 2027 | Dofollow DR 64 |
-| 2026-12-01 | Fazier | fazier.com/launches/the-ceiling | Basic (free), badge placeholder | 🔄 pending ≤30d | DR 84 dofollow; badge placeholder in index.html |
-| 2026-12-01 | Uneed | uneed.best | Free line = Aug 7, 2027 | ⏸️ deferred, unscheduled | 8 months out — not viable this phase |
-| 2026-12-01 | Peerlist | peerlist.io | Signup pre-fills real name | ⛔ skipped | Real-name exposure outweighs weak link |
-| 2026-12-02 | Dev.to | dev.to/apiceilings/a-rate-limit-reference-got-0-95-ctr | Lesson post | ✅ published | 1 comment from Odinaka Robert Nnamani, replied |
+| 2026-12-01 | Fazier | fazier.com/launches/the-ceiling | Basic (free), badge placeholder | 🔄 pending ≤30d | DR 84 dofollow |
+| 2026-12-01 | Uneed | uneed.best | Free line = Aug 7, 2027 | ⏸️ deferred, unscheduled | 8 months out |
+| 2026-12-01 | Peerlist | peerlist.io | Signup pre-fills real name | ⛔ skipped | Real-name exposure |
+| 2026-12-02 | Dev.to | dev.to/apiceilings/a-rate-limit-reference-got-0-95-ctr | Lesson post | ✅ published | 1 comment, replied |
+| 2026-12-03 | Google SERP | twilio.html | Organic result | ✅ first SERP evidence | Title truncated, site-name append |
 
 ---
 
@@ -102,12 +103,13 @@
 | Dec 2 | Dev.to lesson post | first post exists | ✅ published |
 | Dec 3 | Vercel page (11) | — | ✅ live |
 | Dec 4 | Supabase page (12) | — | ✅ live |
-| **Dec 5–8** | **Twelve Tools (DR 82–84, ~72h, no badge)** | any | ⬜ **next — highest-certainty dofollow remaining** |
-| Dec 5 | **GSC Links report** | 7 days after LibHunt | ⬜ verify backlink crawled |
-| Dec 6–8 | Startup Fame (DR 84, badge) — add second badge to `.badges` block | any | ⬜ |
-| Dec 5–8 | **Cloudflare page (13)** + r/LocalLLaMA post | 13 pages | ⬜ **next page** |
-| Dec 9–14 | Firebase page (14) + HN regular submission | 14 pages + 3 HN comments | ⬜ |
-| Dec 15–21 | Notion page (15) + r/SaaS post | 15 pages | ⬜ |
+| **Dec 5** | **Cloudflare page (13)** | — | ✅ **live** |
+| **Dec 6–8** | **Twelve Tools (DR 82–84, ~72h, no badge)** | any | ⬜ **next — highest-certainty dofollow remaining** |
+| Dec 5–6 | **GSC Links report** | 7 days after LibHunt | ⬜ verify backlink crawled |
+| Dec 6–8 | Startup Fame (DR 84, badge) — second badge in `.badges` block | any | ⬜ |
+| Dec 6–8 | **Firebase page (14)** + r/LocalLLaMA post | 14 pages | ⬜ **next page** |
+| Dec 9–14 | Notion page (15) + HN regular submission | 15 pages + 3 HN comments | ⬜ |
+| Dec 15–21 | Airtable page (16) + r/SaaS post | 16 pages | ⬜ |
 | Dec 15–16 | Dev.to follow-up post (post-rewrite GSC numbers) | 2 weeks after Dec 2 | ⬜ |
 
 **Recurring maintenance — every new page:** URL to IndexNow `urlList` (#12) · URL to `sitemap2.xml` · row to `index.html` · entry to `llms.txt` · GSC URL Inspection · Bing URL Inspection · schema validation.
@@ -132,9 +134,9 @@
 | Week ending | Pages live | GSC impressions | GSC clicks | CTR | Perplexity citation? | External links | Notes |
 |---|---|---|---|---|---|---|---|
 | 2026-11-15 | 9 | — | — | — | N / N / N | 0 | 9 pages. Bing + IndexNow live. All schema validated. |
-| 2026-11-22 | 9 | 2,305 | 22 | 0.95% | N / N / N | 0 | SendGrid 2.31% CTR vs Slack 0.65%. GitHub differentiator queries at 46–48. Pace ≈130 imp/day. |
-| 2026-11-28 | 10 | 2,305 | 22 | 0.95% | N / N / N | **1** | LibHunt live — DR 66 dofollow. Criterion 2 RESOLVED. Firestore page 10. Title rewrites applied. |
-| 2026-12-04 | **12** | | | | | **1** | Vercel page 11 (Dec 3), Supabase page 12 (Dec 4). |
+| 2026-11-22 | 9 | 2,305 | 22 | 0.95% | N / N / N | 0 | SendGrid 2.31% CTR vs Slack 0.65%. GitHub differentiator queries at 46–48. |
+| 2026-11-28 | 10 | 2,305 | 22 | 0.95% | N / N / N | **1** | LibHunt live — DR 66 dofollow. Criterion 2 RESOLVED. Firestore page 10. |
+| 2026-12-05 | **13** | | | | | **1** | Vercel (11), Supabase (12), Cloudflare (13). Twilio title rewritten. Stripe title shortened to 46. First SERP evidence: twilio.html organic in Google. AI Overview cites Twilio docs not archive — pattern: archive wins "docs bury the answer" queries. |
 | 2026-12-06 | | | | | | | |
 | 2026-12-13 | | | | | | | |
 | 2026-12-20 | | | | | | | |
@@ -149,11 +151,13 @@
 
 **CTR benchmark (GSC Nov 7–25):** trap-name titles average **2.4%** · give-the-answer titles average **0.58%**. **4× difference.** Watch Dec 6 and Dec 13 for the post-rewrite effect.
 
+**Citation surface (learned 2026-12-03):** the archive wins queries where the primary docs bury the answer (Stripe 5 categories, Firestore 2 meanings, Supabase 6543, Vercel request-sized Retry-After, Cloudflare penalty box) and loses queries where they answer directly (Twilio, OpenAI tier tables). Each new page should lead with the trap.
+
 ---
 
 ## 6. Sponsor Pipeline
 
-**Gate:** 30 pages + one real traffic month. Traffic month active (Nov 7–25). Pages are the blocker (12/30).
+**Gate:** 30 pages + one real traffic month. Traffic month active (Nov 7–25). Pages are the blocker (13/30).
 
 | Company | Why them | Contact | Role | Sent | Reply | Status |
 |---|---|---|---|---|---|---|
@@ -183,9 +187,10 @@
 | 2026-11-28 | Directory listings never shipped | LibHunt live; 3 queued; 1 pending; 1 deferred; 1 skipped | Twelve Tools next | 🔄 in progress |
 | 2026-11-30 | Indie Hackers post gated to established members | Comment on 3–5 posts over 2 weeks | Retry mid-December | ⏸️ deferred |
 | 2026-12-01 | Uneed free line is Aug 7, 2027 | Product saved, unscheduled | Revisit only if link still wanted | ⏸️ deferred |
-| 2026-12-01 | Peerlist signup pre-fills real name | Skipped | For directories requiring real names, skip | ⛔ skipped |
+| 2026-12-01 | Peerlist signup pre-fills real name | Skipped | Skip directories requiring real names | ⛔ skipped |
 | 2026-12-01 | Fazier badge placeholder in `index.html` footer | Placeholder renders as broken image | Paste Fazier's exact snippet when received | ⚠️ pending |
-| **2026-12-04** | **Supabase per-compute connection counts and Auth default rate limits are best-reconstructed, not yet verified against live docs** | **Published with the values + a source line pointing to the docs tables** | **Spot-check at supabase.com/docs/guides/platform/compute-and-disk and /guides/auth/rate-limits before calling the page verified** | **⚠️ verify** |
+| **2026-12-03** | **Bing: openai.html "Discovered but not crawled" for 22 days** | **Page content verified; stripe.html indexed fine — openai is page-specific** | **Resubmit openai.html via Bing URL Submission individually** | **⚠️ active** |
+| **2026-12-04** | **All 11 page titles were 68–107 chars (Bing flags >60)** | **Stripe fixed 68→46 tonight. Twilio rewritten. Others still trigger the warning** | **Batch fix the remaining pages** | **⚠️ stripe+twilio fixed, 9 remaining** |
 
 ---
 
@@ -194,8 +199,9 @@
 | Date | Page | What was reported | By | Verdict | Action taken |
 |---|---|---|---|---|---|
 | 2026-11-05 | openai.html | TPM vs `Retry-After` — request bigger than remaining budget fails regardless of wait | Karolis (Dev.to) | ✅ valid, page gap | Reply accepted; token-count check added |
-| 2026-12-03 | Internal — Vercel assumption | Tracker said Vercel headers were "decimal strings" | Self, on reading docs | ❌ wrong — docs specify integers | Page published with verified units; differentiator replaced with dynamic-quota units and request-sized `Retry-After` |
-| **2026-12-04** | **supabase.html** | **Per-compute connection counts and Auth defaults not yet re-verified against live docs** | **Self, at publish time** | **⚠️ unverified** | **Page ships with source URLs; verify at next audit and update `dateModified` to the verification date** |
+| 2026-12-03 | Internal — Vercel assumption | Tracker said Vercel headers were "decimal strings" | Self, on reading docs | ❌ wrong — docs specify integers | Page published with verified units; differentiator replaced |
+| 2026-12-04 | supabase.html | Per-compute connection counts and Auth defaults not yet re-verified | Self, at publish time | ⚠️ unverified | Page ships with source URLs; verify at next audit |
+| **2026-12-05** | **Internal — Cloudflare assumption** | **Tracker said "zone-wide plan inheritance; 1200/300s REST ceiling"** | **Self, on reading docs** | **❌ partially wrong — the real trap is the 5-minute penalty box and the shared dashboard quota, not plan inheritance** | **Page leads with the penalty box and the shared-quota consequence** |
 
 ---
 
@@ -203,7 +209,7 @@
 
 | Rung | Gate | Status | Notes |
 |---|---|---|---|
-| 1. Sponsored line | 30 pages + one real traffic month | ⬜ | traffic month active; 18 more pages needed |
+| 1. Sponsored line | 30 pages + one real traffic month | ⬜ | traffic month active; 17 more pages needed |
 | 2. Change alerts | 60 pages + change-detection | ⬜ | loss-aversion product |
 | 3. MCP / API tier | 100 pages + MCP prototype | ⬜ | `last_verified_at` in every response |
 | 4. Data licensing | 12 months of dated history | ⬜ | only rung that appreciates with age |
@@ -220,9 +226,9 @@
 | Nov 9–15 | ✅ | ✅ | ✅ | ✅ | ⬜ | ⬜ | ⬜ | 7 |
 | Nov 16–22 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 0 |
 | Nov 23–29 | ⬜ | ⬜ | ⬜ | ⬜ | ✅ | ⬜ | ⬜ | 1 (Firestore) |
-| Nov 30–Dec 6 | ⬜ | ⬜ | ✅ | ✅ | | | | 2 (Vercel, Supabase) |
+| Nov 30–Dec 6 | ⬜ | ⬜ | ✅ | ✅ | ✅ | | | 3 (Vercel, Supabase, Cloudflare) |
 
-**Honest note:** two pages in two days — Vercel and Supabase — is the fastest the cadence has run since the first week. It is still below 1 page/day, and the 30-page gate by Dec 19 needs 18 more pages in 15 days, which is above 1 page/day. Either the pace changes or the gate date moves. Both are legitimate; pretending neither is the failure.
+**Honest note:** three pages in three days is the fastest the cadence has run. The 30-page gate by Dec 19 needs 17 more pages in 14 days — 1.2 per day — which is still above the current pace. Either the pace changes or the gate date moves.
 
 **If two ❌ in one week:** stop the cadence, log why in Decisions, restart at one page.
 
@@ -244,7 +250,11 @@
 | 2026-12-01 | Uneed deferred (Aug 2027); Peerlist skipped (real name) | Neither delivers a dofollow link inside the decision window |
 | 2026-12-02 | Dev.to second post is a lesson post, not a launch | 90% finding, one link in context |
 | 2026-12-03 | Correction: Vercel headers are integers, not decimal strings | Page uses the two traps the docs actually contain |
-| 2026-12-03 | Vercel leads with `Retry-After` semantics | "Seconds until a request of the same size fits" is the sentence that changes a retry loop |
-| **2026-12-04** | **Supabase leads with the three-service failure model, not the connection count alone** | **The page's value is that three surfaces fail differently and the Postgres one is not a 429. A page that just listed connection counts would duplicate Supabase's own docs** |
-| **2026-12-04** | **Supabase's transaction-pooler trap is the differentiator** | **Port 6543 breaking prepared statements, `LISTEN`/`NOTIFY`, temp tables, and advisory locks is the bug that passes every test in dev and fails only in production** |
-| **2026-12-04** | **Next page is Cloudflare (13), not Firebase (14)** | **Cloudflare's zone-wide plan inheritance and 1200-per-300s REST ceiling is a structural trap the docs skip; Firebase's limits overlap heavily with Firestore's, so it can wait** |
+| 2026-12-03 | Twilio title rewritten to trap-name | AI Overview cites Twilio docs not archive — title needs to promise something the docs don't say |
+| 2026-12-04 | Correction: Supabase per-compute counts best-reconstructed | Page ships with source URLs; verify at next audit |
+| 2026-12-04 | Stripe title shortened 68→46 | Bing flags titles >60. Date lives in five other places, so dropping it from the title loses nothing |
+| 2026-12-04 | Bing "not crawled" on openai.html is page-specific, not domain-wide | stripe.html indexed successfully. Resubmit openai individually rather than treating it as a crawl-budget problem |
+| **2026-12-05** | **Cloudflare leads with the 5-minute penalty box, not the 1,200/5min number alone** | **"All API calls for the next five minutes will be blocked" is the sentence that changes a retry loop. A page that just listed 1,200/5min would duplicate Cloudflare's own docs** |
+| **2026-12-05** | **Cloudflare's shared dashboard quota is the second differentiator** | **The dashboard, API key, and API token draw from the same 1,200/5min budget. A developer cannot debug an incident from the dashboard without burning the quota their automation just exhausted** |
+| **2026-12-05** | **Cloudflare's IETF structured-field headers are the third differentiator** | **`Ratelimit` and `Ratelimit-Policy` replace `X-RateLimit-*`. Code ported from GitHub or Stripe reads `NaN` and then `Number(null) === 0` concludes "zero remaining"** |
+| **2026-12-05** | **Next page is Firebase (14), then Notion (15)** | **Firebase's limits overlap Firestore's but the per-region Auth quota and the Spark plan daily caps are distinct traps. Notion's 3-requests-per-second rolling average is a fixed-window-vs-rolling-window trap that no other page covers** |
