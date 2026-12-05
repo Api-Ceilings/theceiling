@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stripe 429 lock_timeout: the missing header</title>
+<meta name="description" content="A Stripe 429 with no Stripe-Rate-Limited-Reason header is a lock timeout, not a rate limit. Backoff won't fix it. Verified December 5, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/stripe-lock-timeout.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Stripe 429 lock_timeout: the missing header">
+<meta property="og:description" content="A Stripe 429 with no Stripe-Rate-Limited-Reason header is a lock timeout, not a rate limit. Verified December 5, 2026.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-05",
+  "mainEntity": [
+    {"@type":"Question","name":"What is a Stripe 429 error?","acceptedAnswer":{"@type":"Answer","text":"A Stripe 429 means your integration exceeded one of five rate axes — global rate, endpoint rate, global concurrency, endpoint concurrency, or resource-specific — or hit an object lock timeout. The Stripe-Rate-Limited-Reason header tells you which."}},
+    {"@type":"Question","name":"What is the Stripe-Rate-Limited-Reason header?","acceptedAnswer":{"@type":"Answer","text":"It is a response header present on rate-limit 429s with values global-rate, endpoint-rate, global-concurrency, endpoint-concurrency, or resource-specific. If the header is missing, the 429 is a lock timeout, not a rate limit."}},
+    {"@type":"Question","name":"How do I fix a Stripe 429 lock timeout?","acceptedAnswer":{"@type":"Answer","text":"Lock timeouts mean two requests tried to modify the same object simultaneously. Serialize writes per object — queue updates by customer_id or subscription_id so only one write touches each object at a time. Backoff makes it worse, not better."}},
+    {"@type":"Question","name":"What is Stripe's rate limit?","acceptedAnswer":{"@type":"Answer","text":"Stripe publishes 100 requests per second in live mode and 25 requests per second in test mode as defaults, with endpoint-specific limits that may be lower. The published numbers are the floor — Stripe may enforce tighter limits on specific endpoints or accounts."}},
+    {"@type":"Question","name":"Why is there no Stripe-Rate-Limited-Reason on my 429?","acceptedAnswer":{"@type":"Answer","text":"Because the 429 is not a rate limit — it is a lock timeout. The response body will contain error code lock_timeout. The fix is to serialize object writes, not to back off. The Stripe SDK's maxNetworkRetries option retries lock timeouts automatically."}},
+    {"@type":"Question","name":"What is Stripe's object lock timeout?","acceptedAnswer":{"@type":"Answer","text":"Stripe locks an object (Customer, Subscription, PaymentIntent) for the duration of a write operation. If two writes target the same object simultaneously, one gets a lock_timeout. Lock timeouts surface as HTTP 429 without a Stripe-Rate-Limited-Reason header."}},
+    {"@type":"Question","name":"Does Stripe SDK retry 429 automatically?","acceptedAnswer":{"@type":"Answer","text":"The Stripe SDK's maxNetworkRetries option retries lock_timeout 429s and network blips automatically. It does not retry rate-limit 429s, because retrying rate-limit 429s inside the SDK would hide the rate-limit signal from your application."}},
+    {"@type":"Question","name":"How do I prevent lock timeouts in Stripe?","acceptedAnswer":{"@type":"Answer","text":"Serialize writes per object ID. Use an in-process queue or a distributed lock keyed on customer_id, subscription_id, or payment_intent_id. Never issue two concurrent writes to the same object. Idempotency keys protect against duplicates, not concurrency."}}
+  ]
+}
+</script>
+<style>
+*{box-sizing:border-box}html{font-size:16px;-webkit-text-size-adjust:100%}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1a1a1a;background:#fff;line-height:1.6}main{max-width:720px;margin:0 auto;padding:20px}nav{font-size:14px;margin-bottom:24px}nav a{color:#666;text-decoration:none}nav a:hover{color:#000}h1{font-size:clamp(22px,5vw,32px);margin:0 0 16px;line-height:1.25;letter-spacing:-0.5px}h2{font-size:clamp(18px,4vw,22px);margin:32px 0 8px;letter-spacing:-0.2px}h3{font-size:16px;margin:20px 0 6px}.hero{border:2px solid #1a1a1a;padding:20px;margin:24px 0;text-align:center}.number{font-size:clamp(36px,10vw,64px);font-weight:800;letter-spacing:-2px;line-height:1;margin-bottom:8px}.scope{font-size:15px;color:#666;margin-bottom:8px}.verified{font-size:13px;color:#666}.verified time{font-family:ui-monospace,"SF Mono",Menlo,monospace;background:#f5f5f5;padding:1px 6px;border-radius:3px}.lede{font-size:17px;font-weight:500;margin:24px 0;line-height:1.55}.answer{background:#f5f5f5;padding:16px;border-left:3px solid #1a1a1a;margin:12px 0;font-size:15px}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #e5e5e5;vertical-align:top}th{font-weight:600;background:#f5f5f5}pre{background:#f5f5f5;padding:16px;overflow-x:auto;font-size:13px;line-height:1.5;border-radius:4px;margin:12px 0}code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:0.9em}:not(pre)>code{background:#f5f5f5;padding:1px 5px;border-radius:3px}a{color:#1a1a1a;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}footer{margin-top:48px;padding-top:24px;border-top:1px solid #e5e5e5;font-size:14px;color:#666}footer a{color:#666}.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}.table-wrap table{margin:0}@media(max-width:480px){main{padding:16px}.hero{padding:16px}th,td{padding:6px 8px}table{font-size:13px}.lede{font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html">The Ceiling</a> · <a href="index.html#all">All APIs</a> · <a href="stripe.html">Stripe</a></nav>
+<article>
+<h1>Stripe 429 lock_timeout: the missing header</h1>
+<div class="hero">
+  <div class="number">5 axes + 1 lock</div>
+  <div class="scope">Global rate · endpoint rate · global concurrency · endpoint concurrency · resource-specific · lock_timeout</div>
+  <div class="verified">Last verified: <time datetime="2026-12-05">2026-12-05</time></div>
+</div>
+<p class="lede">Stripe limits you on five different rate axes and returns the same HTTP 429 for all of them. A sixth failure mode — object lock timeout — returns 429 too, but with no <code>Stripe-Rate-Limited-Reason</code> header. Backoff fixes the five rate axes. Backoff makes the lock timeout worse.</p>
+
+<h2>The five rate axes and the sixth failure</h2>
+<p class="answer">Stripe enforces rate limits on five axes — global rate, endpoint rate, global concurrency, endpoint concurrency, resource-specific — and returns HTTP 429 with a <code>Stripe-Rate-Limited-Reason</code> header naming the axis. A sixth failure mode, <code>lock_timeout</code>, also returns 429 but omits the header entirely.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Stripe-Rate-Limited-Reason</th><th>Meaning</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td><code>global-rate</code></td><td>Account-wide RPS exceeded (default 100/s live, 25/s test)</td><td>Exponential backoff + jitter</td></tr>
+<tr><td><code>endpoint-rate</code></td><td>Per-endpoint RPS exceeded</td><td>Throttle calls to that endpoint</td></tr>
+<tr><td><code>global-concurrency</code></td><td>50 concurrent in-progress requests exceeded</td><td>Reduce parallel workers</td></tr>
+<tr><td><code>endpoint-concurrency</code></td><td>Concurrency exceeded for a specific endpoint</td><td>Serialize calls to that endpoint</td></tr>
+<tr><td><code>resource-specific</code></td><td>Per-object limit (e.g., Meter Events: 1 concurrent call per customer per meter)</td><td>Serialize per resource</td></tr>
+<tr><td><strong>(missing header)</strong></td><td><code>lock_timeout</code> — two writes to the same object</td><td>Serialize writes per object ID</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The lock timeout error shape</h2>
+<p class="answer">A lock-timeout 429 has no <code>Stripe-Rate-Limited-Reason</code> header. The response body carries <code>code: lock_timeout</code>. It occurs when two requests or a request and a background job try to modify the same object (Customer, Subscription, PaymentIntent) simultaneously.</p>
+<pre><code>HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+Request-Id: req_abc123
+
+{
+  "error": {
+    "code": "lock_timeout",
+    "doc_url": "https://stripe.com/docs/error-codes/lock-timeout",
+    "message": "A timeout occurred while attempting to acquire a lock.",
+    "type": "invalid_request_error"
+  }
+}</code></pre>
+
+<h2>Why backoff makes lock timeouts worse</h2>
+<p class="answer">Backoff extends the time two requests spend competing for the same lock. If two writers retry after 1, 2, 4 seconds, they still arrive at the lock at roughly the same time. The fix is serialization, not delay — only one write per object at a time, ever.</p>
+
+<h2>The correct retry config</h2>
+<p class="answer">The Node.js Stripe SDK has <code>maxNetworkRetries</code>, which retries lock timeouts and network errors with exponential backoff. It does not retry rate-limit 429s. Set it to 2 or 3 and handle rate-limit 429s yourself.</p>
+<pre><code>// Node.js
+const stripe = require('stripe')(process.env.STRIPE_KEY, {
+  maxNetworkRetries: 3, // retries lock_timeout + network, not rate 429
+});
+
+// Rate-limit 429: your own backoff + jitter
+async function stripeCall(fn) {
+  for (let i = 0; i &lt; 5; i++) {
+    try { return await fn(); }
+    catch (e) {
+      if (e?.statusCode !== 429 || e?.code === 'lock_timeout') throw e;
+      const wait = Number(e?.headers?.['retry-after']) * 1000 || Math.min(1000 * 2 ** i, 32000);
+      await new Promise(r =&gt; setTimeout(r, wait + Math.random() * 500));
+    }
+  }
+}</code></pre>
+
+<h2>How to serialize writes per object</h2>
+<p class="answer">Queue writes keyed by the object ID before they reach the Stripe API. A single-flight map keyed on <code>customer_id</code>, <code>subscription_id</code>, or <code>payment_intent_id</code> ensures only one in-flight write per object. Every other write waits in a per-key queue.</p>
+<pre><code>// Node.js — single-flight per object ID
+const locks = new Map();
+
+async function withObjectLock(id, fn) {
+  const prev = locks.get(id) || Promise.resolve();
+  let release;
+  const next = new Promise(r =&gt; { release = r; });
+  locks.set(id, prev.then(() =&gt; next));
+  await prev;
+  try { return await fn(); }
+  finally { release(); if (locks.get(id) === next) locks.delete(id); }
+}
+
+// usage
+await withObjectLock(`cust_${customerId}`, () =&gt;
+  stripe.customers.update(customerId, { metadata: { foo: 'bar' } })
+);</code></pre>
+
+<h2>The escape hatch</h2>
+<p class="answer">For webhook-triggered writes, acknowledge the webhook with 200 immediately and push the work onto a queue with per-object serialization. This removes the concurrent-write trigger entirely. For batch operations, call Stripe's support to request higher concurrency for the specific endpoint.</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">A Stripe 429 with no Stripe-Rate-Limited-Reason header is a lock timeout — serialize writes per object ID, do not back off. The five rate axes need backoff; the sixth failure mode needs serialization.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="stripe.html">Stripe rate limits</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="stripe-lock-timeout/data.json">data.json</a></p>
+<p>Last verified 2026-12-05. If a number is wrong, <a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a>.</p>
+</footer>
+</main>
+</body>
+</html>
