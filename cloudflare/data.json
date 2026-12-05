@@ -1,0 +1,77 @@
+{
+  "api": "cloudflare",
+  "product": "Cloudflare REST API",
+  "last_verified_at": "2026-12-05",
+  "source": "https://developers.cloudflare.com/fundamentals/api/reference/limits/",
+  "limiting_model": "shared_budget_with_penalty_box",
+  "global": {
+    "per_user_or_account_token": {
+      "limit": 1200,
+      "window_seconds": 300,
+      "note": "applies cumulatively regardless of whether the request is made via the dashboard, API key, or API token"
+    },
+    "per_ip": {
+      "limit": 200,
+      "window_seconds": 1
+    },
+    "graphql": {
+      "limit": 320,
+      "window_seconds": 300,
+      "note": "cost-based; varies by query cost"
+    }
+  },
+  "quota_creation": {
+    "user_api_tokens_per_user": 50,
+    "account_api_tokens_per_account": 500
+  },
+  "penalty": {
+    "on_global_limit_breach": "all API calls for the next five minutes are blocked and receive HTTP 429",
+    "not_a_throttle": true,
+    "retry_during_block": "ineffective; may re-arm the penalty timer on some paths"
+  },
+  "headers": {
+    "Ratelimit": {
+      "format": "IETF structured field: name;r=remaining;t=reset_seconds",
+      "example": "\"default\";r=50;t=30",
+      "sent_when": "when a limit is checked"
+    },
+    "Ratelimit-Policy": {
+      "format": "IETF structured field: name;q=quota;w=window_seconds",
+      "example": "\"burst\";q=100;w=60",
+      "sent_when": "when a limit is checked"
+    },
+    "retry-after": {
+      "format": "seconds, rounded up",
+      "sent_when": "only on 429"
+    }
+  },
+  "header_format_caveat": "Cloudflare adopted the IETF draft format in September 2025; X-RateLimit-Limit, X-RateLimit-Remaining, and X-RateLimit-Reset do not exist. Ported GitHub or Stripe code reads nothing.",
+  "errors": {
+    "429": {
+      "http_status": 429,
+      "body_envelope": {"success": false, "errors": [{"code": 971, "message": "Rate limited. Please wait and try again."}], "messages": [], "result": null},
+      "retryable": true,
+      "fix": "sleep the full retry-after before resuming; do not retry inside the five-minute window"
+    },
+    "error_1015": {
+      "meaning": "WAF/anti-bot inbound rate limiting for visitors to a proxied site",
+      "not_the_api_limit": true,
+      "visible_in": "Rate Limiting Analytics dashboard"
+    }
+  },
+  "per_endpoint_limits": {
+    "lists_api": {"api_requests_per_12h": 30000, "list_item_modifications_per_12h": 1000000},
+    "browser_rendering_rest": {"requests_per_second": 10, "plan": "Workers Paid", "note": "up from 3 in 2025"},
+    "realtimekit_all": {"requests_per_5min": 3500, "counts_toward_global": true},
+    "realtimekit_recording": {"requests_per_50s": 1000},
+    "workers_ai_prepaid": {"requests_per_min": 50, "scope": "AI Gateway credit"},
+    "r2_public_buckets_r2_dev": "rate limited; separate from the API budget"
+  },
+  "retry_guidance": {
+    "global_breach": "sleep the full retry-after (near 300s at the start of the block); do not retry inside the window",
+    "per_endpoint_429": "back off proportionally to the shorter window",
+    "parse_headers": "split Ratelimit on semicolons and read the r and t keys; there is no single integer to read",
+    "js_null_trap": "Number(null) is 0, so a ported loop concludes 'zero remaining, reset at epoch 0'"
+  },
+  "escape_hatch": "create a separate API token per workload (CI, dashboard, incident response); each gets its own 1,200-per-five-minutes budget"
+}
