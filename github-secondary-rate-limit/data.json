@@ -1,0 +1,16 @@
+{
+  "api": "GitHub",
+  "slug": "github-secondary-rate-limit",
+  "primary_ceiling": "5,000 requests/hour (authenticated)",
+  "secondary_ceiling": "Concurrency + content velocity, no published number",
+  "dimensions": [
+    {"scope": "authenticated", "ceiling": "5,000/hr", "type": "primary"},
+    {"scope": "unauthenticated", "ceiling": "60/hr", "type": "primary"},
+    {"scope": "GitHub App installation", "ceiling": "15,000/hr", "type": "primary"},
+    {"scope": "secondary", "ceiling": "unpublished concurrency limit", "type": "secondary"}
+  ],
+  "error": {"http": [403, 429], "message_match": "secondary rate limit", "header": "Retry-After (seconds, not ms)"},
+  "fix": "Reduce concurrent requests, wait ≥60s, add jitter. For content velocity, cap at 10–15 writes/minute.",
+  "last_verified": "2026-12-05",
+  "source": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api"
+}
