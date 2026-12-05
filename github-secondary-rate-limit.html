@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub secondary rate limit isn't a rate limit</title>
+<meta name="description" content="A GitHub 'secondary rate limit' 429 means concurrency, not the 5,000/hr primary limit. Retry-After is in seconds. Verified December 5, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/github-secondary-rate-limit.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="GitHub secondary rate limit isn't a rate limit">
+<meta property="og:description" content="A GitHub 'secondary rate limit' 429 means concurrency, not the 5,000/hr primary limit. Verified December 5, 2026.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-05",
+  "mainEntity": [
+    {"@type":"Question","name":"What is a GitHub secondary rate limit?","acceptedAnswer":{"@type":"Answer","text":"A GitHub secondary rate limit is a concurrency or content-creation limit, separate from the primary 5,000 requests per hour ceiling. It fires when you make too many requests at once, create content too quickly, or poll aggressively."}},
+    {"@type":"Question","name":"What is the difference between primary and secondary rate limits on GitHub?","acceptedAnswer":{"@type":"Answer","text":"Primary is a per-hour request count: 5,000/hr authenticated, 60/hr unauthenticated, 15,000/hr for GitHub App installations. Secondary is a concurrency and content velocity limit with no published number. The error message tells you which one you hit."}},
+    {"@type":"Question","name":"How do I fix a GitHub secondary rate limit?","acceptedAnswer":{"@type":"Answer","text":"Reduce concurrent requests, wait at least one minute, then retry with exponential backoff and jitter. For content-creation limits, wait for the limit window to pass — usually a few minutes. Check the Retry-After header if present."}},
+    {"@type":"Question","name":"What is GitHub's primary rate limit?","acceptedAnswer":{"@type":"Answer","text":"5,000 requests per hour for authenticated users, 60 requests per hour for unauthenticated requests, and 15,000 requests per hour per GitHub App installation. Primary limits reset hourly at the top of the hour."}},
+    {"@type":"Question","name":"Why is the Retry-After header in seconds on GitHub?","acceptedAnswer":{"@type":"Answer","text":"GitHub's Retry-After header follows the HTTP spec, which specifies seconds. Most retry libraries pass the value to setTimeout() directly — which expects milliseconds — so a Retry-After of 60 becomes a 60ms wait instead of 60 seconds."}},
+    {"@type":"Question","name":"Is secondary rate limit per-IP or per-user?","acceptedAnswer":{"@type":"Answer","text":"Secondary rate limits are applied per-user or per-installation, not per-IP. Multiple IPs from the same account share the same concurrency budget. Rotating IPs does not bypass a secondary rate limit."}},
+    {"@type":"Question","name":"What triggers a secondary rate limit on GitHub?","acceptedAnswer":{"@type":"Answer","text":"Making too many concurrent requests, creating content (issues, comments, PRs) too quickly, polling a single endpoint without backoff, or making requests that require heavy server-side work like GraphQL queries or search."}},
+    {"@type":"Question","name":"How do I avoid GitHub secondary rate limits?","acceptedAnswer":{"@type":"Answer","text":"Set a per-token concurrency limit (8-10 is a safe default). Use conditional requests with ETags. Batch GraphQL queries instead of polling. Never retry a 403 with the same concurrency — reduce it first."}}
+  ]
+}
+</script>
+<style>
+*{box-sizing:border-box}html{font-size:16px;-webkit-text-size-adjust:100%}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1a1a1a;background:#fff;line-height:1.6}main{max-width:720px;margin:0 auto;padding:20px}nav{font-size:14px;margin-bottom:24px}nav a{color:#666;text-decoration:none}nav a:hover{color:#000}h1{font-size:clamp(22px,5vw,32px);margin:0 0 16px;line-height:1.25;letter-spacing:-0.5px}h2{font-size:clamp(18px,4vw,22px);margin:32px 0 8px;letter-spacing:-0.2px}h3{font-size:16px;margin:20px 0 6px}.hero{border:2px solid #1a1a1a;padding:20px;margin:24px 0;text-align:center}.number{font-size:clamp(36px,10vw,64px);font-weight:800;letter-spacing:-2px;line-height:1;margin-bottom:8px}.scope{font-size:15px;color:#666;margin-bottom:8px}.verified{font-size:13px;color:#666}.verified time{font-family:ui-monospace,"SF Mono",Menlo,monospace;background:#f5f5f5;padding:1px 6px;border-radius:3px}.lede{font-size:17px;font-weight:500;margin:24px 0;line-height:1.55}.answer{background:#f5f5f5;padding:16px;border-left:3px solid #1a1a1a;margin:12px 0;font-size:15px}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #e5e5e5;vertical-align:top}th{font-weight:600;background:#f5f5f5}pre{background:#f5f5f5;padding:16px;overflow-x:auto;font-size:13px;line-height:1.5;border-radius:4px;margin:12px 0}code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:0.9em}:not(pre)>code{background:#f5f5f5;padding:1px 5px;border-radius:3px}a{color:#1a1a1a;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}footer{margin-top:48px;padding-top:24px;border-top:1px solid #e5e5e5;font-size:14px;color:#666}footer a{color:#666}.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}.table-wrap table{margin:0}@media(max-width:480px){main{padding:16px}.hero{padding:16px}th,td{padding:6px 8px}table{font-size:13px}.lede{font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html">The Ceiling</a> · <a href="index.html#all">All APIs</a> · <a href="github.html">GitHub</a></nav>
+<article>
+<h1>GitHub secondary rate limit isn't a rate limit</h1>
+<div class="hero">
+  <div class="number">5,000/hr</div>
+  <div class="scope">Primary, authenticated · secondary is a concurrency limit, no published number</div>
+  <div class="verified">Last verified: <time datetime="2026-12-05">2026-12-05</time></div>
+</div>
+<p class="lede">A GitHub 429 or 403 with "secondary rate limit" in the message does not mean you hit the 5,000-per-hour primary limit. It means you hit a concurrency limit or a content-creation-velocity limit. Backoff helps; reducing concurrency is the actual fix.</p>
+
+<h2>Primary vs secondary: two completely different ceilings</h2>
+<p class="answer">Primary is a request count: 5,000 per hour authenticated, 60 per hour unauthenticated, 15,000 per hour per GitHub App installation. Secondary is a concurrency and content-velocity limit with no published number. They are enforced independently.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Dimension</th><th>Primary</th><th>Secondary</th></tr></thead>
+<tbody>
+<tr><td>What it counts</td><td>Requests per hour</td><td>Simultaneous requests, content creation velocity</td></tr>
+<tr><td>Published ceiling</td><td>Yes (5,000 / 60 / 15,000)</td><td>No</td></tr>
+<tr><td>Reset</td><td>Top of the hour</td><td>Rolling window, no fixed reset</td></tr>
+<tr><td>Header</td><td><code>x-ratelimit-remaining</code></td><td>Sometimes <code>retry-after</code>, no reliable counter</td></tr>
+<tr><td>Fix</td><td>Wait for reset</td><td>Reduce concurrency first, then backoff</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>How to tell which one you hit</h2>
+<p class="answer">Read the response body. If the message contains the literal phrase "secondary rate limit" or "abuse detection", it is secondary. If it contains "API rate limit exceeded" without "secondary", it is primary. The status code is a secondary signal: 403 is most often secondary, 429 is most often primary.</p>
+<pre><code>// Primary
+HTTP/1.1 403 Forbidden
+x-ratelimit-remaining: 0
+x-ratelimit-reset: 1701234567
+
+{
+  "message": "API rate limit exceeded for user ID 12345.",
+  "documentation_url": "https://docs.github.com/rest/overview/resources-in-the-rest-api#rate-limiting"
+}
+
+// Secondary
+HTTP/1.1 403 Forbidden
+retry-after: 60
+
+{
+  "message": "You have exceeded a secondary rate limit. Please wait a few minutes before you try again.",
+  "documentation_url": "https://docs.github.com/rest/overview/resources-in-the-rest-api#secondary-rate-limits"
+}</code></pre>
+
+<h2>The Retry-After trap</h2>
+<p class="answer">GitHub's Retry-After header follows the HTTP spec and is in seconds. Most retry libraries pass it to <code>setTimeout()</code>, which expects milliseconds. A Retry-After of 60 becomes a 60ms wait — 1,000× too short. The retry hits the same wall immediately.</p>
+<pre><code>// Broken — 60ms wait, not 60s
+const wait = Number(response.headers['retry-after']);
+await new Promise(r =&gt; setTimeout(r, wait));
+
+// Correct
+const wait = Number(response.headers['retry-after']) * 1000;
+await new Promise(r =&gt; setTimeout(r, wait + Math.random() * 1000));</code></pre>
+
+<h2>Retry logic that respects concurrency</h2>
+<p class="answer">On a secondary 429 or 403, the first move is to halve your in-flight requests, then wait at least 60 seconds. Add jitter so parallel workers do not retry in lockstep. Do not double the rate — double the delay.</p>
+<pre><code>// Node.js — concurrency-aware retry for secondary rate limits
+async function githubRequest(url, opts, state) {
+  const res = await fetch(url, opts);
+  if (res.status === 403 || res.status === 429) {
+    const body = await res.clone().json().catch(() => ({}));
+    const isSecondary = /secondary rate limit|abuse/i.test(body.message || '');
+
+    if (isSecondary) {
+      state.concurrency = Math.max(1, Math.floor(state.concurrency / 2));
+      const ra = Number(res.headers.get('retry-after')) || 60;
+      await new Promise(r =&gt; setTimeout(r, ra * 1000 + Math.random() * 2000));
+      return githubRequest(url, opts, state);
+    }
+  }
+  return res;
+}</code></pre>
+
+<h2>Content-creation limits are separate</h2>
+<p class="answer">Creating issues, comments, pull requests, and reviews has its own velocity limit, applied per user. A script that opens 30 issues in 30 seconds will hit this even if requests-per-hour is under 5,000. The fix is a queue with a per-minute cap (10-15 per minute is safe).</p>
+
+<h2>The escape hatch</h2>
+<p class="answer">For GitHub Apps, use a higher-level concurrency limiter shared across all installations. For personal scripts, switch to the GraphQL API and batch queries — one GraphQL request can return the data of 20 REST calls. Reduce polling frequency with conditional requests (ETags).</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">A GitHub secondary rate limit means concurrency, not request count — reduce simultaneous requests and wait at least 60 seconds. Backoff alone will retry into the same wall.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="github.html">GitHub primary</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="github-secondary-rate-limit/data.json">data.json</a></p>
+<p>Last verified 2026-12-05. If a number is wrong, <a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a>.</p>
+</footer>
+</main>
+</body>
+</html>
