@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supabase 6543 breaks prepared statements</title>
+<meta name="description" content="Port 6543 is transaction mode — prepared statements fail when the backend connection changes. Use port 5432 or prepare: false. Verified December 5, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/supabase-prepared-statements.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Supabase 6543 breaks prepared statements">
+<meta property="og:description" content="Port 6543 is transaction mode — prepared statements fail when the backend connection changes. Verified December 5, 2026.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-05",
+  "mainEntity": [
+    {"@type":"Question","name":"What is Supabase port 6543?","acceptedAnswer":{"@type":"Answer","text":"Port 6543 is Supavisor, Supabase's connection pooler, running in transaction mode. It is designed for serverless and edge functions that open many short-lived connections. Session mode on 6543 was deprecated on 2025-02-28."}},
+    {"@type":"Question","name":"What is Supabase's connection limit?","acceptedAnswer":{"@type":"Answer","text":"Supabase's free tier allows 60 direct database connections. Pro and above scale higher based on compute size. The pooler on port 6543 lets many more clients share a smaller pool of physical connections."}},
+    {"@type":"Question","name":"How do I fix a prepared statement error on Supabase?","acceptedAnswer":{"@type":"Answer","text":"Use port 5432 for session mode, or disable prepared statements on 6543. For Prisma, append ?pgbouncer=true to the DATABASE_URL. For Drizzle or postgres.js, pass prepare: false when initializing the client."}},
+    {"@type":"Question","name":"What is the difference between port 5432 and 6543?","acceptedAnswer":{"@type":"Answer","text":"Port 5432 is direct Postgres or session mode — the connection persists for the client session, so session features like prepared statements, LISTEN/NOTIFY, and temporary tables work. Port 6543 is transaction mode — the connection is released after each transaction, so session features do not work."}},
+    {"@type":"Question","name":"Why do prepared statements fail on Supabase 6543?","acceptedAnswer":{"@type":"Answer","text":"Because transaction mode reassigns the backend Postgres connection after every transaction. A prepared statement created on connection A will not exist on connection B. Named prepared statements fail with 'prepared statement already exists' or 'does not exist'."}},
+    {"@type":"Question","name":"How do I disable prepared statements for Prisma on Supabase?","acceptedAnswer":{"@type":"Answer","text":"Append ?pgbouncer=true to your DATABASE_URL for the pooled connection on port 6543. Set DIRECT_URL to port 5432 for running migrations. Prisma migrations require session mode because they use advisory locks and prepared statements."}},
+    {"@type":"Question","name":"What is Supavisor transaction mode?","acceptedAnswer":{"@type":"Answer","text":"Supavisor is Supabase's connection pooler. Transaction mode assigns a physical Postgres connection to your client only for the duration of a single transaction. When the transaction commits or rolls back, the connection returns to the pool for another client."}},
+    {"@type":"Question","name":"Can I use session mode on Supabase 6543?","acceptedAnswer":{"@type":"Answer","text":"No. Session mode on port 6543 was deprecated on 2025-02-28. Port 6543 is transaction mode only. Use port 5432 for session mode — either the direct connection (db.[ref].supabase.co) or the shared pooler in session mode (pooler.supabase.com)."}}
+  ]
+}
+</script>
+<style>
+*{box-sizing:border-box}html{font-size:16px;-webkit-text-size-adjust:100%}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1a1a1a;background:#fff;line-height:1.6}main{max-width:720px;margin:0 auto;padding:20px}nav{font-size:14px;margin-bottom:24px}nav a{color:#666;text-decoration:none}nav a:hover{color:#000}h1{font-size:clamp(22px,5vw,32px);margin:0 0 16px;line-height:1.25;letter-spacing:-0.5px}h2{font-size:clamp(18px,4vw,22px);margin:32px 0 8px;letter-spacing:-0.2px}h3{font-size:16px;margin:20px 0 6px}.hero{border:2px solid #1a1a1a;padding:20px;margin:24px 0;text-align:center}.number{font-size:clamp(36px,10vw,64px);font-weight:800;letter-spacing:-2px;line-height:1;margin-bottom:8px}.scope{font-size:15px;color:#666;margin-bottom:8px}.verified{font-size:13px;color:#666}.verified time{font-family:ui-monospace,"SF Mono",Menlo,monospace;background:#f5f5f5;padding:1px 6px;border-radius:3px}.lede{font-size:17px;font-weight:500;margin:24px 0;line-height:1.55}.answer{background:#f5f5f5;padding:16px;border-left:3px solid #1a1a1a;margin:12px 0;font-size:15px}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #e5e5e5;vertical-align:top}th{font-weight:600;background:#f5f5f5}pre{background:#f5f5f5;padding:16px;overflow-x:auto;font-size:13px;line-height:1.5;border-radius:4px;margin:12px 0}code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:0.9em}:not(pre)>code{background:#f5f5f5;padding:1px 5px;border-radius:3px}a{color:#1a1a1a;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}footer{margin-top:48px;padding-top:24px;border-top:1px solid #e5e5e5;font-size:14px;color:#666}footer a{color:#666}.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}.table-wrap table{margin:0}@media(max-width:480px){main{padding:16px}.hero{padding:16px}th,td{padding:6px 8px}table{font-size:13px}.lede{font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html">The Ceiling</a> · <a href="index.html#all">All APIs</a> · <a href="supabase.html">Supabase</a></nav>
+<article>
+<h1>Supabase 6543 breaks prepared statements</h1>
+<div class="hero">
+  <div class="number">6543</div>
+  <div class="scope">Supavisor transaction mode · no session features · prepared statements fail</div>
+  <div class="verified">Last verified: <time datetime="2026-12-05">2026-12-05</time></div>
+</div>
+<p class="lede">Port 6543 is Supavisor in transaction mode. Every transaction may run on a different backend Postgres connection, so named prepared statements fail with "prepared statement already exists" or "does not exist." Use port 5432 for session features, or disable prepared statements on 6543.</p>
+
+<h2>What changes between 5432 and 6543</h2>
+<p class="answer">Port 5432 is direct Postgres or session mode — the backend connection persists for the client session, so prepared statements, LISTEN/NOTIFY, temporary tables, advisory locks, and session-level SET work. Port 6543 is transaction mode — the connection is released after each transaction, so none of those work.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Feature</th><th>Port 5432 (session)</th><th>Port 6543 (transaction)</th></tr></thead>
+<tbody>
+<tr><td>Prepared statements</td><td>✅ Supported</td><td>❌ Fails (connection changes)</td></tr>
+<tr><td>LISTEN/NOTIFY</td><td>✅ Supported</td><td>❌ Not supported</td></tr>
+<tr><td>Temporary tables</td><td>✅ Supported</td><td>❌ Not reliable across transactions</td></tr>
+<tr><td>Advisory locks</td><td>✅ Supported</td><td>❌ Not reliable</td></tr>
+<tr><td>Session SET</td><td>✅ Persists</td><td>❌ Does not persist</td></tr>
+<tr><td>Migrations (Prisma, Drizzle)</td><td>✅ Supported</td><td>❌ Hangs or fails</td></tr>
+<tr><td>IPv4 reachability</td><td>Needs IPv4 add-on (direct)</td><td>✅ Yes (shared pooler)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Why prepared statements fail</h2>
+<p class="answer">A named prepared statement is created on a specific backend Postgres connection. In transaction mode, the next query from your client may run on a different backend, where the prepared statement does not exist. Postgres returns <code>prepared statement "..." already exists</code> or <code>does not exist</code>.</p>
+<pre><code>ERROR:  prepared statement "s1" already exists
+ERROR:  prepared statement "s1" does not exist</code></pre>
+
+<h2>The fix for Prisma</h2>
+<p class="answer">Append <code>?pgbouncer=true</code> to your <code>DATABASE_URL</code> for the pooled port 6543. Set <code>DIRECT_URL</code> to port 5432 for migrations — Prisma's migration engine needs advisory locks and prepared statements that 6543 cannot provide.</p>
+<pre><code># .env
+DATABASE_URL="postgresql://postgres.[PROJECT_REF]:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:6543/postgres?pgbouncer=true"
+DIRECT_URL="postgresql://postgres.[PROJECT_REF]:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:5432/postgres"</code></pre>
+<pre><code>// schema.prisma
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}</code></pre>
+
+<h2>The fix for Drizzle and postgres.js</h2>
+<p class="answer">Pass <code>prepare: false</code> when initializing the client. This tells the driver not to use named prepared statements, so each query is a plain simple query — safe across connection changes.</p>
+<pre><code>// postgres.js
+import postgres from 'postgres';
+
+const sql = postgres(process.env.DATABASE_URL, {
+  prepare: false,  // required for port 6543
+});</code></pre>
+<pre><code>// Drizzle
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+
+const client = postgres(process.env.DATABASE_URL, { prepare: false });
+export const db = drizzle(client);</code></pre>
+
+<h2>The username trap on the shared pooler</h2>
+<p class="answer">When connecting to the shared pooler on port 6543, the username must include the project reference: <code>postgres.[your-project-ref]</code>. Using just <code>postgres</code> returns a connection error that looks like a password problem but is not.</p>
+<pre><code># Wrong (shared pooler)
+postgresql://postgres:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:6543/postgres
+
+# Correct (shared pooler)
+postgresql://postgres.[PROJECT_REF]:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:6543/postgres</code></pre>
+
+<h2>The escape hatch</h2>
+<p class="answer">Use port 5432 for migrations and any client that needs prepared statements, LISTEN/NOTIFY, or advisory locks. Use port 6543 for serverless functions and high-concurrency APIs. The two ports are not interchangeable — the choice is architectural, not a configuration toggle.</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">Port 6543 is transaction mode — no prepared statements, no session state. Use <code>?pgbouncer=true</code> (Prisma) or <code>prepare: false</code> (postgres.js, Drizzle), or switch to port 5432 for session features.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="supabase.html">Supabase</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="supabase-prepared-statements/data.json">data.json</a></p>
+<p>Last verified 2026-12-05. If a number is wrong, <a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a>.</p>
+</footer>
+</main>
+</body>
+</html>
