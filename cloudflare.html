@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Cloudflare Rate Limits — 1,200/5min, then a 5-minute ban</title>
+<meta name="description" content="Cloudflare API rate limits: 1,200 requests per 5 minutes per token, 200/sec per IP. Exceeding the limit blocks all API calls for 5 minutes. Verified 2026-12-05.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/cloudflare.html">
+<!-- Open Graph -->
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/cloudflare.html">
+<meta property="og:title" content="Cloudflare Rate Limits — 1,200/5min, then a 5-minute ban">
+<meta property="og:description" content="Exceed 1,200 requests per 5 minutes and Cloudflare blocks every API call for the full window. The dashboard shares the same quota.">
+<meta property="og:site_name" content="The Ceiling">
+<meta property="og:image" content="https://api-ceilings.github.io/theceiling/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cloudflare Rate Limits — 1,200/5min, then a 5-minute ban">
+<meta name="twitter:description" content="Not a slow-down. A full block. And the dashboard counts against the same budget.">
+<meta name="twitter:image" content="https://api-ceilings.github.io/theceiling/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-05",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the Cloudflare API rate limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The global Cloudflare API rate limit is 1,200 requests per five minutes per user or account token, plus a separate 200 requests per second per IP limit. Both apply cumulatively whether the request comes from the dashboard, an API key, or an API token. GraphQL has its own cost-based budget capped at 320 requests per five minutes. Enterprise customers can request higher limits through support.",
+        "dateModified": "2026-12-05"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does Cloudflare return HTTP 429?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Cloudflare returns 429 when the 1,200-per-five-minutes budget, the 200-per-second per-IP limit, or a per-endpoint limit has been exhausted. The behaviour is stricter than most APIs: exceeding the global limit blocks all API calls for the next five minutes rather than throttling individual requests. That block is why a 429 from Cloudflare frequently arrives as a series of 429s rather than a single one.",
+        "dateModified": "2026-12-05"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What are Cloudflare's rate limiting headers?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Cloudflare uses the IETF structured-field format, not the X-RateLimit-* pattern. Ratelimit carries the limit name, remaining quota (r), and reset time (t), for example default;r=50;t=30. Ratelimit-Policy carries the policy name, total quota (q), and window (w), for example burst;q=100;w=60. retry-after is a rounded-up number of seconds and is sent only when the limit has been exceeded.",
+        "dateModified": "2026-12-05"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Cloudflare return a Retry-After header?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, but only on 429 responses. Vercel-style code that reads retry-after on every response will find nothing on 2xx responses from Cloudflare, because the header is omitted unless the limit has been hit. Cloudflare's SDKs read the Ratelimit and Ratelimit-Policy headers alongside retry-after and back off automatically, which is why the SDKs behave better than a hand-rolled retry loop.",
+        "dateModified": "2026-12-05"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does exceeding Cloudflare's limit block all API calls for five minutes?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Cloudflare's documentation states that if you exceed the global limit, all API calls for the next five minutes will be blocked and will receive HTTP 429. This is a penalty box, not a slow-down: the window is the penalty. A retry loop that backs off and retries during those five minutes does not succeed and does not shorten the block. The correct response is to stop making requests entirely until the window clears.",
+        "dateModified": "2026-12-05"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does the Cloudflare dashboard share the API rate limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Cloudflare's documentation says the limit applies cumulatively regardless of whether the request is made via the dashboard, API key, or API token. A developer who opens the dashboard during an incident consumes the same 1,200-per-five-minutes budget their automation was just using. In practice this means an automated job can exhaust the budget and leave the dashboard throwing 429s while you are trying to debug, which is the most surprising consequence of the shared-quota design.",
+        "dateModified": "2026-12-05"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why don't X-RateLimit-* headers work with Cloudflare?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Cloudflare adopted the IETF draft format for rate limiting headers in September 2025, which uses Ratelimit and Ratelimit-Policy as structured fields rather than X-RateLimit-Limit, X-RateLimit-Remaining, and X-RateLimit-Reset as separate headers. Code that ports the GitHub or Stripe header pattern to Cloudflare reads nothing, because those header names do not exist. Parsing the structured fields means splitting the value on semicolons and reading the r, t, q, and w keys.",
+        "dateModified": "2026-12-05"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What are Cloudflare's per-endpoint limits?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Several Cloudflare products add their own limits on top of the global 1,200-per-five-minutes budget. Lists API allows 30,000 API requests and 1,000,000 list item modifications over 12 hours. Browser Rendering REST API allows 10 requests per second on Workers Paid. RealtimeKit allows 3,500 requests per five minutes overall and 1,000 per 50 seconds for recording APIs. Workers AI allows 50 requests per minute for prepaid AI Gateway credits.",
+        "dateModified": "2026-12-05"
+      }
+    }
+  ]
+}
+</script>
+<style>
+:root{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#b45309;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;padding:2.5rem 1.25rem 5rem;background:var(--bg);color:var(--ink);
+font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto}
+nav{font-size:.82rem;color:var(--muted);margin-bottom:2.5rem}
+nav a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--rule)}
+nav a:hover{color:var(--ink)}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 .4rem;letter-spacing:-.02em}
+.hero{border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);padding:1.6rem 0 1.4rem;margin:1.75rem 0}
+.big{font-size:2.4rem;font-weight:700;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.big span{color:var(--muted);font-weight:400;font-size:1.5rem;padding:0 .2rem}
+.model{font-size:.9rem;color:var(--muted);margin-top:.5rem}
+.stamp{font-size:.82rem;color:var(--muted);margin-top:1rem}
+.stamp b{color:var(--ink);font-variant-numeric:tabular-nums}
+.lede{font-size:1.15rem;font-weight:500;margin:0 0 2rem;line-height:1.5}
+h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);
+margin:2.75rem 0 .9rem;font-weight:600}
+.answer{font-size:.98rem;line-height:1.6;color:var(--ink);margin:0 0 1.25rem;
+padding:.85rem 1rem;background:#faf8f5;border-left:2px solid var(--accent);
+border-radius:0 4px 4px 0}
+.answer b{color:var(--ink);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin:0 0 1.5rem;
+font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.55rem .5rem;border-bottom:1px solid var(--rule)}
+th{font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.num,th.num{text-align:right}
+tr:last-child td{border-bottom:none}
+code{font:.875em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+background:#f6f6f6;padding:.1em .35em;border-radius:3px}
+pre{background:#f8f8f8;border:1px solid var(--rule);border-radius:6px;padding:1rem;
+overflow-x:auto;font:.8rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+margin:0 0 1.5rem}
+pre code{background:none;padding:0;font-size:inherit}
+.note{border-left:2px solid var(--accent);padding:.15rem 0 .15rem 1rem;margin:1.5rem 0;
+font-size:.95rem}
+.note strong{color:var(--accent)}
+.warn{border-left:2px solid #b3261e}
+.warn strong{color:#b3261e}
+ul{padding-left:1.15rem;margin:0 0 1.5rem}
+li{margin:.35rem 0;font-size:.95rem}
+.foot{margin-top:3.5rem;padding-top:1.25rem;border-top:1px solid var(--rule);
+font-size:.8rem;color:var(--muted);line-height:1.7}
+.foot a{color:var(--muted)}
+.src{font-size:.8rem;color:var(--muted);margin:-.5rem 0 1.5rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav><a href="index.html">The Ceiling</a> / Cloudflare</nav>
+
+<h1>Cloudflare Rate Limits: 1,200/5min, then a 5-minute ban</h1>
+
+<div class="hero">
+  <div class="big">1,200<span>·</span>200<span>·</span>5 min</div>
+  <div class="model">requests / 5min per token · per IP / sec · full block on breach</div>
+  <div class="stamp">Last verified: <b>2026-12-05</b></div>
+</div>
+
+<p class="lede">Cloudflare is the only API on this site where exceeding the limit does not slow you down — it blocks every call for the full window. And the dashboard shares the same budget.</p>
+
+<h2>Which limit did you hit?</h2>
+<p class="answer"><b>Cloudflare enforces two global limits plus per-endpoint limits on specific products.</b> The global pair is 1,200 requests per five minutes per user or account token and 200 requests per second per IP. GraphQL has a cost-based budget capped at 320 per five minutes. Lists API, Browser Rendering, RealtimeKit, and Workers AI add their own limits on top. The response is always 429, and the penalty for the global limit is five minutes of total block.</p>
+
+<table>
+<thead><tr><th>Scope</th><th class="num">Limit</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Client API per user or account token</td><td class="num">1,200 / 5 min</td><td>Cumulative across dashboard, API key, and API token</td></tr>
+<tr><td>Client API per IP</td><td class="num">200 / sec</td><td>Separate from the token budget</td></tr>
+<tr><td>GraphQL</td><td class="num">320 / 5 min</td><td>Cost-based; varies by query weight</td></tr>
+<tr><td>User API tokens per user</td><td class="num">50</td><td>Creation quota, not a rate limit</td></tr>
+<tr><td>Account API tokens per account</td><td class="num">500</td><td>Creation quota</td></tr>
+</tbody>
+</table>
+
+<div class="note warn">
+<strong>The penalty box.</strong> Cloudflare's documentation states that if you exceed the global limit, <em>"all API calls for the next five minutes will be blocked"</em> and will receive HTTP 429. That is a ban, not a slow-down. The window is the penalty. A retry loop that backs off and retries during those five minutes does not succeed and does not shorten the block. The only correct response is to stop making requests entirely.
+</div>
+
+<h2>Why the dashboard is not a safe place to debug</h2>
+<p class="answer"><b>The 1,200-per-five-minutes budget applies cumulatively regardless of whether the request comes from the dashboard, an API key, or an API token.</b> A developer who opens the dashboard during an incident consumes the same budget their automation was just using. In practice: an automated job exhausts the quota, and the dashboard throws 429s while you are trying to look at it. The design is deliberate — it treats all access as one identity — but the consequence is surprising the first time it happens.</p>
+
+<p>Two practical rules follow from this:</p>
+<ul>
+<li>If a script is about to loop through many zones, run it from a separate API token on a separate account, not from the same identity you use for the dashboard.</li>
+<li>When an incident is live, do not use the dashboard to investigate — use the Cloudflare API from a token you have deliberately kept idle.</li>
+</ul>
+
+<h2>The headers are not X-RateLimit-*</h2>
+<p class="answer"><b>Cloudflare adopted the IETF draft format for rate limiting headers in September 2025, so the familiar X-RateLimit-Limit / X-RateLimit-Remaining / X-RateLimit-Reset trio does not exist.</b> Instead, <code>Ratelimit</code> carries the limit name, remaining quota, and reset time as a structured field, and <code>Ratelimit-Policy</code> carries the policy name, total quota, and window. Code ported from GitHub or Stripe reads nothing.</p>
+
+<table>
+<thead><tr><th>Header</th><th>Format</th><th>Example</th><th>Sent when</th></tr></thead>
+<tbody>
+<tr><td><code>Ratelimit</code></td><td>Structured field: name;r=remaining;t=reset</td><td><code>"default";r=50;t=30</code></td><td>When a limit is checked</td></tr>
+<tr><td><code>Ratelimit-Policy</code></td><td>Structured field: name;q=quota;w=window</td><td><code>"burst";q=100;w=60</code></td><td>When a limit is checked</td></tr>
+<tr><td><code>retry-after</code></td><td>Seconds, rounded up</td><td><code>30</code></td><td><b>Only on 429</b></td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<strong>The parsing trap.</strong> Reading <code>Ratelimit</code> means splitting the value on semicolons and pulling out the <code>r</code> and <code>t</code> keys. There is no single integer to read. Code that expects <code>Number(headers['x-ratelimit-remaining'])</code> will get <code>NaN</code>, and <code>Number(null)</code> in JavaScript is <code>0</code> — so a ported retry loop concludes "zero remaining, reset at epoch" and either sleeps forever or retries immediately.
+</div>
+
+<h2>What a 429 actually returns</h2>
+<p class="answer"><b>A Cloudflare 429 carries <code>Ratelimit</code>, <code>Ratelimit-Policy</code>, and <code>retry-after</code> when the limit has been exceeded.</b> The retry-after value is the seconds until more capacity is available, rounded up — and during the five-minute global block, that number starts near 300 and counts down. The body is Cloudflare's standard JSON error envelope with <code>success</code>, <code>errors</code>, and <code>result</code> fields.</p>
+
+<pre><code>HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+Ratelimit: "default";r=0;t=300
+Ratelimit-Policy: "burst";q=1200;w=300
+retry-after: 300
+
+{
+  "success": false,
+  "errors": [
+    {
+      "code": 971,
+      "message": "Rate limited. Please wait and try again."
+    }
+  ],
+  "messages": [],
+  "result": null
+}</code></pre>
+
+<p class="src">Error code 971 is Cloudflare's API-side rate limit. Do not confuse it with error 1015, which is the inbound WAF rate limiting that blocks <em>visitors</em> to a Cloudflare-proxied site. Both return 429, and only one of them is about your outbound API calls.</p>
+
+<h2>Retry logic that survives the five-minute block</h2>
+<p class="answer"><b>The correct retry has to recognise that a 429 on the global limit means "stop entirely", not "wait and continue".</b> During the block, retrying is not just ineffective — it re-arms the penalty timer on some paths. The safest pattern reads <code>retry-after</code>, sleeps that full duration, and only then resumes. A retry that fires before the block clears either receives another 429 or extends the penalty.</p>
+
+<pre><code>// Cloudflare uses Ratelimit / Ratelimit-Policy structured fields, and the
+// global 429 is a five-minute block, not a per-request throttle. Treat it
+// accordingly.
+function parseRatelimit(value) {
+  if (!value) return null;
+  // "default";r=50;t=30
+  const parts = value.split(';').map((p) => p.trim().replace(/^"|"$/g, ''));
+  const name = parts[0];
+  const fields = {};
+  for (const p of parts.slice(1)) {
+    const [k, v] = p.split('=');
+    if (k && v !== undefined) fields[k] = Number(v);
+  }
+  return { name, remaining: fields.r, resetInSec: fields.t };
+}
+
+async function call(url, opts, maxAttempts = 2) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const res = await fetch(url, opts);
+    if (res.status !== 429) return res;
+
+    const retryAfter = Number(res.headers.get('retry-after'));
+
+    // Global limit breach: the window is the penalty. Sleep the full
+    // retry-after before trying anything else. Do not short-circuit.
+    if (Number.isFinite(retryAfter) && retryAfter > 60) {
+      await new Promise((r) => setTimeout(r, retryAfter * 1000));
+      continue;
+    }
+
+    // Per-endpoint 429 (Lists, RealtimeKit, Browser Rendering): the
+    // window is shorter, so back off proportionally.
+    const wait = Number.isFinite(retryAfter)
+      ? retryAfter * 1000
+      : Math.min(30_000, 2 ** attempt * 500) + Math.random() * 250;
+    await new Promise((r) => setTimeout(r, wait));
+  }
+  throw new Error('Cloudflare API: rate limited after ' + maxAttempts + ' attempts');
+}</code></pre>
+
+<h2>Per-endpoint limits on top of the global budget</h2>
+<p class="answer"><b>Several Cloudflare products apply their own limits in addition to the global 1,200-per-five-minutes budget.</b> Lists API allows 30,000 API requests and 1,000,000 list item modifications over 12 hours. Browser Rendering REST API allows 10 requests per second on Workers Paid. RealtimeKit allows 3,500 requests per five minutes overall and 1,000 per 50 seconds for recording APIs. Workers AI allows 50 requests per minute for prepaid AI Gateway credits.</p>
+
+<table>
+<thead><tr><th>Product</th><th class="num">Limit</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Lists API</td><td class="num">30,000 req / 12 hr</td><td>And 1,000,000 list item modifications / 12 hr</td></tr>
+<tr><td>Browser Rendering REST</td><td class="num">10 / sec</td><td>Workers Paid; up from 3 in 2025</td></tr>
+<tr><td>RealtimeKit (all)</td><td class="num">3,500 / 5 min</td><td>Counts toward the global budget as well</td></tr>
+<tr><td>RealtimeKit (recording)</td><td class="num">1,000 / 50 sec</td><td>Separate from the global budget</td></tr>
+<tr><td>Workers AI (prepaid)</td><td class="num">50 / min</td><td>Per AI Gateway credit</td></tr>
+<tr><td>R2 public buckets (r2.dev)</td><td class="num">Rate limited</td><td>Applies to public access via r2.dev</td></tr>
+</tbody>
+</table>
+
+<h2>What is not a rate limit</h2>
+<p class="answer"><b>Two other Cloudflare errors look like rate limits and are not.</b> Error 1015 is the WAF/anti-bot rate limiting that blocks <em>visitors</em> to a Cloudflare-proxied site — it returns 429 and is visible in the Rate Limiting Analytics dashboard, but it is inbound traffic control you configure, not the outbound API budget. Error 971 is the API-side rate limit and is the one this page is about. The number in the body distinguishes them.</p>
+
+<h2>One escape hatch</h2>
+<p class="answer"><b>Split identities before you need to.</b> Cloudflare's quota is per user or account token, and the dashboard shares that identity. Create a separate API token per workload — one for CI, one for the dashboard, one for incident response — and each gets its own 1,200-per-five-minutes budget. This is the cheapest structural fix available: no plan change, no support ticket, and the incident-response token is never depleted because nothing else uses it.</p>
+
+<div class="foot">
+<p><b>What this is.</b> A dated record of Cloudflare's published API rate limits, header semantics, error shapes, and retry behaviour. Limits and header formats are copied verbatim from Cloudflare's own documentation on the date shown. This page does not track you, does not ask for your email, and does not sell anything.</p>
+<p>Source: <a href="https://developers.cloudflare.com/fundamentals/api/reference/limits/">Rate limits</a> · <a href="https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-429/">Error 429</a> · <a href="https://developers.cloudflare.com/cloudflare-for-platforms/workers-for-platforms/reference/limits/">Workers for Platforms limits</a><br>
+Wrong or stale? <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p><a href="index.html">← All APIs</a> · <a href="supabase.html">Supabase</a> · <a href="vercel.html">Vercel</a> · <a href="github.html">GitHub</a></p>
+</div>
+
+</div>
+</body>
+</html>
