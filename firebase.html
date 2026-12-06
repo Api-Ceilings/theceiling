@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firebase: 200,000 connections, or 100 on Spark</title>
+<meta name="description" content="Firebase is four products with four ceilings. Realtime Database allows 200,000 simultaneous connections — but Spark caps it at 100. Verified December 6, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/firebase.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Firebase: 200,000 connections, or 100 on Spark">
+<meta property="og:description" content="200,000 simultaneous connections per database — but Spark caps at 100. Four products, four ceilings. Verified December 6, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/firebase.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-06",
+  "mainEntity": [
+    {"@type":"Question","name":"What is Firebase's rate limit?","acceptedAnswer":{"@type":"Answer","text":"Firebase has no single rate limit. It is four products with separate ceilings: Realtime Database allows 200,000 simultaneous connections and 1,000 writes per second per database; Authentication caps phone sign-ins at 1,600 per minute; Cloud Messaging caps downstream messages at 600,000 per minute per project; Firestore has its own per-document and per-operation limits."}},
+    {"@type":"Question","name":"What are Firebase Realtime Database limits?","acceptedAnswer":{"@type":"Answer","text":"200,000 simultaneous connections per database, ~100,000 simultaneous responses per second, 1,000 writes per second (soft — sustained writes above this are throttled), 1 MB per event, 256 MB per read response, 32 levels deep, 75 million nodes in a listened path, and 15 minutes per query."}},
+    {"@type":"Question","name":"What is Firebase's free plan limit?","acceptedAnswer":{"@type":"Answer","text":"The Spark plan caps Realtime Database simultaneous connections at 100 — 2,000 times lower than the published 200,000 ceiling. Spark also limits email link sign-in to 5 emails per day (vs 25,000 on Blaze) and password reset emails to 150 per day."}},
+    {"@type":"Question","name":"How do I fix a Firebase 429?","acceptedAnswer":{"@type":"Answer","text":"A 429 in Firebase almost always comes from Cloud Messaging (RESOURCE_EXHAUSTED / QUOTA_EXCEEDED) or from Authentication (auth/too-many-requests, auth/quota-exceeded). Realtime Database does not return 429 on the wire — it alerts by email and throttles. The fix depends on which product fired the error."}},
+    {"@type":"Question","name":"Why does Spark plan cap simultaneous connections at 100?","acceptedAnswer":{"@type":"Answer","text":"The Spark plan limit on Realtime Database simultaneous connections is 100, stated in a footnote on the official limits page. The 200,000 figure applies to the Blaze plan. A developer who reads only the table and builds for 200,000 connections hits a wall at 100 on the free plan."}},
+    {"@type":"Question","name":"Is Firebase's 1,000 writes per second a hard limit?","acceptedAnswer":{"@type":"Answer","text":"No. The docs describe 1,000 writes per second per database as guidance, not a strict cap. Sustained write rates above 1,000 per second may cause write activity to be rate-limited. The distinction matters: bursts above 1,000 are tolerated, sustained load above 1,000 is throttled."}},
+    {"@type":"Question","name":"What does RESOURCE_EXHAUSTED mean in Firebase vs Firestore?","acceptedAnswer":{"@type":"Answer","text":"In Firestore, RESOURCE_EXHAUSTED has two meanings — a quota exhaustion or a hot-spot contention on a single document. In Firebase Cloud Messaging, RESOURCE_EXHAUSTED means the downstream message quota (600,000 per minute) was exceeded. Same code, different product, different fix."}},
+    {"@type":"Question","name":"Why is FCM's 429 a message quota, not a request quota?","acceptedAnswer":{"@type":"Answer","text":"FCM's downstream quota measures messages, not API requests. A single request can fan out to millions of messages, so counting requests would understate load. The quota is 600,000 messages per minute per project, and the quota windows are not aligned with clock minutes — waiting until :00 to retry is wrong."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>Firebase: 200,000 connections, or 100 on Spark</h1>
+
+<div class="hero">
+  <div class="number">200,000 / 100</div>
+  <div class="scope">Simultaneous connections per database · Spark plan caps at 100</div>
+  <div class="verified">Last verified: <time datetime="2026-12-06">2026-12-06</time></div>
+</div>
+
+<p class="lede">Firebase is not one API. It is Realtime Database, Authentication, Cloud Messaging, and Firestore — four products with four separate ceilings. The published Realtime Database ceiling is 200,000 simultaneous connections per database. The Spark plan footnote says 100. That is a 2,000× gap between what the table promises and what the free plan delivers.</p>
+
+<h2>Four products, four ceilings</h2>
+<p class="answer">Firebase's rate limits are enforced per product, not per project. Realtime Database limits simultaneous connections and writes per database. Authentication limits sign-in operations per project and per IP. Cloud Messaging limits downstream messages per minute per project. Firestore has its own per-document and per-operation limits. There is no single Firebase rate limit.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Product</th><th>Primary ceiling</th><th>Dimension</th></tr></thead>
+<tbody>
+<tr><td>Realtime Database</td><td>200,000 simultaneous connections (Spark: 100)</td><td>Concurrency, per database</td></tr>
+<tr><td>Authentication</td><td>1,600 phone sign-ins per minute</td><td>Rate, per project</td></tr>
+<tr><td>Cloud Messaging</td><td>600,000 downstream messages per minute</td><td>Volume, per project</td></tr>
+<tr><td>Firestore</td><td>Per-operation and per-document limits</td><td>See <a href="firestore.html">Firestore page</a></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Realtime Database: the 200,000 / 100 gap</h2>
+<p class="answer">The published Realtime Database limit is 200,000 simultaneous connections per database. A footnote on the same page says the Spark plan limit is 100. A simultaneous connection is one mobile device, one browser tab, or one server app. The limit is per database, not per project — a project with multiple databases multiplies the ceiling.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Operation</th><th>Limit</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Simultaneous connections</td><td>200,000</td><td>Per database. Spark plan: 100</td></tr>
+<tr><td>Simultaneous responses per second</td><td>~100,000</td><td>Sustained load; bursts tolerated</td></tr>
+<tr><td>Writes per second</td><td>1,000</td><td>Soft — sustained load above this is throttled</td></tr>
+<tr><td>Cloud Functions per write</td><td>1,000 (v2: 500 per region)</td><td>Per single database write</td></tr>
+<tr><td>Event size</td><td>1 MB</td><td>Existing data + update delta</td></tr>
+<tr><td>Single read response</td><td>256 MB</td><td>Per read operation</td></tr>
+<tr><td>Nodes in a listened path</td><td>75 million</td><td>Cumulative across queries</td></tr>
+<tr><td>Query duration</td><td>15 minutes</td><td>Console queries: 5 seconds</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Authentication: the instrumentless DAU trap</h2>
+<p class="answer">The Spark plan's "Tier 1 Daily Active Users: 3,000 per day" is not a sign-in cap. It is a limit for projects that do not have Firebase Analytics instrumented. A project with Analytics instrumented is not subject to the instrumentless limit. The real hard caps are the per-operation limits: 1,600 phone sign-ins per minute, 100 new accounts per hour per IP, and 5 email link sign-in emails per day on Spark.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Operation</th><th>Spark</th><th>Blaze</th></tr></thead>
+<tbody>
+<tr><td>Phone sign-ins</td><td>1,600/minute</td><td>1,600/minute</td></tr>
+<tr><td>Email link sign-in emails</td><td>5/day</td><td>25,000/day</td></tr>
+<tr><td>Password reset emails</td><td>150/day</td><td>10,000/day</td></tr>
+<tr><td>Address verification emails</td><td>1,000/day</td><td>100,000/day</td></tr>
+<tr><td>New account creation</td><td>100/hour per IP</td><td>100/hour per IP</td></tr>
+<tr><td>Verification SMS</td><td>3,000/day</td><td>No limit (Identity Platform)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Cloud Messaging: the 429 that is not about requests</h2>
+<p class="answer">FCM's downstream quota is measured in messages, not API requests: 600,000 messages per minute per project by default. Exceeding it returns HTTP 429 RESOURCE_EXHAUSTED with reason QUOTA_EXCEEDED. The quota windows are not aligned with clock minutes — a retry loop that waits until :00 to resume is wrong.</p>
+<pre><code>HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+
+{
+  "error": {
+    "code": 429,
+    "message": "Quota exceeded",
+    "status": "RESOURCE_EXHAUSTED",
+    "details": [{"@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError", "errorCode": "QUOTA_EXCEEDED"}]
+  }
+}</code></pre>
+
+<h2>The error that is not a 429</h2>
+<p class="answer">Realtime Database does not return HTTP 429 when you exceed its usage limits. It sends an email alert and a Firebase console notification, then throttles or blocks the affected operation. A developer who instruments for 429s and nothing else will never see the Realtime Database quota fire. Auth returns <code>auth/too-many-requests</code> and <code>auth/quota-exceeded</code>; FCM returns 429 RESOURCE_EXHAUSTED.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Product</th><th>Error signal</th><th>Shape</th></tr></thead>
+<tbody>
+<tr><td>Realtime Database</td><td>Email + console alert, then throttle</td><td>No HTTP 429 on the wire</td></tr>
+<tr><td>Authentication</td><td><code>auth/too-many-requests</code>, <code>auth/quota-exceeded</code></td><td>Firebase Auth error code</td></tr>
+<tr><td>Cloud Messaging</td><td>HTTP 429 <code>RESOURCE_EXHAUSTED</code></td><td>JSON error body with <code>QUOTA_EXCEEDED</code></td></tr>
+<tr><td>Firestore</td><td><code>RESOURCE_EXHAUSTED</code> (2 meanings)</td><td>See <a href="firestore.html">Firestore page</a></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Retry logic that branches on product</h2>
+<p class="answer">Auth <code>auth/too-many-requests</code> and FCM 429 both need exponential backoff with jitter. Realtime Database needs connection management — close idle connections, shard across databases — not backoff. Retrying a Realtime Database operation that hit a usage limit does nothing, because the limit is not a transient rate limit.</p>
+<pre><code>// FCM: 429 is a message quota, not a request quota
+async function sendFcm(payload, attempt = 0) {
+  const res = await fetch('https://fcm.googleapis.com/v1/projects/PROJECT/messages:send', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (res.status === 429 && attempt &lt; 5) {
+    // Quota window is ~60s, not clock-aligned
+    const wait = Math.min(1000 * 2 ** attempt, 60000) + Math.random() * 1000;
+    await new Promise(r =&gt; setTimeout(r, wait));
+    return sendFcm(payload, attempt + 1);
+  }
+  return res;
+}
+
+// Auth: auth/too-many-requests needs backoff, auth/quota-exceeded needs a plan change
+try {
+  await signInWithPhoneNumber(auth, phone, recaptcha);
+} catch (e) {
+  if (e.code === 'auth/too-many-requests') {
+    // backoff and retry
+  }
+  if (e.code === 'auth/quota-exceeded') {
+    // upgrade plan or wait for daily reset — retry will not help
+  }
+}</code></pre>
+
+<h2>The escape hatch</h2>
+<p class="answer">Realtime Database: use multiple databases to scale past 200,000 connections per database. Authentication: move to the Blaze plan for 25,000 email link sign-ins per day, or Identity Platform for unlimited SMS. Cloud Messaging: request a quota increase in the Google Cloud console — up to 25% with the standard form, more with 15 days' notice, and 30 days' notice above 18 million messages per minute.</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">Firebase is four products with four ceilings — the published Realtime Database limit is 200,000 connections, the Spark plan caps it at 100, and the Realtime Database quota does not return a 429 at all.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="firebase/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-06 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
