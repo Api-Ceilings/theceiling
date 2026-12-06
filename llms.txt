@@ -20,6 +20,7 @@ The archive is built for developers who hit a rate limit and need the number, th
 - [Supabase](https://api-ceilings.github.io/theceiling/supabase.html): 60 direct connections on the free tier. Port 6543 breaks prepared statements. Last verified 2026-12-04.
 - [Cloudflare](https://api-ceilings.github.io/theceiling/cloudflare.html): 1,200 requests per 5 minutes. The penalty box blocks the API and the dashboard together. Last verified 2026-12-05.
 - [Firebase](https://api-ceilings.github.io/theceiling/firebase.html): Four products, four ceilings. Realtime Database allows 200,000 simultaneous connections — Spark caps at 100. Last verified 2026-12-06.
+- [Notion](https://api-ceilings.github.io/theceiling/notion.html): A fixed 180-request budget per 60-second window, not 3 requests per second. A 429 with reason `public_api_request_blocked` must not be retried. Last verified 2026-12-06.
 
 ## Trap pages
 
