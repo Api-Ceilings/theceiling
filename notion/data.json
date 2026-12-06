@@ -1,0 +1,67 @@
+{
+  "api": "Notion",
+  "slug": "notion",
+  "product": "Notion REST API",
+  "last_verified_at": "2026-12-06",
+  "source": "https://developers.notion.com/reference/request-limits",
+  "limiting_model": "fixed_window_budget",
+  "note": "Notion enforces a fixed request budget per 60-second window, not a per-second rate. The '3 requests per second' figure is an average, not a ceiling. A separate per-workspace limit is shared across all connections and can fire even when a connection is under budget.",
+  "rate_limits": {
+    "per_connection": {
+      "business_enterprise": {"budget": 600, "window_seconds": 60, "average_per_second": 10},
+      "all_other_plans": {"budget": 180, "window_seconds": 60, "average_per_second": 3},
+      "can_spend_in_burst": true,
+      "retry_after_max_seconds": 60
+    },
+    "per_workspace": {
+      "shared_across_connections": true,
+      "scaled_to_plan": true,
+      "published_number": null,
+      "retry_after_can_exceed_60s": true
+    },
+    "data_source_query": {
+      "requests_per_second_per_connection": 3,
+      "note": "the only genuinely per-second Notion limit",
+      "reason_codes": ["collection_router_too_many_requests", "collection_router_upstream_429"]
+    },
+    "endpoint_specific": {"varies": true, "reason_code": "public_api_endpoint_rate_limit"}
+  },
+  "rate_limit_reasons": {
+    "public_api_request_rate_limit": "connection sending too fast — wait for Retry-After",
+    "public_api_space_request_rate_limit": "workspace shared budget exhausted — wait for Retry-After, may exceed 60s",
+    "public_api_endpoint_rate_limit": "endpoint-specific limit — wait for Retry-After",
+    "mcp_tool_rate_limit": "MCP tool limit — usually under 10s",
+    "collection_router_too_many_requests": "data source query throttled — wait for Retry-After",
+    "collection_router_upstream_429": "data source query throttled upstream — wait for Retry-After",
+    "public_api_request_blocked": "API access restricted — DO NOT RETRY, contact support"
+  },
+  "errors": {
+    "429": {
+      "code": "rate_limited",
+      "header": "Retry-After (whole seconds)",
+      "body_repeat": "additional_data.retry_after (string)",
+      "body_reason": "additional_data.rate_limit_reason"
+    },
+    "529": {
+      "code": "service_overload",
+      "note": "temporarily overloaded — retry identically to 429"
+    }
+  },
+  "retry_guidance": {
+    "read": "Retry-After header, or additional_data.retry_after",
+    "branch_on": "additional_data.rate_limit_reason",
+    "never_retry": "429 with reason public_api_request_blocked",
+    "sdk_behaviour": "JavaScript SDK retries 429 and 529 for every method, capped at 60s by default, exponential backoff with jitter when header missing",
+    "queue": "put outgoing requests through a queue so one burst does not consume the full 60s budget"
+  },
+  "request_size_limits": {
+    "block_elements_per_payload": 1000,
+    "payload_kb": 500,
+    "rich_text_chars_per_object": 2000,
+    "array_elements": 100,
+    "append_block_children": 100,
+    "append_nesting_levels": 2,
+    "file_upload_free_mib": 5,
+    "file_upload_paid_gib": 5
+  }
+}
