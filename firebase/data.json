@@ -1,0 +1,54 @@
+{
+  "api": "Firebase",
+  "slug": "firebase",
+  "product": "Realtime Database + Authentication + Cloud Messaging + Firestore",
+  "last_verified_at": "2026-12-06",
+  "source": "https://firebase.google.com/docs/database/usage/limits",
+  "source_pages": [
+    "https://firebase.google.com/docs/database/usage/limits",
+    "https://firebase.google.com/docs/auth/limits",
+    "https://firebase.google.com/docs/cloud-messaging/throttling-and-quotas"
+  ],
+  "note": "Firebase is four products with four separate ceilings. There is no single Firebase rate limit. The Spark plan's 100-connection cap on Realtime Database is a footnote on the 200,000-connection page.",
+  "realtime_database": {
+    "simultaneous_connections": {"limit": 200000, "spark_plan_limit": 100, "scope": "per database"},
+    "simultaneous_responses_per_second": {"limit": 100000, "note": "sustained load; occasional bursts tolerated"},
+    "writes_per_second": {"limit": 1000, "strict": false, "note": "sustained writes above 1000/sec may be rate-limited"},
+    "cloud_functions_per_write": {"limit": 1000, "v2_limit_per_region": 500},
+    "event_size_mb": 1,
+    "single_read_response_mb": 256,
+    "nodes_in_listened_path": 75000000,
+    "query_duration_minutes": 15,
+    "console_query_seconds": 5
+  },
+  "authentication": {
+    "spark_instrumentless_dau": {"tier_1": 3000, "tier_2": 2, "note": "applies only to projects without Firebase Analytics instrumented"},
+    "phone_sign_ins_per_minute": 1600,
+    "new_accounts_per_hour_per_ip": 100,
+    "account_deletion_per_second": 10,
+    "email_link_sign_in_per_day": {"spark": 5, "blaze": 25000},
+    "password_reset_emails_per_day": {"spark": 150, "blaze": 10000},
+    "address_verification_emails_per_day": {"spark": 1000, "blaze": 100000},
+    "verification_sms_per_day": {"firebase_auth": 3000, "identity_platform": "no limit"},
+    "identity_toolkit_queries": {"per_user_per_minute": 30000, "per_project_per_minute": 180000}
+  },
+  "cloud_messaging": {
+    "downstream_messages_per_minute_per_project": 600000,
+    "quota_measured_in": "messages, not requests",
+    "client_errors_counted": "HTTP 400-499, excluding 429",
+    "quota_window_aligned_to_clock": false,
+    "error": {"http_status": 429, "status": "RESOURCE_EXHAUSTED", "error_code": "QUOTA_EXCEEDED"}
+  },
+  "errors": {
+    "realtime_database": {"http_status": null, "signal": "email alert + console notification, then throttle", "note": "Realtime Database does not return HTTP 429 on the wire"},
+    "authentication": {"codes": ["auth/too-many-requests", "auth/quota-exceeded"]},
+    "cloud_messaging": {"http_status": 429, "status": "RESOURCE_EXHAUSTED", "error_code": "QUOTA_EXCEEDED"},
+    "firestore": {"note": "RESOURCE_EXHAUSTED has two meanings — see firestore/data.json"}
+  },
+  "retry_guidance": {
+    "realtime_database": "connection management and database sharding, not backoff",
+    "authentication": "backoff for auth/too-many-requests; plan change for auth/quota-exceeded",
+    "cloud_messaging": "exponential backoff with jitter; quota window is ~60s but not clock-aligned"
+  },
+  "escape_hatch": "multiple databases for Realtime Database; Blaze plan for Auth email limits; quota increase form for FCM (up to 25%, 15 days' notice, 30 days above 18M/min)"
+}
