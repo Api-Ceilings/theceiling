@@ -1,0 +1,76 @@
+{
+  "api": "Shopify",
+  "slug": "shopify",
+  "product": "Shopify Admin API (REST + GraphQL)",
+  "last_verified_at": "2026-12-06",
+  "source": "https://shopify.dev/docs/api/admin-rest/usage/rate-limits",
+  "source_pages": [
+    "https://shopify.dev/docs/api/admin-rest/usage/rate-limits",
+    "https://shopify.dev/docs/apps/build/apis/graphql-admin/rate-limits",
+    "https://shopify.dev/docs/api/usage/limits"
+  ],
+  "note": "Shopify's REST limit is a leaky bucket, not a per-second counter. The 2 requests/second figure is the leak rate, not the ceiling. REST and GraphQL have separate buckets per app per store and can be throttled independently.",
+  "rest_admin_api": {
+    "limiting_model": "leaky_bucket",
+    "buckets_by_plan": {
+      "standard": {"bucket_size": 40, "leak_rate_per_sec": 2, "burst_window_sec": 20},
+      "advanced": {"bucket_size": 80, "leak_rate_per_sec": 4, "burst_window_sec": 20},
+      "shopify_plus": {"bucket_size": 400, "leak_rate_per_sec": 20, "burst_window_sec": 20},
+      "enterprise_commerce_components": {"bucket_size": 800, "leak_rate_per_sec": 40, "burst_window_sec": 20}
+    },
+    "scope": "per app per store",
+    "signal_header": "X-Shopify-Shop-Api-Call-Limit (format: current/bucket)",
+    "error": {"http_status": 429},
+    "retry_after_header": {"present": true, "type": "float", "example": "2.0", "trap": "parseInt(0.5) === 0"},
+    "legacy": {"deprecated_since": "2024-10-01", "recommended_replacement": "GraphQL Admin API"}
+  },
+  "graphql_admin_api": {
+    "limiting_model": "cost_based_leaky_bucket",
+    "buckets_by_plan": {
+      "standard": {"bucket_size": 1000, "restore_per_sec": 100},
+      "advanced": {"bucket_size": 1000, "restore_per_sec": 200},
+      "shopify_plus": {"bucket_size": 1000, "restore_per_sec": 1000},
+      "enterprise_commerce_components": {"bucket_size": 1000, "restore_per_sec": 2000}
+    },
+    "scope": "per app per store",
+    "signal": "extensions.cost.throttleStatus in the response body",
+    "requested_vs_actual": {
+      "rule": "bucket must hold requested cost before execution; refunded difference between requested and actual after",
+      "consequence": "a query can be blocked on requested cost even when actual cost would have been lower"
+    },
+    "single_query_limit": {"max_cost": 1000, "regardless_of_plan": true},
+    "cost_defaults": {
+      "scalar": 0,
+      "enum": 0,
+      "object": 1,
+      "interface": "max of possible selections",
+      "union": "max of possible selections",
+      "connection": "sized by first and last arguments",
+      "mutation": 10
+    }
+  },
+  "non_rate_limit_429s": {
+    "rest_offset_cap": {
+      "rule": "page-based offset over 100,000 returns HTTP 429",
+      "example": "GET /admin/collects.json?limit=250&page=401 → offset 100,250",
+      "retryable": false,
+      "fix": "use cursor-based pagination"
+    }
+  },
+  "resource_based_limits": {
+    "variant_threshold": 500000,
+    "new_variants_per_day_after_threshold": 10000,
+    "scope": "all APIs",
+    "plus_exempt": true
+  },
+  "other_limits": {
+    "input_array_max_size": 250
+  },
+  "retry_guidance": {
+    "read_before_429": "X-Shopify-Shop-Api-Call-Limit on REST; extensions.cost.throttleStatus on GraphQL",
+    "retry_after_parse": "parseFloat, not parseInt — the header is a float and 0.5 truncates to 0",
+    "do_not_retry": "the 100,000 offset 429 — it is not a rate limit",
+    "separate_buckets": "REST and GraphQL do not share capacity; a 429 on one does not mean the other is throttled"
+  },
+  "escape_hatch": "bulk operations for large reads (not subject to the single-query cost limit); cursor-based pagination for offset caps; GraphQL for new builds since REST is legacy"
+}
