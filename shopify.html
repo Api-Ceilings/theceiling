@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopify: 40-request bucket, not 2/sec</title>
+<meta name="description" content="Shopify's 2/sec is the leak rate, not the ceiling. The real limit is a 40-request bucket. Retry-After is a float. Verified December 6, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/shopify.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Shopify: 40-request bucket, not 2/sec">
+<meta property="og:description" content="2/sec is the leak rate, not the ceiling. 40-request bucket. Float Retry-After. Verified December 6, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/shopify.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-06",
+  "mainEntity": [
+    {"@type":"Question","name":"What is Shopify's API rate limit?","acceptedAnswer":{"@type":"Answer","text":"Shopify's REST Admin API uses a leaky bucket: 40 requests per app per store on Standard, leaking at 2 requests per second. You can spend all 40 in a single burst. Shopify Plus is 400 requests, leaking at 20/sec. The GraphQL Admin API is cost-based: 1,000 cost points per bucket on Standard, restoring at 100 points/sec."}},
+    {"@type":"Question","name":"Why is Shopify's limit 2/sec but the bucket 40?","acceptedAnswer":{"@type":"Answer","text":"The 2 requests per second is the leak rate — the sustained average — not a per-second ceiling. The bucket holds 40 requests. A script that sends 40 requests at once is within budget; it then has zero remaining for 20 seconds. A per-second limiter that paces to 2/sec never uses the burst and leaves 38 slots idle."}},
+    {"@type":"Question","name":"What is the X-Shopify-Shop-Api-Call-Limit header?","acceptedAnswer":{"@type":"Answer","text":"It is the REST fuel gauge, in the format current/bucket. X-Shopify-Shop-Api-Call-Limit: 32/40 means 32 of 40 slots are in use. The count decreases over time at the leak rate — 39/40 becomes 19/40 after 10 seconds. It is the leading indicator that a 429 is about to fire."}},
+    {"@type":"Question","name":"Why does Shopify's Retry-After header have a decimal?","acceptedAnswer":{"@type":"Answer","text":"Shopify returns Retry-After as a float, for example Retry-After: 2.0 or Retry-After: 0.5. Most retry libraries parse it with parseInt, which truncates 0.5 to 0. A zero-second wait retries immediately, into the same bucket, and 429s again. Use parseFloat and multiply by 1000."}},
+    {"@type":"Question","name":"What is the 100,000 offset 429?","acceptedAnswer":{"@type":"Answer","text":"Separate from rate limiting: a REST GET whose page parameter produces an offset over 100,000 returns HTTP 429. For example, limit=250&page=401 is an offset of 100,250. This 429 is not a rate limit and retrying does not help — use cursor-based pagination instead. Page-based pagination was deprecated in API version 2019-07."}},
+    {"@type":"Question","name":"What is Shopify's GraphQL cost limit?","acceptedAnswer":{"@type":"Answer","text":"The GraphQL Admin API is cost-based, not request-based. Standard gets 1,000 cost points per bucket restoring at 100/sec; Advanced 200/sec; Plus 1,000/sec; Enterprise 2,000/sec. A single query may not exceed 1,000 points regardless of plan. The bucket must hold the requested cost before execution, then is refunded the difference between requested and actual cost."}},
+    {"@type":"Question","name":"Why can one API be throttled and the other not?","acceptedAnswer":{"@type":"Answer","text":"REST and GraphQL have separate buckets per app per store. REST counts requests and GraphQL counts cost points. A store can be 429 on REST at 40/40 while its GraphQL bucket is full at 1,000/1,000. The buckets do not share capacity, and fixing one does not fix the other."}},
+    {"@type":"Question","name":"Is the Shopify REST Admin API deprecated?","acceptedAnswer":{"@type":"Answer","text":"Yes. The REST Admin API is a legacy API as of October 1, 2024. All apps and integrations should be built with the GraphQL Admin API. The REST limits still apply to existing integrations, but new builds should not target REST — and the 100,000 offset 429 plus the float Retry-After are two reasons the migration is worth doing."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>Shopify: 40-request bucket, not 2/sec</h1>
+
+<div class="hero">
+  <div class="number">40 / 2</div>
+  <div class="scope">Bucket size / leak rate (REST, Standard) · Plus: 400 / 20 · GraphQL is cost-based</div>
+  <div class="verified">Last verified: <time datetime="2026-12-06">2026-12-06</time></div>
+</div>
+
+<p class="lede">Every guide says Shopify's REST limit is "2 requests per second." That is the leak rate, not the ceiling. The real limit is a 40-request bucket that refills at 2 per second. You can spend all 40 in one burst — and then wait 20 seconds for the bucket to refill. A per-second limiter leaves 38 slots idle and still 429s when it bursts.</p>
+
+<h2>The leaky bucket, not a per-second counter</h2>
+<p class="answer">Shopify's REST Admin API uses a leaky bucket: a fixed-size bucket of requests that drains at a constant rate. Standard is 40 requests draining at 2 per second. Plus is 400 draining at 20 per second. A request consumes one slot regardless of response size. When the bucket is full, the request is 429 — no queueing, no partial success.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Plan</th><th>Bucket</th><th>Leak rate</th><th>Burst window</th></tr></thead>
+<tbody>
+<tr><td>Standard</td><td>40 requests</td><td>2 / sec</td><td>20 seconds</td></tr>
+<tr><td>Advanced</td><td>80 requests</td><td>4 / sec</td><td>20 seconds</td></tr>
+<tr><td>Shopify Plus</td><td>400 requests</td><td>20 / sec</td><td>20 seconds</td></tr>
+<tr><td>Enterprise (Commerce Components)</td><td>800 requests</td><td>40 / sec</td><td>20 seconds</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The header that tells you before the 429</h2>
+<p class="answer"><code>X-Shopify-Shop-Api-Call-Limit</code> reports current usage in the format <code>current/bucket</code>. <code>32/40</code> means 32 slots are in use. The count decreases at the leak rate over time: 39/40 becomes 19/40 after ten seconds. It is the REST equivalent of a fuel gauge — read it before the 429, not after.</p>
+<pre><code>HTTP/1.1 200 OK
+X-Shopify-Shop-Api-Call-Limit: 32/40
+
+// When it hits 40/40, the next request is a 429
+X-Shopify-Shop-Api-Call-Limit: 40/40
+Retry-After: 2.0</code></pre>
+
+<h2>The float Retry-After trap</h2>
+<p class="answer">Shopify returns <code>Retry-After</code> as a float — <code>2.0</code>, or sometimes <code>0.5</code>. Most retry libraries parse it with <code>parseInt</code>, which truncates <code>0.5</code> to <code>0</code>. A zero-second wait retries immediately, into the same bucket, and 429s again. Use <code>parseFloat</code> and multiply by 1,000.</p>
+<pre><code>// Broken — parseInt("0.5") === 0, retries immediately
+const wait = parseInt(res.headers.get('retry-after')) * 1000;
+await new Promise(r =&gt; setTimeout(r, wait));
+
+// Correct
+const wait = parseFloat(res.headers.get('retry-after')) * 1000;
+await new Promise(r =&gt; setTimeout(r, wait + 250));</code></pre>
+
+<h2>Two APIs, two buckets, two ceilings</h2>
+<p class="answer">REST counts requests; GraphQL counts cost points. The buckets are separate per app per store. A store can be 429 on REST at 40/40 while its GraphQL bucket is full at 1,000/1,000. Fixing one does not fix the other — the migration from REST to GraphQL is a migration between two different limiting models, not a rename.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Dimension</th><th>REST Admin</th><th>GraphQL Admin</th></tr></thead>
+<tbody>
+<tr><td>What it counts</td><td>Requests</td><td>Cost points</td></tr>
+<tr><td>Standard bucket</td><td>40 requests</td><td>1,000 points</td></tr>
+<tr><td>Standard restore</td><td>2 / sec</td><td>100 points / sec</td></tr>
+<tr><td>Plus bucket</td><td>400 requests</td><td>1,000 points (same)</td></tr>
+<tr><td>Plus restore</td><td>20 / sec</td><td>1,000 points / sec</td></tr>
+<tr><td>Signal</td><td><code>X-Shopify-Shop-Api-Call-Limit</code></td><td><code>extensions.cost.throttleStatus</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>GraphQL: requested cost, then a refund</h2>
+<p class="answer">Before a GraphQL query runs, the bucket must hold its <em>requested</em> cost — the cost of every field selected. After it runs, Shopify refunds the difference between requested and actual cost. A query that requests 500 points but returns 50 is refunded 450. But the bucket had to hold 500 at execution time. Requested cost is what blocks the query, not actual cost.</p>
+<pre><code>"extensions": {
+  "cost": {
+    "requestedQueryCost": 101,
+    "actualQueryCost": 46,
+    "throttleStatus": {
+      "maximumAvailable": 1000,
+      "currentlyAvailable": 954,
+      "restoreRate": 50
+    }
+  }
+}</code></pre>
+<p>A single query may not exceed 1,000 points regardless of plan — a hard cap that plan size does not raise. For large reads, use bulk operations instead of single queries; bulk operations are not subject to the single-query cost limit.</p>
+
+<h2>The 429 that is not a rate limit</h2>
+<p class="answer">A REST GET whose <code>page</code> parameter produces an offset over 100,000 returns HTTP 429. <code>limit=250&amp;page=401</code> is an offset of 100,250. This is not a rate limit — retrying does not help. Use cursor-based pagination. Page-based pagination was deprecated in API version 2019-07, but the offset cap still fires on old integrations.</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">Shopify's REST limit is a 40-request bucket leaking at 2/sec, not a 2/sec ceiling — burst all 40, read X-Shopify-Shop-Api-Call-Limit before the 429, and parse Retry-After as a float because 0.5 truncates to 0.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="shopify/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-06 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
