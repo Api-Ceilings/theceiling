@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airtable: no Retry-After on 429, just 30s</title>
+<meta name="description" content="Airtable's 429 has no Retry-After header. Wait 30 seconds — and the 5/sec per-base limit stacks with a 50/sec per-token limit. Verified December 6, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/airtable.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Airtable: no Retry-After on 429, just 30s">
+<meta property="og:description" content="No Retry-After header. 30-second penalty. Two rate lanes that stack. Verified December 6, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/airtable.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-06",
+  "mainEntity": [
+    {"@type":"Question","name":"What is Airtable's API rate limit?","acceptedAnswer":{"@type":"Answer","text":"Airtable enforces two stacked rate limits on all plans: 5 requests per second per base, and 50 requests per second for all traffic using personal access tokens from a given user or service account. Exceeding either returns HTTP 429 and requires a 30-second wait before requests succeed again."}},
+    {"@type":"Question","name":"Why does Airtable's 429 have no Retry-After header?","acceptedAnswer":{"@type":"Answer","text":"Airtable does not document or send a Retry-After header on 429 responses. The docs state a fixed 30-second wait. A retry wrapper that looks for Retry-After finds nothing and falls through to short exponential backoff — 200ms, 400ms, 600ms — which exhausts all retries before the 30-second penalty clears."}},
+    {"@type":"Question","name":"How do I fix an Airtable 429?","acceptedAnswer":{"@type":"Answer","text":"Wait 30 seconds before retrying — not 200ms, not exponential backoff from a small base. Read the response body for error.type RATE_LIMIT_REACHED, then pause for the full documented penalty. The official airtable.js client handles this automatically; custom implementations must hard-code 30 seconds."}},
+    {"@type":"Question","name":"What is the difference between Airtable's per-base and per-token limit?","acceptedAnswer":{"@type":"Answer","text":"The per-base limit is 5 requests per second for each individual base. The per-token limit is 50 requests per second for all traffic using one personal access token or service account, across all bases combined. A tool fanning out across many bases can hit the 50/sec token lane while each base is under 5/sec."}},
+    {"@type":"Question","name":"What is Airtable's monthly API call limit?","acceptedAnswer":{"@type":"Answer","text":"Free plan: 1,000 API calls per workspace per month. Team plan: 100,000 API calls per month. Business and Enterprise Scale have no monthly cap. After a Team workspace exceeds 100,000 calls, the rate slows to 2 requests per second until the month resets. Free calls are blocked after a one-time 30-day grace period."}},
+    {"@type":"Question","name":"What does Airtable's 429 error body look like?","acceptedAnswer":{"@type":"Answer","text":"Airtable returns HTTP 429 with a JSON body carrying error.type RATE_LIMIT_REACHED and a message like 'Rate limit exceeded. Please try again later.' The body may be structured as {\"error\":{\"type\":\"RATE_LIMIT_REACHED\",\"message\":\"...\"}} or as {\"error\":\"RATE_LIMIT_REACHED\"} depending on the endpoint."}},
+    {"@type":"Question","name":"How many records can I send in one Airtable request?","acceptedAnswer":{"@type":"Answer","text":"Create, update, and delete calls accept at most 10 records per request. Reads return at most 100 records per page. The Sync API allows 20 requests per 5 minutes per base and 10,000 rows per request. At the write ceiling, 5 requests per second × 10 records = ~50 records per second per base."}},
+    {"@type":"Question","name":"Is Airtable's 503 safe to retry?","acceptedAnswer":{"@type":"Answer","text":"Yes. 503 Service Unavailable means the server could not process the request in time — retry with backoff. 502 Bad Gateway means Airtable's servers are restarting and requests are safe to retry. 429 is a rate limit, not an outage, and requires the 30-second wait."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>Airtable: no Retry-After on 429, just 30s</h1>
+
+<div class="hero">
+  <div class="number">5/sec + 50/sec</div>
+  <div class="scope">Per base · per personal access token (across all bases) · 30-second penalty on 429</div>
+  <div class="verified">Last verified: <time datetime="2026-12-06">2026-12-06</time></div>
+</div>
+
+<p class="lede">Airtable's 429 does not include a <code>Retry-After</code> header. The docs state a fixed 30-second wait. A retry wrapper that looks for the header finds nothing, falls through to short exponential backoff, and burns every retry before the penalty clears. The second trap: 5 requests per second per base and 50 per second per token are two lanes that stack.</p>
+
+<h2>Two rate lanes that stack</h2>
+<p class="answer">Airtable enforces two independent rate limits on every plan. The per-base limit is 5 requests per second for one base. The per-token limit is 50 requests per second for all traffic using a personal access token or service account, across every base combined. A request consumes a slot in both lanes. Exceeding either returns 429.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Lane</th><th>Limit</th><th>Scope</th></tr></thead>
+<tbody>
+<tr><td>Per-base</td><td>5 requests / second</td><td>One base</td></tr>
+<tr><td>Per-token</td><td>50 requests / second</td><td>All bases, one PAT or service account</td></tr>
+<tr><td>Team after monthly cap</td><td>2 requests / second</td><td>Slowed, not blocked</td></tr>
+</tbody>
+</table>
+</div>
+<p>A sync job writing to three bases at 5/sec each uses 15 of the 50 token-lane slots. Ten bases at 5/sec is 50 — the token lane saturates while every base still has headroom. The per-base limit is the one developers design for; the per-token limit is the one that fires.</p>
+
+<h2>The 429 with no Retry-After</h2>
+<p class="answer">Airtable returns HTTP 429 with <code>error.type: RATE_LIMIT_REACHED</code> and a message like "Rate limit exceeded. Please try again later." There is no <code>Retry-After</code> header. The documented penalty is a fixed 30 seconds — not a computed backoff, not a header value, a constant.</p>
+<pre><code>HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+
+{
+  "error": {
+    "type": "RATE_LIMIT_REACHED",
+    "message": "Rate limit exceeded. Please try again later."
+  }
+}
+
+// Some endpoints return the short form:
+// {"error": "RATE_LIMIT_REACHED"}</code></pre>
+
+<h2>Why short backoff fails</h2>
+<p class="answer">A retry wrapper that reads <code>Retry-After</code> finds it missing and falls through to exponential backoff from a small base — typically 200ms, 400ms, 600ms. Those retries arrive 29.4 seconds before the penalty clears and all fail. A correct wrapper must treat a 429 with no Retry-After as a 30-second wait, not as a reason to back off faster.</p>
+<pre><code>// Broken — no Retry-After, so it backs off in milliseconds
+async function airtableCall(fn, attempt = 0) {
+  const res = await fn();
+  if (res.status === 429 &amp;&amp; attempt &lt; 4) {
+    const wait = Number(res.headers.get('retry-after')) || 200 * 2 ** attempt;
+    await new Promise(r =&gt; setTimeout(r, wait));
+    return airtableCall(fn, attempt + 1);
+  }
+  return res;
+}
+
+// Correct — the penalty is 30 seconds, header or not
+async function airtableCall(fn, attempt = 0) {
+  const res = await fn();
+  if (res.status === 429) {
+    if (attempt &gt;= 3) return res;
+    const header = res.headers.get('retry-after');
+    const waitMs = header ? Number(header) * 1000 : 30000;
+    await new Promise(r =&gt; setTimeout(r, waitMs));
+    return airtableCall(fn, attempt + 1);
+  }
+  return res;
+}</code></pre>
+
+<h2>Monthly limits change the behavior, not just the number</h2>
+<p class="answer">Free plan allows 1,000 API calls per workspace per month; calls over the limit are blocked after a one-time 30-day grace period. Team allows 100,000 per month; after the cap, calls are slowed to 2 requests per second rather than blocked. Business and Enterprise Scale have no monthly cap. Monthly limits are counted by calendar month in UTC and reset on the first.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Plan</th><th>Monthly cap</th><th>Behavior at cap</th></tr></thead>
+<tbody>
+<tr><td>Free</td><td>1,000</td><td>Blocked (after one-time 30-day grace)</td></tr>
+<tr><td>Team</td><td>100,000</td><td>Slowed to 2 requests/sec</td></tr>
+<tr><td>Business</td><td>Unlimited</td><td>Per-base and per-token only</td></tr>
+<tr><td>Enterprise Scale</td><td>Unlimited</td><td>Per-base and per-token only</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Record and page size limits</h2>
+<p class="answer">Create, update, and delete accept at most 10 records per request. Reads return at most 100 records per page. The Sync API allows 20 requests per 5 minutes per base and 10,000 rows per request. At the write ceiling — 5 requests per second × 10 records — the documented maximum is about 50 records per second per base.</p>
+
+<h2>The 5xx errors are different</h2>
+<p class="answer">429 is a rate limit and requires the 30-second wait. 502 means Airtable's servers are restarting and requests are safe to retry. 503 means the server could not process the request in time — retry with backoff. Treating 429 like a 5xx — or a 5xx like a 429 — produces the wrong delay in both directions.</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">Airtable's 429 has no Retry-After header — wait the full 30 seconds, and check both the 5/sec per-base lane and the 50/sec per-token lane, because a job fanning out across bases saturates the token lane first.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="airtable/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-06 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
