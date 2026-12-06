@@ -30,6 +30,7 @@ jobs:
             "https://api-ceilings.github.io/theceiling/supabase.html"
             "https://api-ceilings.github.io/theceiling/cloudflare.html"
             "https://api-ceilings.github.io/theceiling/firebase.html"
+            "https://api-ceilings.github.io/theceiling/notion.html"
             "https://api-ceilings.github.io/theceiling/github-secondary-rate-limit.html"
             "https://api-ceilings.github.io/theceiling/stripe-lock-timeout.html"
             "https://api-ceilings.github.io/theceiling/cloudflare-mitigation-timeout.html"
