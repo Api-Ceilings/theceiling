@@ -22,6 +22,7 @@ The archive is built for developers who hit a rate limit and need the number, th
 - [Firebase](https://api-ceilings.github.io/theceiling/firebase.html): Four products, four ceilings. Realtime Database allows 200,000 simultaneous connections — Spark caps at 100. Last verified 2026-12-06.
 - [Notion](https://api-ceilings.github.io/theceiling/notion.html): A fixed 180-request budget per 60-second window, not 3 requests per second. A 429 with reason `public_api_request_blocked` must not be retried. Last verified 2026-12-06.
 - [Airtable](https://api-ceilings.github.io/theceiling/airtable.html): Two stacked lanes — 5 requests/sec per base and 50 requests/sec per token across all bases. A 429 has no Retry-After header; the documented penalty is a fixed 30-second wait. Last verified 2026-12-06.
+- [Shopify](https://api-ceilings.github.io/theceiling/shopify.html): A 40-request bucket leaking at 2/sec, not a 2/sec ceiling. Retry-After is a float — `parseInt(0.5)` truncates to 0. REST and GraphQL have separate buckets and can be throttled independently. Last verified 2026-12-06.
 
 ## Trap pages
 
