@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notion: 180/min, not 3/sec</title>
+<meta name="description" content="Notion's limit is a fixed 180-request budget per 60-second window, not 3 requests per second. You can spend it in one burst. Verified December 6, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/notion.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Notion: 180/min, not 3/sec">
+<meta property="og:description" content="A fixed 180-request budget per 60-second window, not 3 requests per second. Spend it in one burst, then wait. Verified December 6, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/notion.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-06",
+  "mainEntity": [
+    {"@type":"Question","name":"What is Notion's API rate limit?","acceptedAnswer":{"@type":"Answer","text":"Notion enforces a fixed budget per 60-second window, not a per-second rate: 180 requests per minute on most plans (600 on Business and Enterprise). The budget can be spent evenly or in a single burst. When exhausted, Retry-After is the time until the window resets, at most 60 seconds."}},
+    {"@type":"Question","name":"Why is Notion's limit not 3 requests per second?","acceptedAnswer":{"@type":"Answer","text":"The '3 requests per second' figure is an average, not a ceiling. The actual enforcement is 180 requests per 60-second window. A script that sends 180 requests in the first second is within budget and gets no 429 — but the next 59 seconds have zero remaining budget. A per-second limiter misreads this limit."}},
+    {"@type":"Question","name":"What is Notion's per-workspace rate limit?","acceptedAnswer":{"@type":"Answer","text":"A separate limit shared across all of a workspace's connections, scaled to the plan. It has no published number. Because it is shared, a request can be rate-limited even when its own connection is under budget. Retry-After for this limit can be longer than 60 seconds."}},
+    {"@type":"Question","name":"What is Notion's data source query limit?","acceptedAnswer":{"@type":"Answer","text":"Querying a data source has a separate limit of about 3 requests per second per connection. A request over this limit returns HTTP 429 with reason codes collection_router_too_many_requests or collection_router_upstream_429. This is the only Notion limit that is genuinely per-second."}},
+    {"@type":"Question","name":"How do I fix a Notion 429?","acceptedAnswer":{"@type":"Answer","text":"Read the Retry-After header (whole seconds) or additional_data.retry_after in the body, pause for that duration, then retry. Branch on additional_data.rate_limit_reason to know which limit fired. Never retry a 429 with reason public_api_request_blocked — the connection's API access has been restricted."}},
+    {"@type":"Question","name":"What is Notion error 529?","acceptedAnswer":{"@type":"Answer","text":"HTTP 529 with code service_overload means Notion is temporarily overloaded. It is retried the same way as a 429 — read Retry-After and pause. The JavaScript SDK retries both 429 and 529 automatically for every method, capped at 60 seconds by default."}},
+    {"@type":"Question","name":"Why does a 429 say public_api_request_blocked?","acceptedAnswer":{"@type":"Answer","text":"It means the connection's API access has been restricted, not rate-limited. Retrying will not help and may extend the restriction. The only fix is to contact Notion support. A generic retry loop that treats every 429 the same will hammer a blocked connection indefinitely."}},
+    {"@type":"Question","name":"What is Notion's request size limit?","acceptedAnswer":{"@type":"Answer","text":"At most 1,000 block elements and 500 KB per request payload. Rich text is capped at 2,000 characters per text object, arrays at 100 elements, and one append call at 100 block children with two levels of nesting. File uploads are capped at 5 MiB on Free workspaces and 5 GiB on paid ones."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>Notion: 180/min, not 3/sec</h1>
+
+<div class="hero">
+  <div class="number">180 / 60s</div>
+  <div class="scope">Fixed request budget per connection · 600/min on Business and Enterprise</div>
+  <div class="verified">Last verified: <time datetime="2026-12-06">2026-12-06</time></div>
+</div>
+
+<p class="lede">Every guide says Notion's limit is "3 requests per second." That is an average, not a ceiling. The real limit is a fixed budget of 180 requests per 60-second window. You can spend all 180 in the first second — and then wait up to 60 seconds for the window to reset. A per-second limiter misreads this limit completely.</p>
+
+<h2>The fixed-window trap</h2>
+<p class="answer">Notion enforces a fixed budget per 60-second window: 180 requests on most plans, 600 on Business and Enterprise. The budget can be spent at any pace — evenly or in a single burst. When exhausted, Retry-After is the time until the window resets, at most 60 seconds. A per-second limiter allows 3 requests every second and will still 429, because the window does not reset per second.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Plan</th><th>Budget</th><th>Average</th></tr></thead>
+<tbody>
+<tr><td>Business and Enterprise</td><td>600 requests / 60s</td><td>~10/sec</td></tr>
+<tr><td>All other plans</td><td>180 requests / 60s</td><td>~3/sec</td></tr>
+</tbody>
+</table>
+</div>
+<p>The 3-per-second figure is arithmetic, not enforcement. Enforcement is the 180-request window. A batch job that sends 180 requests at <code>:00</code> is compliant for the whole minute — and then has zero remaining for 59 seconds.</p>
+
+<h2>The per-workspace limit that fires under budget</h2>
+<p class="answer">A separate limit is shared across all of a workspace's connections and scaled to the plan. It has no published number. Because it is shared, a request can be rate-limited even when its own connection is under budget. Retry-After for this limit can be longer than 60 seconds, unlike the per-connection limit.</p>
+
+<h2>Seven rate_limit_reason values</h2>
+<p class="answer">Every 429 body carries <code>additional_data.rate_limit_reason</code>, naming which limit fired. Seven values are documented, and others may appear. Branch on the reason, not just the HTTP status — <code>public_api_request_blocked</code> is not a rate limit and must not be retried.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>rate_limit_reason</th><th>What it means</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td><code>public_api_request_rate_limit</code></td><td>This connection is sending too fast</td><td>Wait for Retry-After</td></tr>
+<tr><td><code>public_api_space_request_rate_limit</code></td><td>Workspace shared budget exhausted</td><td>Wait for Retry-After (may exceed 60s)</td></tr>
+<tr><td><code>public_api_endpoint_rate_limit</code></td><td>This endpoint has its own limit</td><td>Wait for Retry-After</td></tr>
+<tr><td><code>mcp_tool_rate_limit</code></td><td>An MCP tool hit its own limit</td><td>Wait — usually under 10s</td></tr>
+<tr><td><code>collection_router_too_many_requests</code></td><td>A data source query was throttled</td><td>Wait for Retry-After</td></tr>
+<tr><td><code>collection_router_upstream_429</code></td><td>A data source query throttled upstream</td><td>Wait for Retry-After</td></tr>
+<tr><td><code>public_api_request_blocked</code></td><td>API access restricted</td><td><strong>Do not retry</strong> — contact support</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The data source query limit is genuinely per-second</h2>
+<p class="answer">Querying a data source has a separate limit of about 3 requests per second per connection. This is the only Notion limit that is actually per-second. A query-heavy sync is throttled before anything else, because the data source limit is tighter than the 180-per-minute budget.</p>
+
+<h2>The error shape</h2>
+<p class="answer">Notion returns HTTP 429 with <code>code: rate_limited</code>, a <code>Retry-After</code> header in whole seconds, and the same value repeated in <code>additional_data.retry_after</code> as a string, for clients that cannot read headers. A 529 carries <code>code: service_overload</code> and is retried identically.</p>
+<pre><code>HTTP/1.1 429 Too Many Requests
+Retry-After: 42
+Content-Type: application/json
+
+{
+  "object": "error",
+  "status": 429,
+  "code": "rate_limited",
+  "message": "You have been rate limited.",
+  "additional_data": {
+    "retry_after": "42",
+    "rate_limit_reason": "public_api_space_request_rate_limit"
+  }
+}</code></pre>
+
+<h2>Retry logic that branches on reason</h2>
+<p class="answer">Read Retry-After (or additional_data.retry_after), pause, then retry — except when the reason is <code>public_api_request_blocked</code>, which retrying cannot fix. The JavaScript SDK retries 429 and 529 automatically for every method, capped at 60 seconds by default, with exponential backoff and jitter when the header is missing.</p>
+<pre><code>async function notionRequest(url, options = {}, attempt = 0) {
+  const response = await fetch(url, options);
+
+  if (response.status !== 429 && response.status !== 529) return response;
+  if (attempt >= 5) return response;
+
+  const body = await response.clone().json().catch(() => ({}));
+  const reason = body?.additional_data?.rate_limit_reason;
+
+  // Not a rate limit — retrying cannot fix a blocked connection
+  if (reason === 'public_api_request_blocked') return response;
+
+  const retryAfter = response.headers.get('retry-after');
+  const seconds = Number.isFinite(Number(retryAfter))
+    ? Number(retryAfter)
+    : Math.min(2 ** attempt, 30);
+
+  await new Promise(r =&gt; setTimeout(r, seconds * 1000 + Math.random() * 250));
+  return notionRequest(url, options, attempt + 1);
+}</code></pre>
+
+<h2>Request size limits</h2>
+<p class="answer">Rate limits are separate from size limits. A single request can hold at most 1,000 block elements and 500 KB. Rich text is capped at 2,000 characters per text object, arrays at 100 elements, and one append call at 100 block children with two levels of nesting. File uploads are capped at 5 MiB on Free and 5 GiB on paid workspaces.</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">Notion's limit is a fixed 180-request budget per 60-second window, not 3 requests per second — spend it in a burst and the window stays empty for the rest of the minute, and never retry a 429 whose reason is public_api_request_blocked.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="notion/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-06 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
