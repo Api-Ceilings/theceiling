@@ -1,43 +1,38 @@
 # The Ceiling
 
-> Cross-API rate limit reference. Every number dated. Every page carries the source it came from. Rate limits, error shapes, and retry logic for OpenAI, Anthropic, Stripe, GitHub, AWS S3, Twilio, Slack, Discord, SendGrid, Firestore, Vercel, Supabase, and Cloudflare.
+> Every API has a ceiling. Here's where yours is. A cross-API rate limit reference — every number dated, every error shape verbatim, every retry snippet copy-pasteable. Free forever. No newsletter, no cookie banner, no tracking.
+
+The archive is built for developers who hit a rate limit and need the number, the error shape, and the retry logic in one place. Each page carries a visible `Last verified` date and a JSON-LD `FAQPage` with 8 questions. Numbers are sourced from the primary docs and re-checked at 90 days.
 
 ## APIs
 
-- [OpenAI](https://api-ceilings.github.io/theceiling/openai.html): OpenAI API rate limits — 5K–30K RPM and 1M–180M TPM by usage tier. `slow_down` vs `server_is_overloaded`. Verified 2026-11-04.
-- [Anthropic](https://api-ceilings.github.io/theceiling/anthropic.html): Anthropic Messages API rate limits — RPM, ITPM, OTPM by tier. Three distinct 429s, including spend-cap with no `Retry-After`. Verified 2026-11-08.
-- [Stripe](https://api-ceilings.github.io/theceiling/stripe.html): Stripe API rate limits — 5 types of 429 distinguished by `Stripe-Rate-Limited-Reason`. 100 req/sec live, 25 test, 50 concurrent. Verified 2026-11-09.
-- [GitHub](https://api-ceilings.github.io/theceiling/github.html): GitHub REST and GraphQL rate limits — 403 = permission OR rate limit. 5K req/hr authenticated, 900 pts/min secondary. Verified 2026-11-10.
-- [AWS S3](https://api-ceilings.github.io/theceiling/aws-s3.html): Amazon S3 request-rate baselines — 3,500 writes / 5,500 reads per prefix, unlimited prefixes. `503 SlowDown` has no `Retry-After`. Verified 2026-11-11.
-- [Twilio](https://api-ceilings.github.io/theceiling/twilio.html): Twilio REST API limits — ~100 concurrent requests. Per-sender MPS by number type. `20429` is never processed and always safe to retry. Backoff does not fix a concurrency 429. Verified 2026-11-11.
-- [Slack](https://api-ceilings.github.io/theceiling/slack.html): Slack Web API — 2025 change makes conversations.history 1/min and 15 messages for unlisted apps. Full tier table. Verified 2026-11-11.
-- [Discord](https://api-ceilings.github.io/theceiling/discord.html): Discord REST and Gateway — 50 req/sec global, per-route buckets, 10K invalid requests per 10 minutes before Cloudflare ban. Verified 2026-11-11.
-- [SendGrid](https://api-ceilings.github.io/theceiling/sendgrid.html): SendGrid Web API v3 — no published numeric per-endpoint table, 10K req/sec mail send. The real ceiling is the IP warm-up schedule. Verified 2026-11-12.
-- [Firestore](https://api-ceilings.github.io/theceiling/firestore.html): Google Cloud Firestore — RESOURCE_EXHAUSTED has 2 meanings (daily quota vs write ramp-up). 50K reads/day free, 20K writes/day free. Verified 2026-11-28.
-- [Vercel](https://api-ceilings.github.io/theceiling/vercel.html): Vercel REST API — ~150 named per-endpoint limits, not one ceiling. `Retry-After` means until a request of this size fits. Headers are integers and sometimes absent. Verified 2026-12-03.
-- [Supabase](https://api-ceilings.github.io/theceiling/supabase.html): Supabase — no single ceiling. 60 direct Postgres connections on free tier, 200 through the pooler. Port 6543 has no prepared statements, `LISTEN`/`NOTIFY`, temp tables, or advisory locks. Verified 2026-12-04.
-- [Cloudflare](https://api-ceilings.github.io/theceiling/cloudflare.html): Cloudflare REST API — 1,200 requests per 5 minutes per user or token, 200/sec per IP. Exceeding the limit blocks all API calls for 5 minutes, and the dashboard shares the same quota. Headers use the IETF structured-field format, not X-RateLimit-*. Verified 2026-12-05.
+- [OpenAI](https://api-ceilings.github.io/theceiling/openai.html): 5,000–30,000 RPM by tier. 503 `server_is_overloaded` + the 50%/15min ramp rule. Last verified 2026-11-04.
+- [Anthropic](https://api-ceilings.github.io/theceiling/anthropic.html): Spend-cap 429 plus TPM/RPM limits by tier. Last verified 2026-11-08.
+- [Stripe](https://api-ceilings.github.io/theceiling/stripe.html): 100 RPS live / 25 RPS test, five rate axes, one lock timeout. Last verified 2026-11-09.
+- [GitHub](https://api-ceilings.github.io/theceiling/github.html): 5,000/hr authenticated, 60/hr unauthenticated, 15,000/hr per GitHub App installation. Last verified 2026-11-10.
+- [AWS S3](https://api-ceilings.github.io/theceiling/aws-s3.html): No fixed ceiling. 503 SlowDown has no Retry-After. Last verified 2026-11-11.
+- [Twilio](https://api-ceilings.github.io/theceiling/twilio.html): 100 concurrent REST requests per account. Five 429 codes, only one safe to retry. Last verified 2026-11-11.
+- [Slack](https://api-ceilings.github.io/theceiling/slack.html): A 2025 change made one method 3,300× slower. Last verified 2026-11-11.
+- [Discord](https://api-ceilings.github.io/theceiling/discord.html): 429s fund the ban. 10,000 invalid requests in 10 minutes triggers a Cloudflare ban. Last verified 2026-11-11.
+- [SendGrid](https://api-ceilings.github.io/theceiling/sendgrid.html): No published numeric table. IP warm-up is the real ceiling. Last verified 2026-11-12.
+- [Firestore](https://api-ceilings.github.io/theceiling/firestore.html): RESOURCE_EXHAUSTED has two meanings. Hot-spot contention is one. Last verified 2026-11-28.
+- [Vercel](https://api-ceilings.github.io/theceiling/vercel.html): ~150 named limits. Retry-After is sized to the request, not a fixed window. Last verified 2026-12-03.
+- [Supabase](https://api-ceilings.github.io/theceiling/supabase.html): 60 direct connections on the free tier. Port 6543 breaks prepared statements. Last verified 2026-12-04.
+- [Cloudflare](https://api-ceilings.github.io/theceiling/cloudflare.html): 1,200 requests per 5 minutes. The penalty box blocks the API and the dashboard together. Last verified 2026-12-05.
+- [Firebase](https://api-ceilings.github.io/theceiling/firebase.html): Four products, four ceilings. Realtime Database allows 200,000 simultaneous connections — Spark caps at 100. Last verified 2026-12-06.
 
-## Machine-readable data
+## Trap pages
 
-- [openai/data.json](https://api-ceilings.github.io/theceiling/openai/data.json)
-- [anthropic/data.json](https://api-ceilings.github.io/theceiling/anthropic/data.json)
-- [stripe/data.json](https://api-ceilings.github.io/theceiling/stripe/data.json)
-- [github/data.json](https://api-ceilings.github.io/theceiling/github/data.json)
-- [aws-s3/data.json](https://api-ceilings.github.io/theceiling/aws-s3/data.json)
-- [twilio/data.json](https://api-ceilings.github.io/theceiling/twilio/data.json)
-- [slack/data.json](https://api-ceilings.github.io/theceiling/slack/data.json)
-- [discord/data.json](https://api-ceilings.github.io/theceiling/discord/data.json)
-- [sendgrid/data.json](https://api-ceilings.github.io/theceiling/sendgrid/data.json)
-- [firestore/data.json](https://api-ceilings.github.io/theceiling/firestore/data.json)
-- [vercel/data.json](https://api-ceilings.github.io/theceiling/vercel/data.json)
-- [supabase/data.json](https://api-ceilings.github.io/theceiling/supabase/data.json)
-- [cloudflare/data.json](https://api-ceilings.github.io/theceiling/cloudflare/data.json)
+Each trap page leads with a distinction the primary docs bury — not a tier table.
 
-## Sitemap
+- [GitHub secondary rate limit](https://api-ceilings.github.io/theceiling/github-secondary-rate-limit.html): Secondary means concurrency, not request count. Retry-After is in seconds, not milliseconds. Last verified 2026-12-05.
+- [Stripe lock_timeout](https://api-ceilings.github.io/theceiling/stripe-lock-timeout.html): A 429 with no Stripe-Rate-Limited-Reason header is a lock timeout. Serialize writes per object, do not back off. Last verified 2026-12-05.
+- [Cloudflare penalty box](https://api-ceilings.github.io/theceiling/cloudflare-mitigation-timeout.html): A 5-minute block on the API and the dashboard together. Headers are IETF structured fields, not X-RateLimit-*. Last verified 2026-12-05.
+- [Supabase 6543](https://api-ceilings.github.io/theceiling/supabase-prepared-statements.html): Port 6543 is transaction mode. Prepared statements fail when the backend connection changes. Last verified 2026-12-05.
 
-- [sitemap2.xml](https://api-ceilings.github.io/theceiling/sitemap2.xml)
+## Notes
 
-## Optional
-
-- No newsletter. No signup. No tracking. The archive stays free forever.
+- Every page carries a visible `Last verified: YYYY-MM-DD` line. The date is the last time the number was checked against the primary source.
+- Every page carries a JSON-LD `FAQPage` with 8 questions: 4 surface + 4 differentiator.
+- The archive is free forever. No newsletter, no cookie banner, no tracking, no "premium" tag.
+- Wrong number? Open an issue: https://github.com/Api-Ceilings/theceiling/issues
