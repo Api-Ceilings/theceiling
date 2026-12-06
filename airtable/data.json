@@ -1,0 +1,56 @@
+{
+  "api": "Airtable",
+  "slug": "airtable",
+  "product": "Airtable Web API",
+  "last_verified_at": "2026-12-06",
+  "source": "https://support.airtable.com/docs/managing-api-call-limits-in-airtable",
+  "source_pages": [
+    "https://support.airtable.com/docs/managing-api-call-limits-in-airtable",
+    "https://airtable.com/developers/web/api/errors",
+    "https://airtable.com/developers/web/api/rate-limits"
+  ],
+  "note": "Airtable enforces two stacked rate lanes: 5 requests per second per base, and 50 requests per second per personal access token across all bases. A 429 carries no Retry-After header; the documented penalty is a fixed 30-second wait.",
+  "rate_limits": {
+    "per_base": {"limit": 5, "unit": "requests per second", "scope": "one base", "all_plans": true},
+    "per_token": {"limit": 50, "unit": "requests per second", "scope": "all bases, one PAT or service account"},
+    "lanes_stack": true,
+    "team_plan_after_monthly_cap": {"limit": 2, "unit": "requests per second", "note": "slowed, not blocked, until month resets"}
+  },
+  "monthly_limits": {
+    "free": {"calls_per_workspace": 1000, "behavior_at_cap": "blocked after one-time 30-day grace period"},
+    "team": {"calls_per_workspace": 100000, "behavior_at_cap": "slowed to 2 requests per second until month resets"},
+    "business": {"calls_per_workspace": null, "note": "no monthly cap"},
+    "enterprise_scale": {"calls_per_workspace": null, "note": "no monthly cap"},
+    "counted_by": "calendar month in UTC, resets on the first"
+  },
+  "error": {
+    "http_status": 429,
+    "type": "RATE_LIMIT_REACHED",
+    "message": "Rate limit exceeded. Please try again later.",
+    "retry_after_header": null,
+    "documented_penalty_seconds": 30,
+    "body_shapes": [
+      {"error": {"type": "RATE_LIMIT_REACHED", "message": "Rate limit exceeded. Please try again later."}},
+      {"error": "RATE_LIMIT_REACHED"}
+    ]
+  },
+  "other_errors": {
+    "502": {"meaning": "Airtable servers restarting", "retryable": true},
+    "503": {"meaning": "server could not process request in time", "retryable": true, "note": "retry with backoff"}
+  },
+  "record_limits": {
+    "create_update_delete_records_per_request": 10,
+    "read_records_per_page": 100,
+    "sync_api_requests_per_5_min_per_base": 20,
+    "sync_api_rows_per_request": 10000,
+    "write_records_per_second_per_base_at_ceiling": 50
+  },
+  "retry_guidance": {
+    "on_429": "wait 30 seconds — do not compute backoff from a small base, the header is absent",
+    "on_502": "safe to retry",
+    "on_503": "retry with backoff",
+    "official_sdk": "airtable.js handles backoff and retry automatically",
+    "check_both_lanes": "per-base 5/sec and per-token 50/sec are independent; a fan-out job saturates the token lane first"
+  },
+  "escape_hatch": "raise per-base limit only on Enterprise (support request); for reads, use a caching proxy instead of more calls; for writes, batch 10 records per request"
+}
