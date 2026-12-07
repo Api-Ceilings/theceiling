@@ -138,9 +138,13 @@ nav::before {
   width: 24px;
   height: 24px;
   margin-right: 10px;
-  background: url('../assets/logo-mark.svg') no-repeat center / contain;
-  color: var(--ink);
+  background: url('../assets/logo-mark-light.svg') no-repeat center / contain;
   flex-shrink: 0;
+}
+@media (prefers-color-scheme: dark) {
+  nav::before {
+    background-image: url('../assets/logo-mark-dark.svg');
+  }
 }
 nav a {
   color: var(--ink-subtle);
