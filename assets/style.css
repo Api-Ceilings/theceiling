@@ -446,7 +446,6 @@ nav .sep { color: var(--border-strong); padding: 0 2px; }
   line-height: 1.6;
   color: var(--ink);
 }
-
 /* Table */
 .table-wrap {
   overflow-x: auto;
@@ -454,12 +453,14 @@ nav .sep { color: var(--border-strong); padding: 0 2px; }
   margin: 20px 0;
   border-radius: 10px;
   border: 1px solid var(--border);
+  background: var(--paper-elevated);
 }
 table {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
   background: var(--paper-elevated);
+  color: var(--ink); /* Forces text color on every cell */
 }
 th, td {
   text-align: left;
@@ -467,6 +468,8 @@ th, td {
   border-bottom: 1px solid var(--border);
   vertical-align: top;
   line-height: 1.5;
+  color: var(--ink); /* Forces text color on every cell */
+  background: var(--paper-elevated); /* Forces background on every cell */
 }
 th {
   font-weight: 600;
@@ -474,10 +477,23 @@ th {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--ink-subtle);
-  background: var(--paper);
+  background: var(--paper); /* Header cells use paper, not elevated */
 }
-tr:last-child td { border-bottom: none; }
-
+tr:last-child td {
+  border-bottom: none;
+}
+@media (max-width: 640px) {
+  th, td {
+    padding: 10px 12px;
+    font-size: 13px; /* Slightly smaller on mobile, but still readable */
+  }
+}
+@media (max-width: 640px) {
+  th, td {
+    padding: 10px 12px;
+    font-size: 13px; /* Slightly smaller on mobile, but still readable */
+  }
+}
 /* Callout */
 .callout {
   padding: 20px 24px;
