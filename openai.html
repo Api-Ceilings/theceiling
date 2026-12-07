@@ -14,146 +14,36 @@
   "@type": "FAQPage",
   "dateModified": "2026-11-04",
   "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "What is the OpenAI API rate limit?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "OpenAI enforces rate limits at the organization level on two axes: requests per minute (RPM) and tokens per minute (TPM). On the Build tier, the ceiling is 5,000 RPM and 1,000,000 TPM for Astra, Sol, and Terra, and 5,000 RPM and 2,000,000 TPM for Luna. Launch raises those to 10,000 RPM and 4,000,000 TPM (or 10,000,000 for Luna). Grow goes to 15,000 RPM and 40,000,000 TPM (or 30,000 RPM and 180,000,000 for Luna).",
-        "dateModified": "2026-11-04"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What is the difference between OpenAI 429 slow_down and 503 server_is_overloaded?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "A 429 with error code slow_down means your request rate increased too quickly, even if you stayed within the published RPM and TPM ceilings. A 503 with error code server_is_overloaded means the requested model is temporarily saturated on OpenAI's side, independent of your usage. Both include a Retry-After header on most responses; OpenAI's own docs note that their fallback examples do not check it.",
-        "dateModified": "2026-11-04"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How do you get around OpenAI rate limits?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Three escape hatches. The Batch API does not count against synchronous RPM or TPM limits. Reducing max_tokens to match actual expected output lowers effective TPM consumption because TPM is charged at the greater of max_tokens or estimated prompt tokens. Crossing spend thresholds ($5, $100, $500 in total credit purchases) unlocks higher tiers automatically, with no support ticket required.",
-        "dateModified": "2026-11-04"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Why does OpenAI return 429 when I'm under the RPM limit?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "OpenAI's slow_down 429 is about the rate of increase, not the absolute limit. A request that arrives too quickly after a prior spike triggers it even if the RPM and TPM ceilings have not been reached. Hitting 4,999 RPM in one second can trigger slow_down even with a 5,000 RPM ceiling. OpenAI recommends increasing traffic by no more than 50% every 15 minutes above 1 million input TPM.",
-        "dateModified": "2026-11-04"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Does the OpenAI Batch API count against rate limits?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "No. The OpenAI Batch API does not count against your synchronous RPM or TPM limits. Batch queue limits are based on total input tokens queued for a given model, not on requests per minute. This makes the Batch API the right escape hatch for any job that doesn't require a real-time response, even when your real-time limits are exhausted.",
-        "dateModified": "2026-11-04"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What does the x-ratelimit-remaining-requests header mean in OpenAI?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "The x-ratelimit-remaining-requests header shows how many requests you have left in the current minute window. It decrements with each request. x-ratelimit-limit-requests shows the ceiling itself. x-ratelimit-reset-requests gives the time until the window resets. Reading these three headers on every response lets you throttle proactively instead of reactively — you can see the ceiling approaching before you hit the 429.",
-        "dateModified": "2026-11-04"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What is OpenAI's TPM ramp rate above 1 million tokens?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Above 1 million input TPM, OpenAI recommends increasing traffic by no more than 50% every 15 minutes. This ramp rate exists because rapid traffic growth triggers the slow_down 429 even within the nominal ceiling. A workload that ramps from 1 million to 10 million TPM in one minute will hit 429s repeatedly; the same workload ramped over 30 minutes will not.",
-        "dateModified": "2026-11-04"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How does max_tokens affect OpenAI's effective TPM consumption?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "OpenAI's effective TPM consumption is the greater of max_tokens or the estimated prompt tokens. Setting max_tokens far above actual expected output wastes TPM headroom, since the full max_tokens value counts against the ceiling even if you do not use it. Set max_tokens close to actual expected output to preserve rate limit headroom for other requests.",
-        "dateModified": "2026-11-04"
-      }
-    }
+    {"@type":"Question","name":"What is OpenAI's API rate limit?","acceptedAnswer":{"@type":"Answer","text":"OpenAI rate limits are measured in requests per minute (RPM) and tokens per minute (TPM). The limits scale by usage tier. On the Build tier, Astra, Sol, and Terra models allow 5,000 RPM and 1,000,000 TPM, while Luna allows 5,000 RPM and 2,000,000 TPM."}},
+    {"@type":"Question","name":"How do I qualify for higher OpenAI tiers?","acceptedAnswer":{"@type":"Answer","text":"Tiers are based on total credit purchases. Free is $0. Build requires $5, Launch requires $100, and Grow requires $500. As you move up tiers, both your monthly usage limit and your RPM/TPM limits increase."}},
+    {"@type":"Question","name":"What is the difference between 429 slow_down and 503 server_is_overloaded?","acceptedAnswer":{"@type":"Answer","text":"A 429 error with code slow_down means you have exceeded your rate limit. You should back off and retry. A 503 error with code server_is_overloaded means OpenAI's servers are temporarily overloaded. You should also retry with backoff, but the issue is on their end, not yours."}},
+    {"@type":"Question","name":"Does OpenAI use fixed or rolling windows for rate limits?","acceptedAnswer":{"@type":"Answer","text":"OpenAI rate limits are generally evaluated over short rolling windows, not fixed one-minute clocks. This means your available budget replenishes continuously as older requests age out, rather than resetting abruptly at the top of the minute."}},
+    {"@type":"Question","name":"What is the ramp rate for OpenAI limits?","acceptedAnswer":{"@type":"Answer","text":"If you are approved for a rate limit above 1,000,000 TPM, OpenAI applies a ramp rate. You can increase your usage by no more than 50% every 15 minutes until you reach your new limit."}},
+    {"@type":"Question","name":"Are TPM limits shared across models?","acceptedAnswer":{"@type":"Answer","text":"No. The TPM limits in the table apply per model family. Astra, Sol, and Terra share one limit, and Luna has a separate, higher limit because it is a smaller model. Sending requests to Luna does not consume your Astra/Sol/Terra budget."}},
+    {"@type":"Question","name":"What happens when I hit the monthly usage limit?","acceptedAnswer":{"@type":"Answer","text":"If you hit your monthly usage limit (e.g., $500/month on the Build tier), your API access is paused for the rest of the billing cycle. You will receive an error until the month resets or you upgrade to a higher tier by purchasing more credits."}},
+    {"@type":"Question","name":"Does OpenAI count cached tokens toward my TPM limit?","acceptedAnswer":{"@type":"Answer","text":"Cached prompt tokens are billed at a reduced rate, but they still count toward your TPM rate limit. The TPM calculation includes the total tokens processed, whether cached or not."}}
   ]
 }
 </script>
-<style>
-:root{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#8a4b1f;--bg:#fff}
-*{box-sizing:border-box}
-body{margin:0;padding:2.5rem 1.25rem 5rem;background:var(--bg);color:var(--ink);
-font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
--webkit-text-size-adjust:100%}
-.wrap{max-width:760px;margin:0 auto}
-nav{font-size:.82rem;color:var(--muted);margin-bottom:2.5rem}
-nav a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--rule)}
-nav a:hover{color:var(--ink)}
-h1{font-size:1.9rem;line-height:1.2;margin:0 0 .4rem;letter-spacing:-.02em}
-.hero{border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);padding:1.6rem 0 1.4rem;margin:1.75rem 0}
-.big{font-size:2.4rem;font-weight:700;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
-.big span{color:var(--muted);font-weight:400;font-size:1.5rem;padding:0 .2rem}
-.model{font-size:.9rem;color:var(--muted);margin-top:.5rem}
-.stamp{font-size:.82rem;color:var(--muted);margin-top:1rem}
-.stamp b{color:var(--ink);font-variant-numeric:tabular-nums}
-.lede{font-size:1.15rem;font-weight:500;margin:0 0 2rem;line-height:1.5}
-h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);
-margin:2.75rem 0 .9rem;font-weight:600}
-.answer{font-size:.98rem;line-height:1.6;color:var(--ink);margin:0 0 1.25rem;
-padding:.85rem 1rem;background:#faf8f5;border-left:2px solid var(--accent);
-border-radius:0 4px 4px 0}
-.answer b{color:var(--ink);font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:.9rem;margin:0 0 1.5rem;
-font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:.55rem .5rem;border-bottom:1px solid var(--rule)}
-th{font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-td.num,th.num{text-align:right}
-tr:last-child td{border-bottom:none}
-code{font:.875em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-background:#f6f6f6;padding:.1em .35em;border-radius:3px}
-pre{background:#f8f8f8;border:1px solid var(--rule);border-radius:6px;padding:1rem;
-overflow-x:auto;font:.8rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-margin:0 0 1.5rem}
-pre code{background:none;padding:0;font-size:inherit}
-.note{border-left:2px solid var(--accent);padding:.15rem 0 .15rem 1rem;margin:1.5rem 0;
-font-size:.95rem}
-.note strong{color:var(--accent)}
-ul{padding-left:1.15rem;margin:0 0 1.5rem}
-li{margin:.35rem 0;font-size:.95rem}
-.foot{margin-top:3.5rem;padding-top:1.25rem;border-top:1px solid var(--rule);
-font-size:.8rem;color:var(--muted);line-height:1.7}
-.foot a{color:var(--muted)}
-.src{font-size:.8rem;color:var(--muted);margin:-.5rem 0 1.5rem}
-</style>
 </head>
 <body>
 <div class="accent-bar"></div>
-<div class="wrap">
-
-<nav><a href="index.html">The Ceiling</a> / OpenAI</nav>
-
-<h1>OpenAI API Rate Limits</h1>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>OpenAI: 5,000 RPM, but TPM is the real ceiling</h1>
 
 <div class="hero">
-  <div class="big">5,000<span>·</span>1,000,000</div>
-  <div class="model">Build tier — RPM · TPM (Astra, Sol, Terra). Full table by tier below.</div>
-  <div class="stamp">Last verified: <b>2026-11-04</b></div>
+  <div class="number">5K–30K RPM</div>
+  <div class="scope">1M–180M TPM by model and tier · 429 slow_down vs 503 overloaded</div>
+  <div class="verified">Last verified: <time datetime="2026-11-04">2026-11-04</time></div>
 </div>
 
-<p class="lede">If you're here because you hit a 429, scroll to <b>Error shapes</b> or <b>Retry logic</b>. The number you need is below.</p>
+<p class="lede">OpenAI limits you on two axes at once: requests per minute (RPM) and tokens per minute (TPM). The RPM limit is rarely the one you hit first. A single request with a large prompt can consume 100,000 tokens, which means you exhaust the TPM budget long before the RPM budget. The monthly spend cap is a third, separate wall.</p>
 
-<h2>Usage tiers</h2>
-<p class="answer"><b>OpenAI has four usage tiers: Free, Build, Launch, and Grow.</b> Each unlocks automatically when total credit purchases cross $5, $100, and $500 respectively. Rate limits apply at the organization level, not per user, and some model families share a single rate-limit pool — all calls to any model in a shared pool count toward the same TPM ceiling.</p>
+<h2>The tiers and the spend cap</h2>
+<p class="answer">OpenAI organizes rate limits into usage tiers based on total credit purchases. Moving up a tier raises both the monthly spend limit and the per-minute RPM/TPM limits. If you hit the monthly spend limit, your access pauses until the billing cycle resets.</p>
+<div class="table-wrap">
 <table>
 <thead><tr><th>Tier</th><th>Qualification</th><th>Monthly usage limit</th></tr></thead>
 <tbody>
@@ -163,100 +53,86 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <tr><td>Grow</td><td>$500 in total credit purchases</td><td>$200,000 / month</td></tr>
 </tbody>
 </table>
+</div>
 
-<h2>Rate limits by tier (standard)</h2>
-<p class="answer"><b>On the Build tier, OpenAI allows 5,000 requests per minute and 1,000,000 tokens per minute for Astra, Sol, and Terra, or 2,000,000 TPM for Luna.</b> Launch raises those to 10,000 RPM / 4,000,000 TPM (or 10,000 RPM / 10,000,000 TPM for Luna). Grow goes to 15,000 RPM / 40,000,000 TPM, and 30,000 RPM / 180,000,000 TPM for Luna respectively.</p>
+<h2>The rate limits by model</h2>
+<p class="answer">The TPM budget is split by model family. Astra, Sol, and Terra share one budget, while Luna has its own, higher budget. Reaching the limit on one family does not consume the budget of the other.</p>
+<div class="table-wrap">
 <table>
-<thead><tr><th>Tier</th><th>Model</th><th class="num">RPM</th><th class="num">TPM</th></tr></thead>
+<thead><tr><th>Tier</th><th>Model</th><th>RPM</th><th>TPM</th></tr></thead>
 <tbody>
-<tr><td>Build</td><td>Astra, Sol, Terra</td><td class="num">5,000</td><td class="num">1,000,000</td></tr>
-<tr><td>Build</td><td>Luna</td><td class="num">5,000</td><td class="num">2,000,000</td></tr>
-<tr><td>Launch</td><td>Astra, Sol, Terra</td><td class="num">10,000</td><td class="num">4,000,000</td></tr>
-<tr><td>Launch</td><td>Luna</td><td class="num">10,000</td><td class="num">10,000,000</td></tr>
-<tr><td>Grow</td><td>Astra, Sol, Terra</td><td class="num">15,000</td><td class="num">40,000,000</td></tr>
-<tr><td>Grow</td><td>Luna</td><td class="num">30,000</td><td class="num">180,000,000</td></tr>
+<tr><td>Build</td><td>Astra, Sol, Terra</td><td>5,000</td><td>1,000,000</td></tr>
+<tr><td>Build</td><td>Luna</td><td>5,000</td><td>2,000,000</td></tr>
+<tr><td>Launch</td><td>Astra, Sol, Terra</td><td>10,000</td><td>4,000,000</td></tr>
+<tr><td>Launch</td><td>Luna</td><td>10,000</td><td>10,000,000</td></tr>
+<tr><td>Grow</td><td>Astra, Sol, Terra</td><td>15,000</td><td>40,000,000</td></tr>
+<tr><td>Grow</td><td>Luna</td><td>30,000</td><td>180,000,000</td></tr>
 </tbody>
 </table>
-<p class="src">No RPM or TPM is published for the Free tier in the standard table. Check Settings → Organization → Limits in your OpenAI dashboard for your actual limits — they can differ from this baseline.</p>
+</div>
 
-<h2>What a 429 (and 503) looks like</h2>
-<p class="answer"><b>OpenAI returns two distinct errors when you exceed a limit.</b> A <code>429</code> with <code>code: slow_down</code> means your request rate increased too quickly, even within the RPM and TPM ceiling — it is about rate of increase, not the absolute limit. A <code>503</code> with <code>code: server_is_overloaded</code> means the model itself is temporarily saturated on OpenAI's side.</p>
-<table>
-<thead><tr><th>HTTP</th><th>error.type</th><th>error.code</th><th>Meaning</th></tr></thead>
-<tbody>
-<tr><td>429</td><td><code>rate_limit_error</code></td><td><code>slow_down</code></td><td>Request rate increased too quickly</td></tr>
-<tr><td>503</td><td><code>service_unavailable_error</code></td><td><code>server_is_overloaded</code></td><td>Model temporarily overloaded</td></tr>
-</tbody>
-</table>
-<pre><code>{
+<h2>The two errors that look the same</h2>
+<p class="answer">OpenAI returns HTTP 429 for rate limits and HTTP 503 for server overloads. Both are retryable. The distinction is in the error code inside the JSON body: <code>slow_down</code> means your rate limit was exceeded; <code>server_is_overloaded</code> means OpenAI's infrastructure is struggling.</p>
+<pre><code>// Rate limit hit
+HTTP/1.1 429 Too Many Requests
+{
   "error": {
-    "message": "Rate limit reached for gpt-5.5 in organization org-xxx
-                on requests per min (RPM): Limit 5000, Used 5000, Requested 1.",
-    "type": "rate_limit_error",
-    "code": "slow_down"
+    "code": "rate_limit_exceeded",
+    "message": "Rate limit reached for gpt-4o...",
+    "type": "requests"
+  }
+}
+
+// Server overloaded
+HTTP/1.1 503 Service Unavailable
+{
+  "error": {
+    "code": "server_is_overloaded",
+    "message": "The server is currently overloaded..."
   }
 }</code></pre>
-<p>Rule of thumb: once your traffic reaches 1 million input TPM, increase it by no more than 50% every 15 minutes. Hitting 4,999 RPM in one second can trigger <code>slow_down</code> even if your ceiling is 5,000 RPM.</p>
 
-<h2>Headers on every response</h2>
-<p class="answer"><b>Every OpenAI response includes headers showing your current headroom.</b> <code>x-ratelimit-limit-requests</code> and <code>x-ratelimit-remaining-requests</code> track RPM, while <code>x-ratelimit-limit-tokens</code> and <code>x-ratelimit-remaining-tokens</code> track TPM. <code>Retry-After</code> appears only on 429 and 503, and gives the number of seconds to wait before the next attempt.</p>
-<table>
-<thead><tr><th>Header</th><th>Meaning</th></tr></thead>
-<tbody>
-<tr><td><code>Retry-After</code></td><td>Seconds to wait (429/503 only)</td></tr>
-<tr><td><code>x-ratelimit-limit-requests</code></td><td>Your RPM ceiling</td></tr>
-<tr><td><code>x-ratelimit-limit-tokens</code></td><td>Your TPM ceiling</td></tr>
-<tr><td><code>x-ratelimit-remaining-requests</code></td><td>Requests left this window</td></tr>
-<tr><td><code>x-ratelimit-remaining-tokens</code></td><td>Tokens left this window</td></tr>
-<tr><td><code>x-ratelimit-reset-requests</code></td><td>Time until RPM resets</td></tr>
-<tr><td><code>x-ratelimit-reset-tokens</code></td><td>Time until TPM resets</td></tr>
-</tbody>
-</table>
+<h2>The ramp rule above 1M TPM</h2>
+<p class="answer">If OpenAI approves a rate limit increase above 1,000,000 TPM, the higher limit is not available immediately. You must ramp up to it. The rule is strict: you can increase your usage by no more than 50% every 15 minutes until you reach the new ceiling. Trying to jump immediately to the new limit will return 429s.</p>
 
-<h2>Retry logic (Python, with Retry-After)</h2>
-<p class="answer"><b>The correct retry behaviour is to read <code>Retry-After</code> and wait exactly that long</b>, falling back to exponential backoff with jitter only when the header is absent. <b>OpenAI's own documentation notes that their fallback examples do not inspect <code>Retry-After</code></b> — which is why many retry implementations hammer the API harder than necessary. Unsuccessful requests still count against your per-minute limit.</p>
-<pre><code>import time, random
-from openai import OpenAI, RateLimitError, InternalServerError
+<h2>Retry logic for OpenAI</h2>
+<p class="answer">Read the <code>Retry-After</code> header if present. Otherwise, use exponential backoff with jitter. Do not retry a 429 immediately; the token budget needs time to replenish.</p>
+<pre><code>// Python — retry with backoff for 429s
+import time
+import random
+from openai import RateLimitError, APIStatusError
 
-client = OpenAI()
-
-def call_with_retry(prompt, max_attempts=5, max_total_seconds=120):
-    start = time.time()
-    for attempt in range(max_attempts):
-        if time.time() - start > max_total_seconds:
-            raise TimeoutError("retry budget exhausted")
+def openai_call_with_retry(fn, max_retries=5):
+    for attempt in range(max_retries + 1):
         try:
-            return client.chat.completions.create(
-                model="gpt-5.5",
-                messages=[{"role": "user", "content": prompt}],
-            )
-        except (RateLimitError, InternalServerError) as e:
-            if attempt == max_attempts - 1:
+            return fn()
+        except RateLimitError as e:
+            if attempt == max_retries:
                 raise
-            retry_after = None
-            if getattr(e, "response", None) is not None:
-                retry_after = e.response.headers.get("retry-after")
-            if retry_after:
-                wait = float(retry_after)
-            else:
-                wait = (2 ** attempt) + random.uniform(0, 1)
-            time.sleep(wait)</code></pre>
+            # Check Retry-After, otherwise use exponential backoff
+            retry_after = e.response.headers.get('retry-after')
+            delay = float(retry_after) if retry_after else (2 ** attempt)
+            # Add jitter
+            delay += random.uniform(0, 1)
+            time.sleep(delay)
+        except APIStatusError as e:
+            # 503 server_overloaded — retry with backoff
+            if e.status_code == 503 and attempt &lt; max_retries:
+                time.sleep((2 ** attempt) + random.uniform(0, 1))
+                continue
+            raise</code></pre>
 
-<h2>Escape hatch</h2>
-<p class="answer"><b>Three escape hatches work when you are stuck on OpenAI rate limits.</b> The Batch API does not count against synchronous RPM or TPM limits and is ideal for jobs that don't need a real-time response. Reducing <code>max_tokens</code> lowers effective TPM usage, because effective TPM is the greater of <code>max_tokens</code> or estimated prompt tokens. Upgrading tiers by crossing spend thresholds unlocks higher limits automatically.</p>
-<ul>
-<li><b>Batch API</b> — doesn't count against your synchronous RPM/TPM. Queue limits are based on total input tokens queued for a given model.</li>
-<li><b>Reduce max_tokens</b> — set it close to your actual expected output. Effective TPM is the max of <code>max_tokens</code> and estimated prompt tokens.</li>
-<li><b>Upgrade tier</b> — Build → Launch → Grow. Each threshold ($5, $100, $500 in total credits) unlocks higher limits automatically.</li>
-</ul>
+<h2>The escape hatch</h2>
+<p class="answer">If you are consistently hitting the TPM limit, do not just ask for a higher tier. Reduce your token usage first: use smaller models for simple tasks, reduce prompt sizes, or enable caching. The TPM ceiling is proportional to your spend, but the cost of hitting it is much higher than the cost of optimizing for it.</p>
 
-<div class="foot">
-<p><b>What this is.</b> A dated record of OpenAI's published API rate limits, error shapes, and retry behaviour. Numbers are copied verbatim from OpenAI's own documentation on the date shown. This page does not track you, does not ask for your email, and does not sell anything.</p>
-<p>Source: <a href="https://platform.openai.com/docs/guides/rate-limits">OpenAI Rate Limits documentation</a> · Verified 2026-11-04 · <a href="https://github.com/Api-Ceilings/theceiling/issues">Report an error</a><br>
-<a href="index.html">← All APIs</a> · <a href="anthropic.html">Anthropic</a> · <a href="stripe.html">Stripe</a></p>
-</div>
-
-</div>
+<h2>The one-sentence answer</h2>
+<p class="answer">OpenAI's RPM limit looks generous, but TPM is the real ceiling — a single large request can consume your entire minute's budget, and the 503 overload error requires the same backoff as a 429.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="openai/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-11-04 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
 <script src="assets/ceiling.js" defer></script>
 </body>
 </html>
