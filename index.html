@@ -31,15 +31,15 @@
 
 <div class="stats">
   <div class="stat"><span class="stat-value">17</span><span class="stat-label">APIs</span></div>
-  <div class="stat"><span class="stat-value">4</span><span class="stat-label">Trap pages</span></div>
-  <div class="stat"><span class="stat-value">2026-12-06</span><span class="stat-label">Last verified</span></div>
+  <div class="stat"><span class="stat-value">5</span><span class="stat-label">Trap pages</span></div>
+  <div class="stat"><span class="stat-value">2026-12-07</span><span class="stat-label">Last verified</span></div>
   <div class="stat"><span class="stat-value">Free</span><span class="stat-label">Forever</span></div>
 </div>
 
 <div class="register" id="all">
   <div class="register-header">
     <h2>All APIs</h2>
-    <span class="register-count">17 primary + 4 traps · every number dated</span>
+    <span class="register-count">17 primary + 5 traps · every number dated</span>
   </div>
   <div class="api-list">
     <a class="api-row" href="openai.html">
@@ -156,17 +156,22 @@
       <div class="trap-card-desc">Transaction mode. Prepared statements fail when the backend connection changes.</div>
       <div class="trap-card-date"><span data-verified="2026-12-05"></span>2026-12-05</div>
     </a>
+    <a class="trap-card" href="quota-exceeded.html">
+      <div class="trap-card-name">quota_exceeded</div>
+      <div class="trap-card-desc">A quota wall clears on a billing boundary, not a clock. The correct backoff is zero.</div>
+      <div class="trap-card-date"><span data-verified="2026-12-07"></span>2026-12-07</div>
+    </a>
   </div>
 </div>
 
 <h2>What this is</h2>
-<p>A reference for developers who hit a rate limit and need the number, the error shape, and the retry logic in one place. The primary docs tell you the limits for their own API. No one tells you the cross-API patterns — the IETF vs X-RateLimit header format, the Retry-After seconds vs milliseconds trap, the concurrency vs rate distinction.</p>
+<p>A reference for developers who hit a rate limit and need the number, the error shape, and the retry logic in one place. The primary docs tell you the limits for their own API. No one tells you the cross-API patterns — the IETF vs X-RateLimit header format, the Retry-After seconds vs milliseconds trap, the concurrency vs rate distinction, the quota wall vs rate limit distinction.</p>
 
 <div class="callout">The archive is free forever. No newsletter, no cookie banner, no tracking. If a number is wrong, <a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a>.</div>
 
 <footer>
 <p><a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="llms.txt">llms.txt</a> · <a href="sitemap2.xml">Sitemap</a></p>
-<p class="footer-note">Last verified 2026-12-06 · Every number dated · Every error shape verbatim</p>
+<p class="footer-note">Last verified 2026-12-07 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>
 <script src="assets/ceiling.js" defer></script>
