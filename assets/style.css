@@ -115,7 +115,6 @@ main { max-width: 820px; margin: 0 auto; padding: 24px 20px 64px; }
   top: 0; left: 0; right: 0;
   z-index: 10;
 }
-
 /* Nav */
 nav {
   display: flex;
@@ -130,13 +129,12 @@ nav {
 nav::before {
   content: '';
   display: inline-block;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   margin-right: 10px;
   background: url('../assets/logo-mark.svg') no-repeat center / contain;
-  vertical-align: middle;
+  color: var(--ink); /* Makes the ring black in light mode, white in dark mode */
   flex-shrink: 0;
-  opacity: 0.9;
 }
 nav a {
   color: var(--ink-subtle);
