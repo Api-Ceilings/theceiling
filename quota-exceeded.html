@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>quota_exceeded: waiting is the bug</title>
+<meta name="description" content="A quota_exceeded 429 is not a rate limit. It clears on a billing boundary, not a clock. Four vendors, one trap, zero seconds of backoff that helps. Verified December 7, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/quota-exceeded.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="quota_exceeded: waiting is the bug">
+<meta property="og:description" content="A quota_exceeded 429 clears on a billing boundary, not a clock. Verified December 7, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/quota-exceeded.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-07",
+  "mainEntity": [
+    {"@type":"Question","name":"What does quota_exceeded mean on a 429?","acceptedAnswer":{"@type":"Answer","text":"quota_exceeded means the account has hit a billing boundary — a prepaid credit balance, a monthly spend cap, or a daily quota — not a request-rate limit. The status code is 429, the same as a rate limit, but the reset condition is a billing event or a long window, not a Retry-After interval. Backoff does not fix it."}},
+    {"@type":"Question","name":"Why doesn't waiting fix a quota_exceeded 429?","acceptedAnswer":{"@type":"Answer","text":"Because the clock that clears a quota wall is not the clock a retry wrapper reads. A rate-limit 429 clears in seconds and carries Retry-After. A quota_exceeded 429 clears when credits are added, when a limit is raised, or when a monthly or daily period resets — days or hours later. Retrying at any interval shorter than that reset re-hits the same wall."}},
+    {"@type":"Question","name":"How is quota_exceeded different from rate_limit_exceeded?","acceptedAnswer":{"@type":"Answer","text":"rate_limit_exceeded is a per-interval ceiling on requests or tokens and usually includes Retry-After or a reset hint. quota_exceeded is a hard wall on total available capacity. The same 429 status code carries both. The discriminator is the error code in the body, not the HTTP status. A wrapper that branches only on 429 treats the two identically and retries the unretryable one."}},
+    {"@type":"Question","name":"What does Anthropic return when the monthly spend cap is hit?","acceptedAnswer":{"@type":"Answer","text":"Anthropic returns HTTP 429 with error.type rate_limit_error and error.details.error_code enforced_spend_limit_reached. There is no Retry-After header. Usage pauses until 00:00 UTC on the first day of the next month, or until the tier is raised. Retries, including the SDK's automatic retries, fail until access resumes."}},
+    {"@type":"Question","name":"What does OpenAI return when credits are exhausted?","acceptedAnswer":{"@type":"Answer","text":"OpenAI returns HTTP 429 with error.type insufficient_quota and a more specific error.code such as credit_balance_exhausted, organization_spend_limit_exceeded, project_spend_limit_exceeded, or organization_usage_limit_exceeded. There is no useful Retry-After. Access resumes when credits are added or the limit is raised, not after a short wait."}},
+    {"@type":"Question","name":"What does Gemini return when a daily quota is exhausted?","acceptedAnswer":{"@type":"Answer","text":"Gemini returns HTTP 429 RESOURCE_EXHAUSTED. The distinguishing signal is quota_exceeded versus rate_limit_exceeded in the body. quota_exceeded means a daily quota is spent and resets hours later. rate_limit_exceeded means a per-minute ceiling was hit and is retryable with backoff. The status code alone does not tell you which."}},
+    {"@type":"Question","name":"What should a retry wrapper do with a quota_exceeded 429?","acceptedAnswer":{"@type":"Answer","text":"Stop. Do not retry. Surface the error to a human or a billing alert, and set a state that says this request cannot succeed until capacity is restored. A retry wrapper that cannot represent \"stop until a billing event\" will burn its retry budget and the caller's time. The correct default is not \"wait\" or \"give up\" — it is \"unknown, read the body.\""}},
+    {"@type":"Question","name":"Is a 429 with no Retry-After header always a quota wall?","acceptedAnswer":{"@type":"Answer","text":"No. A missing Retry-After header is ambiguous. It can mean a quota wall (Anthropic, OpenAI), a fixed documented penalty (Airtable, 30 seconds), a structured-field replacement the wrapper is not parsing (Cloudflare), or a float value in the body (Discord). The absence of the header is a signal to read the body, not a conclusion about which failure it is."}}
+  ]
+}
+</script>
+<style>
+*{box-sizing:border-box}html{font-size:16px;-webkit-text-size-adjust:100%}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1a1a1a;background:#fff;line-height:1.6}main{max-width:720px;margin:0 auto;padding:20px}nav{font-size:14px;margin-bottom:24px}nav a{color:#666;text-decoration:none}nav a:hover{color:#000}h1{font-size:clamp(22px,5vw,32px);margin:0 0 16px;line-height:1.25;letter-spacing:-0.5px}h2{font-size:clamp(18px,4vw,22px);margin:32px 0 8px;letter-spacing:-0.2px}h3{font-size:16px;margin:20px 0 6px}.hero{border:2px solid #1a1a1a;padding:20px;margin:24px 0;text-align:center}.number{font-size:clamp(36px,10vw,64px);font-weight:800;letter-spacing:-2px;line-height:1;margin-bottom:8px}.scope{font-size:15px;color:#666;margin-bottom:8px}.verified{font-size:13px;color:#666}.verified time{font-family:ui-monospace,"SF Mono",Menlo,monospace;background:#f5f5f5;padding:1px 6px;border-radius:3px}.lede{font-size:17px;font-weight:500;margin:24px 0;line-height:1.55}.answer{background:#f5f5f5;padding:16px;border-left:3px solid #1a1a1a;margin:12px 0;font-size:15px}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #e5e5e5;vertical-align:top}th{font-weight:600;background:#f5f5f5}pre{background:#f5f5f5;padding:16px;overflow-x:auto;font-size:13px;line-height:1.5;border-radius:4px;margin:12px 0}code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:0.9em}:not(pre)>code{background:#f5f5f5;padding:1px 5px;border-radius:3px}a{color:#1a1a1a;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}footer{margin-top:48px;padding-top:24px;border-top:1px solid #e5e5e5;font-size:14px;color:#666}footer a{color:#666}.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}.table-wrap table{margin:0}@media(max-width:480px){main{padding:16px}.hero{padding:16px}th,td{padding:6px 8px}table{font-size:13px}.lede{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>quota_exceeded: waiting is the bug</h1>
+
+<div class="hero">
+  <div class="number">0s</div>
+  <div class="scope">The correct backoff for a quota_exceeded 429 · it is not a rate limit</div>
+  <div class="verified">Last verified: <time datetime="2026-12-07">2026-12-07</time></div>
+</div>
+
+<p class="lede">A <code>quota_exceeded</code> 429 is the same status code as a rate limit and the opposite failure. A rate limit clears in seconds and tells you when. A quota wall clears on a billing boundary — a credit top-up, a limit raise, a monthly or daily reset. A retry wrapper that reads only the status code will treat both as "wait and try again," and one of those waits is measured in days.</p>
+
+<h2>The one distinction that matters</h2>
+<p class="answer">A rate limit is a ceiling on how fast you can go. A quota is a wall on whether you can go at all. Both return HTTP 429. The status code cannot tell you which one you hit — the error code in the body can. <code>rate_limit_exceeded</code> is retryable with backoff. <code>quota_exceeded</code> is not retryable at any interval shorter than the reset event.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Signal</th><th>Rate limit</th><th>Quota wall</th></tr></thead>
+<tbody>
+<tr><td>HTTP status</td><td>429</td><td>429</td></tr>
+<tr><td>Clears on</td><td>A clock interval (seconds)</td><td>A billing event or long reset (hours to a month)</td></tr>
+<tr><td>Retry-After</td><td>Usually present</td><td>Usually absent</td></tr>
+<tr><td>Body code</td><td><code>rate_limit_exceeded</code>, <code>slow_down</code></td><td><code>quota_exceeded</code>, <code>insufficient_quota</code>, <code>enforced_spend_limit_reached</code></td></tr>
+<tr><td>Correct action</td><td>Backoff and retry</td><td>Stop, alert, restore capacity</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Four vendors, one code, four reset clocks</h2>
+<p class="answer">The same 429 carries a quota signal from at least four major vendors, and each one resets on a different schedule. A wrapper that treats them as one failure will retry the Anthropic one for up to 31 days.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Vendor</th><th>Error type / code</th><th>Resets on</th><th>Retry-After</th></tr></thead>
+<tbody>
+<tr><td>Anthropic</td><td><code>rate_limit_error</code> + <code>details.error_code: enforced_spend_limit_reached</code></td><td>1st of next month, 00:00 UTC</td><td>None</td></tr>
+<tr><td>OpenAI</td><td><code>insufficient_quota</code> + <code>credit_balance_exhausted</code> or <code>organization_spend_limit_exceeded</code></td><td>When credits are added or the period resets</td><td>None useful</td></tr>
+<tr><td>Gemini</td><td><code>quota_exceeded</code> (vs <code>rate_limit_exceeded</code>)</td><td>Daily quota reset, hours later</td><td>Varies</td></tr>
+<tr><td>Airtable</td><td>429 with no Retry-After</td><td>30-second fixed penalty (not a quota, but the same missing-header shape)</td><td>None</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The Anthropic shape</h2>
+<p class="answer">Anthropic is the clearest example because the error type and the error code point in opposite directions. <code>error.type</code> is <code>rate_limit_error</code>, which every SDK retries. <code>error.details.error_code</code> is <code>enforced_spend_limit_reached</code>, which means do not retry. A wrapper that reads only the top-level type gets the wrong answer.</p>
+<pre><code>HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+
+{
+  "type": "error",
+  "error": {
+    "type": "rate_limit_error",
+    "message": "This request would exceed your account's spend limit...",
+    "details": {
+      "error_code": "enforced_spend_limit_reached"
+    }
+  }
+}</code></pre>
+
+<h2>The OpenAI shape</h2>
+<p class="answer">OpenAI uses <code>insufficient_quota</code> as the error type and a more specific <code>error.code</code> in the body. Four sub-codes matter: <code>credit_balance_exhausted</code>, <code>organization_spend_limit_exceeded</code>, <code>project_spend_limit_exceeded</code>, and <code>organization_usage_limit_exceeded</code>. All four are stops, not waits. The same 429 status with <code>rate_limit_exceeded</code> or <code>slow_down</code> is the retryable one.</p>
+
+<h2>Why the missing header is not enough</h2>
+<p class="answer">A missing <code>Retry-After</code> header is ambiguous. It can mean a quota wall (Anthropic, OpenAI), a fixed documented penalty (Airtable, 30 seconds), a structured-field replacement the wrapper is not parsing (Cloudflare), or a float value in the body (Discord). The absence of the header is a signal to read the body, not a conclusion about which failure it is.</p>
+
+<h2>Retry logic that stops</h2>
+<p class="answer">Branch on the body code, not the status code. If the code names a quota or a spend limit, throw. Do not compute a backoff. The caller needs a state that says "cannot succeed until capacity is restored," not a state that says "retrying."</p>
+<pre><code>// Node.js — classify before retrying
+function isQuotaWall(err) {
+  const type = err?.error?.type || err?.type;
+  const code = err?.error?.code
+    || err?.error?.details?.error_code
+    || err?.code;
+
+  if (code === 'enforced_spend_limit_reached') return true;
+  if (type === 'insufficient_quota') return true;
+  if (code === 'quota_exceeded') return true;
+  if (code === 'credit_balance_exhausted') return true;
+  if (code === 'organization_spend_limit_exceeded') return true;
+  if (code === 'project_spend_limit_exceeded') return true;
+  if (code === 'organization_usage_limit_exceeded') return true;
+
+  return false;
+}
+
+async function callWithRetry(fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (isQuotaWall(err)) {
+      // Do not retry. Surface to billing / ops.
+      throw err;
+    }
+    if (err?.status === 429) {
+      const wait = Number(err?.headers?.['retry-after']) * 1000 || 2000;
+      await new Promise(r =&gt; setTimeout(r, wait));
+      return callWithRetry(fn);
+    }
+    throw err;
+  }
+}</code></pre>
+
+<h2>The escape hatch</h2>
+<p class="answer">For Anthropic, raise the usage tier or wait until 00:00 UTC on the 1st. For OpenAI, add credits or raise the project or organization limit. For Gemini, wait for the daily reset or move to a paid tier. The common move: set a console alert at 50% and 80% of the cap so the wall arrives with a warning instead of a silence.</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">A quota_exceeded 429 is not a rate limit — it clears on a billing boundary, not a clock, so the correct backoff is zero and the correct action is to stop and restore capacity, not to retry.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="quota-exceeded/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-07 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
