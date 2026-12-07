@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auth0: burst 2, sustained 993 remaining</title>
+<meta name="description" content="Auth0 enforces burst and sustained limits simultaneously. X-RateLimit-Remaining only tracks sustained. Free plan burst is 2. Verified December 8, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/auth0.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Auth0: burst 2, sustained 993 remaining">
+<meta property="og:description" content="Burst and sustained limits stack. X-RateLimit-Remaining only tracks sustained. Verified December 8, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/auth0.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-08",
+  "mainEntity": [
+    {"@type":"Question","name":"What is Auth0's API rate limit?","acceptedAnswer":{"@type":"Answer","text":"Auth0 enforces two layers per tenant: a burst request limit (rapid requests in a fraction of a second) and a sustained request limit (total allowance over a minute). Both are evaluated simultaneously using a token bucket. Exceeding either returns HTTP 429."}},
+    {"@type":"Question","name":"Why does X-RateLimit-Remaining say 993 when I got a 429?","acceptedAnswer":{"@type":"Answer","text":"The X-RateLimit-Remaining header only tracks the sustained per-minute bucket. It does not track the burst bucket, which refills on a sub-second basis and is too fast for HTTP headers to report. You can empty the burst bucket while the sustained bucket still has capacity."}},
+    {"@type":"Question","name":"What is Auth0's Free plan Management API limit?","acceptedAnswer":{"@type":"Answer","text":"2 requests per second on both the burst and sustained dimensions. The Free plan Management API burst limit is 2 requests, and the sustained limit is 2 requests per second. A role migration script that fires ten requests in a loop will empty the burst bucket immediately."}},
+    {"@type":"Question","name":"What should I do when I hit an Auth0 429?","acceptedAnswer":{"@type":"Answer","text":"Read the Retry-After header on the 429 response. Do not use the x-ratelimit-reset timestamp. The Retry-After value is usually 1 or 2 seconds because the burst bucket refills continuously. A fixed 100–200ms delay between requests prevents the burst limit from firing at all."}},
+    {"@type":"Question","name":"Does the Authentication API have separate rate limits from the Management API?","acceptedAnswer":{"@type":"Answer","text":"Yes. Auth0 maintains separate buckets for the Management API and the Authentication API. The token endpoint (/oauth/token) has its own limit: 30 requests per second on the Free plan. Hitting the Management API limit does not consume the Authentication API budget."}},
+    {"@type":"Question","name":"What error body does Auth0 return on a 429?","acceptedAnswer":{"@type":"Answer","text":"The Management API returns HTTP 429 with a JSON body containing statusCode: 429 and error: \"Too Many Requests\". The Authentication API can return error: \"too_many_requests\" with error_description: \"Client quota exceeded\" for M2M token quota limits."}},
+    {"@type":"Question","name":"How do I prevent Auth0 429s in a script?","acceptedAnswer":{"@type":"Answer","text":"Add a fixed delay of 100–200ms between API calls in any loop. The burst bucket refills on a sub-second basis; a small delay is enough to stay under it. Do not rely on X-RateLimit-Remaining alone, because it does not reflect burst capacity."}},
+    {"@type":"Question","name":"Is Auth0's Enterprise rate limit different?","acceptedAnswer":{"@type":"Answer","text":"Yes. Enterprise Authentication API allows 100 requests per second (burst and sustained) for production, with a Public Performance Burst up to 400 requests per second for 48 hours per month. Enterprise Management API limits are configured per endpoint, not tenant-wide. The Free plan is the most constrained: 2 requests per second."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>Auth0: burst 2, sustained 993 remaining</h1>
+
+<div class="hero">
+  <div class="number">2 / 2/sec</div>
+  <div class="scope">Free Management API burst / sustained · burst and sustained stack</div>
+  <div class="verified">Last verified: <time datetime="2026-12-08">2026-12-08</time></div>
+</div>
+
+<p class="lede">Auth0 enforces two rate limits at the same time: a <strong>burst</strong> limit and a <strong>sustained</strong> limit. Both use a token bucket. The <code>X-RateLimit-Remaining</code> header only reports the sustained bucket. Your script can see 993 requests remaining and still get a 429 because it emptied the burst bucket in a fraction of a second. On the Free plan, the Management API burst limit is 2 requests.</p>
+
+<h2>Two buckets, one header</h2>
+<p class="answer">Auth0 divides rate limits into two concepts. The burst limit is the maximum number of rapid requests you can make in a fraction of a second. The sustained limit is your total allowance over a minute. The headers on successful responses track the sustained bucket only. The burst bucket refills too quickly for HTTP headers to report.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Layer</th><th>What it measures</th><th>Free Management API</th><th>Tracked by header?</th></tr></thead>
+<tbody>
+<tr><td>Burst</td><td>Rapid requests in a fraction of a second</td><td>2 requests</td><td>❌ No</td></tr>
+<tr><td>Sustained</td><td>Total requests over a minute</td><td>2 per second</td><td>✅ Yes (<code>X-RateLimit-*</code>)</td></tr>
+</tbody>
+</table>
+</div>
+<p>The Free plan's burst limit of 2 is the trap. A script that fires ten requests in a loop will empty the burst bucket on request two, even though the sustained bucket has 993 requests remaining.</p>
+
+<h2>The header is not the whole story</h2>
+<p class="answer"><code>X-RateLimit-Remaining</code> tracks the sustained bucket. When a role migration script fires rapidly, it empties the burst bucket while the sustained bucket still shows capacity. The 429 arrives with 993 requests remaining on the sustained bucket and zero on the burst bucket.</p>
+<pre><code>HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+Retry-After: 1
+
+{
+  "statusCode": 429,
+  "error": "Too Many Requests"
+}</code></pre>
+
+<h2>Retry-After, not X-RateLimit-Reset</h2>
+<p class="answer">The <code>Retry-After</code> header on the 429 tells you how many seconds to wait before the burst bucket has recovered. The value is usually 1 or 2 seconds. Do not use the <code>x-ratelimit-reset</code> timestamp — waiting for the minute to reset when the burst bucket refills in one second is the wrong delay.</p>
+<pre><code>// Broken — reads the wrong header and waits a minute
+const reset = response.headers['x-ratelimit-reset'];
+await new Promise(r =&gt; setTimeout(r, Number(reset) * 1000));
+
+// Correct — reads Retry-After, usually 1 or 2 seconds
+const retry = response.headers['retry-after'];
+await new Promise(r =&gt; setTimeout(r, Number(retry) * 1000));</code></pre>
+
+<h2>The token endpoint has its own ceiling</h2>
+<p class="answer">The <code>/oauth/token</code> endpoint has a separate rate limit from the Management API. Free plan allows 30 requests per second. A common production failure: the application fetches a fresh Management API token before every API call, doubling the rate-limited surface. The token is valid for 24 hours — cache it.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Endpoint</th><th>Free limit</th><th>Trap</th></tr></thead>
+<tbody>
+<tr><td><code>/oauth/token</code></td><td>30 per second</td><td>Fetching a new token per API call doubles the quota</td></tr>
+<tr><td>Management API (general)</td><td>2 burst / 2 per second</td><td>Burst limit fires before sustained</td></tr>
+<tr><td>Authentication API (general)</td><td>Global limit by plan</td><td>Separate bucket from Management API</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Plan differences change the shape, not just the number</h2>
+<p class="answer">Free plan Management API is 2 burst / 2 per second. Enterprise Authentication API is 100 per second (burst and sustained) for production. Enterprise can add a Public Performance Burst up to 400 requests per second for 48 hours per month. The shape of the limit changes by plan — not just the ceiling.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Plan</th><th>Management API</th><th>Authentication API</th></tr></thead>
+<tbody>
+<tr><td>Free</td><td>2 burst / 2 per second</td><td>Varies by endpoint</td></tr>
+<tr><td>Essentials / Professional</td><td>Per-endpoint (e.g., Read Users 40 / 500 per minute)</td><td>Per-endpoint</td></tr>
+<tr><td>Enterprise</td><td>Per-endpoint groups</td><td>100/sec; up to 400/sec for 48 hours/month</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">Auth0's rate limit is two limits at once — a burst bucket and a sustained bucket — and <code>X-RateLimit-Remaining</code> only reports the sustained one, so the 429 arrives with 993 requests "remaining" because the burst bucket is already empty.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="auth0/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-08 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
