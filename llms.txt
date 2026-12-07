@@ -22,7 +22,7 @@ The archive is built for developers who hit a rate limit and need the number, th
 - [Firebase](https://api-ceilings.github.io/theceiling/firebase.html): Four products, four ceilings. Realtime Database allows 200,000 simultaneous connections — Spark caps at 100. Last verified 2026-12-06.
 - [Notion](https://api-ceilings.github.io/theceiling/notion.html): A fixed 180-request budget per 60-second window, not 3 requests per second. A 429 with reason `public_api_request_blocked` must not be retried. Last verified 2026-12-06.
 - [Airtable](https://api-ceilings.github.io/theceiling/airtable.html): Two stacked lanes — 5 requests/sec per base and 50 requests/sec per token across all bases. A 429 has no Retry-After header; the documented penalty is a fixed 30-second wait. Last verified 2026-12-06.
-- [Shopify](https://api-ceilings.github.io/theceiling/shopify.html): A 40-request bucket leaking at 2/sec, not a 2/sec ceiling. Retry-After is a float — `parseInt(0.5)` truncates to 0. REST and GraphQL have separate buckets and can be throttled independently. Last verified 2026-12-06.
+- [Shopify](https://api-ceilings.github.io/theceiling/shopify.html): A 40-request bucket leaking at 2/sec, not a 2/sec ceiling. Retry-After is a float — `parseInt(0.5)` truncates to 0. REST and GraphQL have separate buckets. Last verified 2026-12-06.
 
 ## Trap pages
 
@@ -32,6 +32,7 @@ Each trap page leads with a distinction the primary docs bury — not a tier tab
 - [Stripe lock_timeout](https://api-ceilings.github.io/theceiling/stripe-lock-timeout.html): A 429 with no Stripe-Rate-Limited-Reason header is a lock timeout. Serialize writes per object, do not back off. Last verified 2026-12-05.
 - [Cloudflare penalty box](https://api-ceilings.github.io/theceiling/cloudflare-mitigation-timeout.html): A 5-minute block on the API and the dashboard together. Headers are IETF structured fields, not X-RateLimit-*. Last verified 2026-12-05.
 - [Supabase 6543](https://api-ceilings.github.io/theceiling/supabase-prepared-statements.html): Port 6543 is transaction mode. Prepared statements fail when the backend connection changes. Last verified 2026-12-05.
+- [quota_exceeded](https://api-ceilings.github.io/theceiling/quota-exceeded.html): A quota wall clears on a billing boundary, not a clock. Anthropic `enforced_spend_limit_reached`, OpenAI `insufficient_quota`, Gemini `quota_exceeded` all return 429 with no useful Retry-After. The correct backoff is zero. Last verified 2026-12-07.
 
 ## Notes
 
