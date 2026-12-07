@@ -1,0 +1,45 @@
+{
+  "api": "Auth0",
+  "slug": "auth0",
+  "product": "Auth0 Management API + Authentication API",
+  "last_verified_at": "2026-12-08",
+  "source": "https://auth0.com/docs/troubleshoot/customer-support/operational-policies/rate-limit-policy",
+  "source_pages": [
+    "https://auth0.com/docs/troubleshoot/customer-support/operational-policies/rate-limit-policy",
+    "https://auth0.com/docs/troubleshoot/customer-support/operational-policies/rate-limit-policy/rate-limit-configurations/free-public",
+    "https://auth0.com/docs/troubleshoot/customer-support/operational-policies/rate-limit-policy/rate-limit-configurations/enterprise-public"
+  ],
+  "note": "Auth0 enforces a burst limit and a sustained limit simultaneously using a token bucket. X-RateLimit-Remaining only tracks the sustained bucket. The burst bucket refills on a sub-second basis and is not reported by headers.",
+  "rate_limit_layers": {
+    "burst": {"meaning": "rapid requests in a fraction of a second", "header_tracked": false},
+    "sustained": {"meaning": "total allowance over a minute", "header_tracked": true, "headers": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"]}
+  },
+  "free_plan": {
+    "management_api": {"burst": 2, "sustained_per_sec": 2},
+    "authentication_api_oauth_token": {"burst": 30, "sustained_per_sec": 30},
+    "userinfo": {"burst": 10, "sustained_per_min": 5},
+    "change_password": {"burst": 10, "sustained_per_min": 1}
+  },
+  "essentials_professional": {
+    "management_api": {"read_users": {"burst": 40, "sustained_per_min": 500}, "write_users": {"burst": 20, "sustained_per_min": 200}},
+    "authentication_api": "per-endpoint; see docs"
+  },
+  "enterprise": {
+    "authentication_api": {"burst": 100, "sustained_per_sec": 100, "public_performance_burst_max": 400, "public_performance_burst_hours_per_month": 48},
+    "management_api": {"limit_type": "per endpoint group", "note": "configured per endpoint, not tenant-wide"}
+  },
+  "errors": {
+    "429": {
+      "management_api": {"body": {"statusCode": 429, "error": "Too Many Requests"}},
+      "authentication_api": {"body": {"error": "too_many_requests", "error_description": "Client quota exceeded"}}
+    }
+  },
+  "retry_guidance": {
+    "read": "Retry-After header on the 429 response",
+    "do_not_use": "x-ratelimit-reset timestamp",
+    "typical_retry_after_seconds": [1, 2],
+    "prevention": "add a fixed 100-200ms delay between API calls in any loop",
+    "token_caching": "Management API tokens are valid for 24 hours — cache them, do not fetch a new token per API call"
+  },
+  "escape_hatch": "add a 200ms sleep between calls to stay under the burst limit; cache the Management API token for 24 hours; use the Enterprise plan for 100+/sec sustained Authentication API"
+}
