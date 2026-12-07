@@ -1,0 +1,22 @@
+{
+  "name": "The Ceiling",
+  "short_name": "The Ceiling",
+  "description": "Every API has a ceiling. Here's where yours is.",
+  "start_url": "/theceiling/",
+  "scope": "/theceiling/",
+  "display": "standalone",
+  "background_color": "#fafaf9",
+  "theme_color": "#b45309",
+  "icons": [
+    {
+      "src": "android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
