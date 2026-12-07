@@ -1,0 +1,79 @@
+{
+  "api": "Cross-vendor",
+  "slug": "quota-exceeded",
+  "product": "Any API that returns a quota or spend-cap 429",
+  "last_verified_at": "2026-12-07",
+  "source": "https://platform.claude.com/docs/en/api/rate-limits",
+  "source_pages": [
+    "https://platform.claude.com/docs/en/api/rate-limits",
+    "https://developers.openai.com/api/docs/guides/error-codes",
+    "https://ai.google.dev/gemini-api/docs/troubleshooting",
+    "https://support.airtable.com/docs/managing-api-call-limits-in-airtable"
+  ],
+  "note": "A quota_exceeded 429 is the same status code as a rate limit and the opposite failure. It clears on a billing boundary, not a clock. The discriminator is the error code in the body, not the HTTP status.",
+  "distinction": {
+    "rate_limit": {"clears_on": "clock interval", "unit": "seconds", "retryable": true},
+    "quota_wall": {"clears_on": "billing event or long reset", "unit": "hours to months", "retryable": false}
+  },
+  "vendors": {
+    "anthropic": {
+      "error_type": "rate_limit_error",
+      "error_code": "enforced_spend_limit_reached",
+      "location": "error.details.error_code",
+      "retry_after": null,
+      "resets_on": "2026-01-01T00:00:00Z (1st of next month, 00:00 UTC)",
+      "action": "do not retry — raise tier or wait for the 1st"
+    },
+    "openai": {
+      "error_type": "insufficient_quota",
+      "error_codes": [
+        "credit_balance_exhausted",
+        "organization_spend_limit_exceeded",
+        "project_spend_limit_exceeded",
+        "organization_usage_limit_exceeded"
+      ],
+      "retry_after": null,
+      "resets_on": "credit top-up, limit raise, or monthly period reset",
+      "action": "do not retry — add credits or raise the limit"
+    },
+    "gemini": {
+      "status": "RESOURCE_EXHAUSTED",
+      "error_code": "quota_exceeded",
+      "contrast_code": "rate_limit_exceeded",
+      "retry_after": "varies",
+      "resets_on": "daily quota reset, hours later",
+      "action": "do not retry — wait for the daily reset or move to a paid tier"
+    },
+    "airtable": {
+      "error_type": "RATE_LIMIT_REACHED",
+      "retry_after": null,
+      "resets_on": "30-second fixed penalty",
+      "note": "not a quota, but the same missing-header shape — the body has no quota code"
+    }
+  },
+  "ambiguous_missing_header": {
+    "rule": "a missing Retry-After is not a conclusion; it is a signal to read the body",
+    "examples": [
+      "Anthropic: quota wall, clears on the 1st",
+      "OpenAI: quota wall, clears on credit top-up",
+      "Airtable: fixed 30s penalty",
+      "Cloudflare: IETF Ratelimit header the wrapper may not parse",
+      "Discord: float Retry-After in the body"
+    ]
+  },
+  "retry_guidance": {
+    "default": "do not retry until the body code is read",
+    "stop_codes": [
+      "enforced_spend_limit_reached",
+      "insufficient_quota",
+      "credit_balance_exhausted",
+      "organization_spend_limit_exceeded",
+      "project_spend_limit_exceeded",
+      "organization_usage_limit_exceeded",
+      "quota_exceeded"
+    ],
+    "retry_codes": ["rate_limit_exceeded", "slow_down"],
+    "action_on_stop": "throw, alert, set a state that says 'cannot succeed until capacity is restored'"
+  },
+  "escape_hatch": "console alerts at 50% and 80% of the cap so the wall arrives with a warning; raise tier or add credits for Anthropic/OpenAI; wait for daily reset or paid tier for Gemini"
+}
