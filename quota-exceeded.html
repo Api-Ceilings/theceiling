@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>quota_exceeded: waiting is the bug</title>
 <meta name="description" content="A quota_exceeded 429 is not a rate limit. It clears on a billing boundary, not a clock. Four vendors, one trap, zero seconds of backoff that helps. Verified December 7, 2026.">
 <link rel="canonical" href="https://api-ceilings.github.io/theceiling/quota-exceeded.html">
@@ -28,9 +29,6 @@
   ]
 }
 </script>
-<style>
-*{box-sizing:border-box}html{font-size:16px;-webkit-text-size-adjust:100%}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1a1a1a;background:#fff;line-height:1.6}main{max-width:720px;margin:0 auto;padding:20px}nav{font-size:14px;margin-bottom:24px}nav a{color:#666;text-decoration:none}nav a:hover{color:#000}h1{font-size:clamp(22px,5vw,32px);margin:0 0 16px;line-height:1.25;letter-spacing:-0.5px}h2{font-size:clamp(18px,4vw,22px);margin:32px 0 8px;letter-spacing:-0.2px}h3{font-size:16px;margin:20px 0 6px}.hero{border:2px solid #1a1a1a;padding:20px;margin:24px 0;text-align:center}.number{font-size:clamp(36px,10vw,64px);font-weight:800;letter-spacing:-2px;line-height:1;margin-bottom:8px}.scope{font-size:15px;color:#666;margin-bottom:8px}.verified{font-size:13px;color:#666}.verified time{font-family:ui-monospace,"SF Mono",Menlo,monospace;background:#f5f5f5;padding:1px 6px;border-radius:3px}.lede{font-size:17px;font-weight:500;margin:24px 0;line-height:1.55}.answer{background:#f5f5f5;padding:16px;border-left:3px solid #1a1a1a;margin:12px 0;font-size:15px}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #e5e5e5;vertical-align:top}th{font-weight:600;background:#f5f5f5}pre{background:#f5f5f5;padding:16px;overflow-x:auto;font-size:13px;line-height:1.5;border-radius:4px;margin:12px 0}code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:0.9em}:not(pre)>code{background:#f5f5f5;padding:1px 5px;border-radius:3px}a{color:#1a1a1a;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}footer{margin-top:48px;padding-top:24px;border-top:1px solid #e5e5e5;font-size:14px;color:#666}footer a{color:#666}.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}.table-wrap table{margin:0}@media(max-width:480px){main{padding:16px}.hero{padding:16px}th,td{padding:6px 8px}table{font-size:13px}.lede{font-size:16px}}
-</style>
 </head>
 <body>
 <div class="accent-bar"></div>
@@ -99,22 +97,31 @@ Content-Type: application/json
 <p class="answer">A missing <code>Retry-After</code> header is ambiguous. It can mean a quota wall (Anthropic, OpenAI), a fixed documented penalty (Airtable, 30 seconds), a structured-field replacement the wrapper is not parsing (Cloudflare), or a float value in the body (Discord). The absence of the header is a signal to read the body, not a conclusion about which failure it is.</p>
 
 <h2>Retry logic that stops</h2>
-<p class="answer">Branch on the body code, not the status code. If the code names a quota or a spend limit, throw. Do not compute a backoff. The caller needs a state that says "cannot succeed until capacity is restored," not a state that says "retrying."</p>
-<pre><code>// Node.js — classify before retrying
+<p class="answer">Check the header first — it is cheaper than parsing the body. A 429 with no <code>Retry-After</code> header is suspicious by default. If the body then names a quota or spend limit, it is a terminal wall. If the body names a rate limit, it is just missing a header and can be retried with exponential backoff.</p>
+<pre><code>// Node.js — header-first check (cheaper than body parsing)
 function isQuotaWall(err) {
-  const type = err?.error?.type || err?.type;
-  const code = err?.error?.code
-    || err?.error?.details?.error_code
-    || err?.code;
+  const res = err?.response || err;
+  const is429 = res?.status === 429 || err?.status === 429;
 
-  if (code === 'enforced_spend_limit_reached') return true;
-  if (type === 'insufficient_quota') return true;
-  if (code === 'quota_exceeded') return true;
-  if (code === 'credit_balance_exhausted') return true;
-  if (code === 'organization_spend_limit_exceeded') return true;
-  if (code === 'project_spend_limit_exceeded') return true;
-  if (code === 'organization_usage_limit_exceeded') return true;
+  // If the header is missing, it's suspicious. Check the body.
+  const noRetryAfter = !res?.headers?.['retry-after'];
+  if (is429 && noRetryAfter) {
+    const type = err?.error?.type || err?.type;
+    const code = err?.error?.code
+      || err?.error?.details?.error_code
+      || err?.code;
 
+    if (code === 'enforced_spend_limit_reached') return true;
+    if (type === 'insufficient_quota') return true;
+    if (code === 'quota_exceeded') return true;
+    if (code === 'credit_balance_exhausted') return true;
+    if (code === 'organization_spend_limit_exceeded') return true;
+    if (code === 'project_spend_limit_exceeded') return true;
+    if (code === 'organization_usage_limit_exceeded') return true;
+
+    // 429 + no header + no quota code = unknown. Treat as terminal.
+    return true;
+  }
   return false;
 }
 
@@ -128,7 +135,7 @@ async function callWithRetry(fn) {
     }
     if (err?.status === 429) {
       const wait = Number(err?.headers?.['retry-after']) * 1000 || 2000;
-      await new Promise(r =&gt; setTimeout(r, wait));
+      await new Promise(r => setTimeout(r, wait));
       return callWithRetry(fn);
     }
     throw err;
