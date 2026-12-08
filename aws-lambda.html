@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>AWS Lambda: 1,000 concurrency, not 10,000 RPM</title>
+<meta name="description" content="Lambda limits concurrent executions, not requests per second. Default 1,000 concurrency, scaling rate 1,000 environments per 10 seconds. Verified December 8, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/aws-lambda.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="AWS Lambda: 1,000 concurrency, not 10,000 RPM">
+<meta property="og:description" content="Concurrency, not RPM. Default 1,000, scaling rate 1,000 environments per 10s. Verified December 8, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/aws-lambda.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-08",
+  "mainEntity": [
+    {"@type":"Question","name":"What is AWS Lambda's rate limit?","acceptedAnswer":{"@type":"Answer","text":"Lambda does not limit requests per second. It limits concurrent executions: the number of in-flight requests being processed at the same time. The default account-level quota is 1,000 concurrent executions per AWS Region, shared across all functions in that region. Exceeding it returns HTTP 429 with error code TooManyRequestsException."}},
+    {"@type":"Question","name":"Why is my Lambda returning 429 when RPM is under the limit?","acceptedAnswer":{"@type":"Answer","text":"Because Lambda limits concurrency, not RPM. A 10-second function at 1,000 concurrency handles 6,000 requests per minute, not 10,000. The published 10,000 requests per second figure is the concurrency scaling rate, not throughput — it assumes a 1-second function. A longer function divides that number."}},
+    {"@type":"Question","name":"What is the Lambda concurrency scaling rate?","acceptedAnswer":{"@type":"Answer","text":"In each region, each function can scale by at most 1,000 execution environment instances every 10 seconds, or 10,000 requests per second every 10 seconds. This is a function-level limit. Lambda makes a best attempt to refill the rate continuously, but it does not accrue unused capacity — if you don't use the 1,000 units in one 10-second window, you don't get 2,000 in the next."}},
+    {"@type":"Question","name":"What is the difference between synchronous and asynchronous Lambda throttling?","acceptedAnswer":{"@type":"Answer","text":"A synchronous invocation that hits the concurrency ceiling returns HTTP 429 TooManyRequestsException immediately to the caller. An asynchronous invocation returns the event to the internal queue and retries for up to 6 hours, with exponential backoff from 1 second to a maximum of 5 minutes. Same throttle, opposite behavior."}},
+    {"@type":"Question","name":"What is Lambda Reserved Concurrency?","acceptedAnswer":{"@type":"Answer","text":"Reserved concurrency sets both the maximum and minimum number of concurrent instances allocated to a function. When set, no other function can use that concurrency. It acts as both a lower and upper bound. Configuring reserved concurrency incurs no additional charges."}},
+    {"@type":"Question","name":"What is Lambda Provisioned Concurrency?","acceptedAnswer":{"@type":"Answer","text":"Provisioned concurrency is the number of pre-initialized execution environments allocated to a function, ready to respond immediately. It reduces cold start latency. It incurs additional charges. When the account limit is 1,000, you can configure at most 900 provisioned concurrency units for a single function, because 100 units remain for functions not using reserved concurrency."}},
+    {"@type":"Question","name":"What does TooManyRequestsException look like?","acceptedAnswer":{"@type":"Answer","text":"The error is returned as HTTP 429 with a JSON body carrying __type: TooManyRequestsException and a message like 'Rate Exceeded.' The error can fire from three causes: maximum concurrency reached, function scaling rate exceeded, or tenant-aware environment cap exceeded."}},
+    {"@type":"Question","name":"How do I prevent Lambda 429s?","acceptedAnswer":{"@type":"Answer","text":"Use reserved concurrency to carve out a guaranteed slice for critical functions, so a traffic spike on one function cannot starve the others. Use provisioned concurrency for latency-sensitive functions. For synchronous callers, add exponential backoff with jitter on 429. For asynchronous invocations, Lambda retries automatically for up to 6 hours — do not add your own retry on top."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>AWS Lambda: 1,000 concurrency, not 10,000 RPM</h1>
+
+<div class="hero">
+  <div class="number">1,000 / 10s</div>
+  <div class="scope">Default concurrent executions · scaling rate 1,000 environments per 10 seconds</div>
+  <div class="verified">Last verified: <time datetime="2026-12-08">2026-12-08</time></div>
+</div>
+
+<p class="lede">Lambda does not limit requests per second. It limits <strong>concurrent executions</strong> — the number of in-flight requests being processed at the same time. The default account-level quota is 1,000 concurrent executions per region, shared across every function. A 10-second function at 1,000 concurrency handles 6,000 requests per minute, not 10,000. The published 10,000 requests per second figure is the scaling rate, not throughput.</p>
+
+<h2>Concurrency is not RPM</h2>
+<p class="answer">The number that matters is concurrent executions, not requests per minute. The math is <code>concurrency × (60 / duration_in_seconds) = max requests per minute</code>. A 10-second function at 1,000 concurrency handles 6,000 RPM. A 1-second function handles 60,000 RPM. Same limit, two completely different throughputs.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Function duration</th><th>Max RPM at 1,000 concurrency</th></tr></thead>
+<tbody>
+<tr><td>1 second</td><td>60,000 RPM</td></tr>
+<tr><td>5 seconds</td><td>12,000 RPM</td></tr>
+<tr><td>10 seconds</td><td>6,000 RPM</td></tr>
+<tr><td>30 seconds</td><td>2,000 RPM</td></tr>
+<tr><td>60 seconds</td><td>1,000 RPM</td></tr>
+</tbody>
+</table>
+</div>
+<p>This is why a function that ran fine at low traffic 429s under load. The concurrency ceiling is fixed; the throughput ceiling moves with duration.</p>
+
+<h2>The scaling rate is a second, separate ceiling</h2>
+<p class="answer">Even if the account concurrency pool has room, Lambda limits how fast each function can scale: at most 1,000 execution environments every 10 seconds per function, or 10,000 requests per second every 10 seconds. Lambda refills the rate continuously, but does not accrue unused capacity. A function idle for 10 seconds does not bank 2,000 units for the next window.</p>
+<pre><code>Per function, per region:
+  max 1,000 environment instances every 10 seconds
+  max 10,000 requests per second every 10 seconds
+  no accrual — unused capacity is lost</code></pre>
+
+<h2>Reserved vs provisioned concurrency</h2>
+<p class="answer">Reserved concurrency sets both a minimum and maximum for a function and prevents other functions from using that capacity. Provisioned concurrency pre-initializes execution environments to eliminate cold starts and incurs additional charges. When the account limit is 1,000, at most 900 units can be provisioned for a single function — the remaining 100 stay available for functions not using reserved concurrency.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Control</th><th>What it does</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Reserved concurrency</td><td>Carves out a guaranteed min/max for one function</td><td>Free</td></tr>
+<tr><td>Provisioned concurrency</td><td>Pre-initializes environments to remove cold starts</td><td>Charged</td></tr>
+<tr><td>Account quota</td><td>1,000 shared concurrent executions per region</td><td>Free</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Same 429, opposite behavior</h2>
+<p class="answer">A synchronous invocation that hits the ceiling returns HTTP 429 immediately to the caller. An asynchronous invocation returns the event to the internal queue and retries for up to 6 hours, with exponential backoff from 1 second to a maximum of 5 minutes. The async path can absorb reasonable bursts for approximately 15–30 minutes before rejecting events.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Invocation type</th><th>On 429</th><th>Retry</th></tr></thead>
+<tbody>
+<tr><td>Synchronous</td><td>Returns 429 to caller</td><td>Your code must retry</td></tr>
+<tr><td>Asynchronous</td><td>Returns to internal queue</td><td>Lambda retries up to 6 hours, backoff 1s → 5min</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The error shape</h2>
+<p class="answer">The error is <code>TooManyRequestsException</code>, returned as HTTP 429. Three causes produce it: account concurrency exhausted, function scaling rate exceeded, or the tenant-aware environment cap exceeded (2,500 tenant-aware environments per 1,000 concurrent executions).</p>
+<pre><code>HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+
+{
+  "__type": "TooManyRequestsException",
+  "message": "Rate Exceeded."
+}</code></pre>
+
+<h2>Retry logic that respects concurrency</h2>
+<p class="answer">For synchronous callers, add exponential backoff with jitter on 429. For asynchronous invocations, do not add your own retry on top — Lambda already retries for up to 6 hours. The two layers stack and multiply the cost of a throttle.</p>
+<pre><code>// Node.js — synchronous caller retry
+async function invokeWithBackoff(lambda, params, attempt = 0) {
+  try {
+    return await lambda.invoke(params).promise();
+  } catch (err) {
+    const code = err?.code || err?.name;
+    if (code !== 'TooManyRequestsException' || attempt >= 5) throw err;
+    const wait = Math.min(1000 * 2 ** attempt, 32000);
+    await new Promise(r => setTimeout(r, wait + Math.random() * 500));
+    return invokeWithBackoff(lambda, params, attempt + 1);
+  }
+}</code></pre>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">Lambda limits concurrent executions, not requests per second — 1,000 by default, scaling at 1,000 environments per 10 seconds per function — so a 10-second function handles 6,000 RPM, and an asynchronous 429 retries itself for up to 6 hours.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="aws-lambda/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-08 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
