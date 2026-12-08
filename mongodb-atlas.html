@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>MongoDB Atlas: 10 vs 10,000 requests, same account</title>
+<meta name="description" content="Atlas has no account-wide rate limit. Each endpoint set has its own token bucket — Organization Settings bursts 10, Cluster Log Monitoring bursts 10,000. Verified December 8, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/mongodb-atlas.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="MongoDB Atlas: 10 vs 10,000 requests, same account">
+<meta property="og:description" content="No account-wide limit. One token bucket per endpoint set. 10 vs 10,000 in the same account. Verified December 8, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/mongodb-atlas.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-08",
+  "mainEntity": [
+    {"@type":"Question","name":"What is the MongoDB Atlas API rate limit?","acceptedAnswer":{"@type":"Answer","text":"There is no single Atlas API rate limit. Atlas uses a token bucket per endpoint set and per scope (organization, project, user, or IP address). Each endpoint set has its own capacity (maximum burst) and refill rate. Only endpoints within the same endpoint set and scope share a bucket, so an Atlas organization never has one uniform API limit."}},
+    {"@type":"Question","name":"Why do two Atlas endpoints throttle at different rates?","acceptedAnswer":{"@type":"Answer","text":"Because each endpoint set has its own token bucket. Organization Settings has a capacity of 10 with a refill of 5 per 60 seconds. Cluster Log Monitoring has a capacity of 10,000 with a refill of 5,000 per 60 seconds. Both are in the same account, but they are separate buckets, so one can 429 while the other is idle."}},
+    {"@type":"Question","name":"What is the Atlas RATE_LIMITED_TOKEN_BUCKET error?","acceptedAnswer":{"@type":"Answer","text":"It is the errorCode returned with HTTP 429 when an Atlas Administration API token bucket is empty. The response body includes the endpoint path, the retry-after seconds, the request capacity, and the refill rate, so the 429 itself tells you which bucket was exhausted and how fast it refills."}},
+    {"@type":"Question","name":"Does the Atlas API always return Retry-After?","acceptedAnswer":{"@type":"Answer","text":"No. MongoDB's documentation states that Atlas might not always return the response headers, and that clients must handle missing headers gracefully rather than depending on their presence. Retry-After is documented as returned only when you exceed the rate limit, so a wrapper must treat its absence as unknown rather than as zero."}},
+    {"@type":"Question","name":"What are the Atlas rate limit response headers?","acceptedAnswer":{"@type":"Answer","text":"RateLimit-Limit reports the token bucket capacity for that endpoint. RateLimit-Remaining reports the tokens remaining. Retry-After reports the minimum seconds to wait and is only returned when the limit is exceeded. The headers are per endpoint set and scope, not account-wide."}},
+    {"@type":"Question","name":"What is the Atlas Service Account token limit?","acceptedAnswer":{"@type":"Answer","text":"The /api/oauth/token endpoint is limited to 50 requests every 1 minute, and returns errorCode RATE_LIMITED rather than RATE_LIMITED_TOKEN_BUCKET. Service Account token generation is separately limited to 10 JWTs per minute and 100 active JWTs per service account."}},
+    {"@type":"Question","name":"How do I find my own Atlas rate limits?","acceptedAnswer":{"@type":"Answer","text":"Send a GET request to /api/atlas/v2/rateLimits for your organization, project, user, or IP address. The response lists every endpoint set and scope with its maximum capacity, refill rate, and refill interval, so you can read your own buckets instead of guessing from the docs table."}},
+    {"@type":"Question","name":"How do I retry an Atlas 429?","acceptedAnswer":{"@type":"Answer","text":"Wait at least the number of seconds in Retry-After, then retry. If the retry fails, wait significantly longer — the documentation's example is 10 seconds, then 20, then 40. Add jitter, because multiple clients on the same endpoint set are released at the same moment and will collide on retry."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>MongoDB Atlas: 10 vs 10,000 requests, same account</h1>
+
+<div class="hero">
+  <div class="number">10 vs 10,000</div>
+  <div class="scope">Token bucket capacity, per endpoint set · no account-wide limit</div>
+  <div class="verified">Last verified: <time datetime="2026-12-08">2026-12-08</time></div>
+</div>
+
+<p class="lede">Atlas has no account-wide rate limit. It uses a token bucket <strong>per endpoint set and per scope</strong> — organization, project, user, or IP address. Organization Settings bursts 10 requests; Cluster Log Monitoring bursts 10,000. Same account, same API key, separate buckets. One endpoint can return 429 while another is completely idle, and the response headers are not guaranteed to be present.</p>
+
+<h2>There is no single number</h2>
+<p class="answer">Only endpoints within the same endpoint set and the same scope share a token bucket. Atlas therefore does not apply a uniform limit across all API requests made by an organization or project. A page that quotes one number for "the MongoDB Atlas rate limit" is quoting a limit that does not exist.</p>
+<p>Each bucket holds up to <code>capacity</code> tokens. Every request consumes one token. Tokens are added at <code>refillRate</code> every <code>refillDurationSeconds</code>, up to the capacity. You can send a burst as large as the tokens currently in the bucket — no more.</p>
+
+<h2>The same account, 1,000× apart</h2>
+<p class="answer">The gap between endpoint sets is the trap. Organization Settings has a capacity of 10 and refills 5 tokens per 60 seconds. Cluster Log Monitoring has a capacity of 10,000 and refills 5,000 per 60 seconds. A script that treats "Atlas allows N requests" as one number will throttle on the small bucket while believing it has headroom.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Endpoint set</th><th>Scope</th><th>Capacity</th><th>Refill</th></tr></thead>
+<tbody>
+<tr><td>Organization Settings</td><td>organization</td><td>10</td><td>5 / 60s</td></tr>
+<tr><td>Invoice Report Generation</td><td>organization</td><td>20</td><td>10 / 60s</td></tr>
+<tr><td>Alert Configurations</td><td>user</td><td>300</td><td>100 / 60s</td></tr>
+<tr><td>Root</td><td>IP address</td><td>400</td><td>100 / 60s</td></tr>
+<tr><td>AI Model APIs</td><td>organization</td><td>500</td><td>250 / 60s</td></tr>
+<tr><td>Cloud Provider Access</td><td>project</td><td>2,000</td><td>1,000 / 60s</td></tr>
+<tr><td>MongoDB Cloud Users</td><td>user</td><td>2,500</td><td>2,000 / 60s</td></tr>
+<tr><td>Cluster Log Monitoring</td><td>project</td><td>10,000</td><td>5,000 / 60s</td></tr>
+</tbody>
+</table>
+</div>
+<p>The authoritative list for your own account is <code>GET /api/atlas/v2/rateLimits</code>, which returns every endpoint set and scope with its capacity, refill rate, and refill interval. Read it instead of guessing from a table.</p>
+
+<h2>The 429 names its own bucket</h2>
+<p class="answer">An exhausted bucket returns HTTP 429 with errorCode <code>RATE_LIMITED_TOKEN_BUCKET</code>. The body repeats the endpoint path, the retry-after seconds, the capacity, the refill rate, and the refill interval. The 429 is self-describing: it tells you which bucket ran out and how fast it comes back.</p>
+<pre><code>HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+
+{
+  "detail": "Rate limit exceeded for api/atlas/v2/orgs. Please retry after 55 seconds. Request capacity: 10. Refill rate: 5 per 60 seconds.",
+  "error": 429,
+  "errorCode": "RATE_LIMITED_TOKEN_BUCKET",
+  "parameters": ["api/atlas/v2/orgs", 55, 10, 5, 60],
+  "reason": "Too Many Requests"
+}</code></pre>
+
+<h2>The headers may not be there</h2>
+<p class="answer">Three headers are documented: <code>RateLimit-Limit</code> (bucket capacity), <code>RateLimit-Remaining</code> (tokens left), and <code>Retry-After</code> (minimum seconds to wait, returned only when you exceed the limit). MongoDB's own documentation states that Atlas might not always return these headers, and that clients must handle missing headers gracefully. A wrapper that assumes <code>Retry-After</code> exists will read <code>undefined</code> and pass it to a timer.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Header</th><th>Meaning</th><th>When present</th></tr></thead>
+<tbody>
+<tr><td><code>RateLimit-Limit</code></td><td>Bucket capacity for this endpoint set</td><td>Usually</td></tr>
+<tr><td><code>RateLimit-Remaining</code></td><td>Tokens left in the bucket</td><td>Usually</td></tr>
+<tr><td><code>Retry-After</code></td><td>Minimum seconds to wait</td><td>Only on 429 (and possibly 503)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The token endpoint is a different error</h2>
+<p class="answer">The Service Account token endpoint is limited separately from the Administration API endpoint sets. <code>/api/oauth/token</code> allows 50 requests every 1 minute and returns errorCode <code>RATE_LIMITED</code>, not <code>RATE_LIMITED_TOKEN_BUCKET</code>. Service Account token generation is additionally limited to 10 JWTs per minute and 100 active JWTs per account.</p>
+
+<h2>Retry logic that survives a missing header</h2>
+<p class="answer">Read <code>Retry-After</code> when it exists. When it does not, fall back to a growing delay with jitter rather than zero. The documentation's own example is 10 seconds, then 20, then 40. Jitter matters because every client on the same endpoint set is released at the same moment and will retry in lockstep.</p>
+<pre><code>// Node.js — per-endpoint-set aware retry
+async function atlasCall(url, opts, attempt = 0) {
+  const res = await fetch(url, opts);
+  if (res.status !== 429 || attempt >= 5) return res;
+
+  const body = await res.clone().json().catch(() => ({}));
+  const retryAfter = Number(res.headers.get('retry-after'));
+  const bucketWait = Number(body?.parameters?.[1]);
+
+  // Header, then body, then exponential fallback. Never zero.
+  const seconds = Number.isFinite(retryAfter) && retryAfter > 0
+    ? retryAfter
+    : Number.isFinite(bucketWait) && bucketWait > 0
+      ? bucketWait
+      : Math.min(10 * 2 ** attempt, 80);
+
+  const jitter = Math.random() * 2000;
+  await new Promise(r => setTimeout(r, seconds * 1000 + jitter));
+  return atlasCall(url, opts, attempt + 1);
+}</code></pre>
+
+<h2>The escape hatch</h2>
+<p class="answer">Query <code>GET /api/atlas/v2/rateLimits</code> once at startup and cache the endpoint set capacities you actually use. Serialise calls per endpoint set rather than globally. For a limit you cannot live with, contact MongoDB Support to request an increase for your organization — the docs state this is the only path to a higher bucket.</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">MongoDB Atlas has no account-wide rate limit — it has one token bucket per endpoint set and scope, ranging from a capacity of 10 to 10,000 in the same account, and the 429 is the only place that tells you which bucket you emptied.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="mongodb-atlas/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-08 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
