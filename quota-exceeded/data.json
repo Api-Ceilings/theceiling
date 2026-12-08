@@ -20,7 +20,7 @@
       "error_type": "rate_limit_error",
       "error_code": "enforced_spend_limit_reached",
       "location": "error.details.error_code",
-      "retry_after": null,
+      "retry_after_header_present": false,
       "resets_on": "2026-01-01T00:00:00Z (1st of next month, 00:00 UTC)",
       "action": "do not retry — raise tier or wait for the 1st"
     },
@@ -32,7 +32,7 @@
         "project_spend_limit_exceeded",
         "organization_usage_limit_exceeded"
       ],
-      "retry_after": null,
+      "retry_after_header_present": false,
       "resets_on": "credit top-up, limit raise, or monthly period reset",
       "action": "do not retry — add credits or raise the limit"
     },
@@ -40,13 +40,13 @@
       "status": "RESOURCE_EXHAUSTED",
       "error_code": "quota_exceeded",
       "contrast_code": "rate_limit_exceeded",
-      "retry_after": "varies",
+      "retry_after_header_present": "varies",
       "resets_on": "daily quota reset, hours later",
       "action": "do not retry — wait for the daily reset or move to a paid tier"
     },
     "airtable": {
       "error_type": "RATE_LIMIT_REACHED",
-      "retry_after": null,
+      "retry_after_header_present": false,
       "resets_on": "30-second fixed penalty",
       "note": "not a quota, but the same missing-header shape — the body has no quota code"
     }
