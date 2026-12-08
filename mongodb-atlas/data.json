@@ -1,0 +1,76 @@
+{
+  "api": "MongoDB Atlas",
+  "slug": "mongodb-atlas",
+  "product": "Atlas Administration API v2",
+  "last_verified_at": "2026-12-08",
+  "source": "https://www.mongodb.com/docs/atlas/api/api-rate-limit/",
+  "source_pages": [
+    "https://www.mongodb.com/docs/atlas/api/api-rate-limit/",
+    "https://www.mongodb.com/docs/api/doc/atlas-admin-api-v2/2024-11-13.yaml",
+    "https://registry.terraform.io/providers/mongodb/mongodbatlas/latest/docs/guides/provider-configuration"
+  ],
+  "note": "There is no account-wide Atlas rate limit. Atlas uses a token bucket per endpoint set and per scope (organization, project, user, IP address). Only endpoints within the same endpoint set and scope share a bucket. The endpoint-set capacity table below is a sample transcribed from the official docs snapshot dated 2026-09-20; the authoritative source for a given account is GET /api/atlas/v2/rateLimits.",
+  "limiting_model": "token_bucket_per_endpoint_set_and_scope",
+  "bucket_mechanics": {
+    "capacity": "maximum tokens, i.e. maximum burst",
+    "refill_rate": "tokens added per refill interval",
+    "refill_interval_seconds": "interval at which refill occurs",
+    "request_cost": 1,
+    "burst_rule": "burst limited to tokens currently in the bucket, not to capacity"
+  },
+  "scopes": ["organization", "project", "user", "ip_address"],
+  "sample_endpoint_sets": [
+    {"endpoint_set": "Organization Settings", "scope": "organization", "capacity": 10, "refill_rate": 5, "refill_seconds": 60},
+    {"endpoint_set": "Remote MCP Configurations", "scope": "project", "capacity": 10, "refill_rate": 10, "refill_seconds": 60},
+    {"endpoint_set": "Invoice Report Generation", "scope": "organization", "capacity": 20, "refill_rate": 10, "refill_seconds": 60},
+    {"endpoint_set": "Alert Configurations", "scope": "user", "capacity": 300, "refill_rate": 100, "refill_seconds": 60},
+    {"endpoint_set": "Root", "scope": "ip_address", "capacity": 400, "refill_rate": 100, "refill_seconds": 60},
+    {"endpoint_set": "Invoices", "scope": "organization", "capacity": 500, "refill_rate": 100, "refill_seconds": 60},
+    {"endpoint_set": "AI Model APIs", "scope": "organization", "capacity": 500, "refill_rate": 250, "refill_seconds": 60},
+    {"endpoint_set": "AI Model APIs", "scope": "project", "capacity": 1200, "refill_rate": 500, "refill_seconds": 60},
+    {"endpoint_set": "Cloud Provider Access", "scope": "project", "capacity": 2000, "refill_rate": 1000, "refill_seconds": 60},
+    {"endpoint_set": "MongoDB Cloud Users", "scope": "user", "capacity": 2500, "refill_rate": 2000, "refill_seconds": 60},
+    {"endpoint_set": "Private Endpoint Services", "scope": "project", "capacity": 4000, "refill_rate": 2000, "refill_seconds": 60},
+    {"endpoint_set": "Cluster Log Monitoring", "scope": "project", "capacity": 10000, "refill_rate": 5000, "refill_seconds": 60}
+  ],
+  "headers": {
+    "RateLimit-Limit": "bucket capacity for this endpoint set",
+    "RateLimit-Remaining": "tokens remaining in the bucket",
+    "Retry-After": "minimum seconds to wait; only returned when the limit is exceeded",
+    "caveat": "MongoDB docs state Atlas might not always return the response headers; clients must handle missing headers gracefully"
+  },
+  "errors": {
+    "429_administration_api": {
+      "http_status": 429,
+      "error_code": "RATE_LIMITED_TOKEN_BUCKET",
+      "body_example": {
+        "detail": "Rate limit exceeded for api/atlas/v2/orgs. Please retry after 55 seconds. Request capacity: 10. Refill rate: 5 per 60 seconds.",
+        "error": 429,
+        "errorCode": "RATE_LIMITED_TOKEN_BUCKET",
+        "parameters": ["api/atlas/v2/orgs", 55, 10, 5, 60],
+        "reason": "Too Many Requests"
+      },
+      "parameters_order": ["endpoint_path", "retry_after_seconds", "capacity", "refill_rate", "refill_interval_seconds"]
+    },
+    "429_service_account_token": {
+      "http_status": 429,
+      "error_code": "RATE_LIMITED",
+      "limit": "50 requests per 1 minute on /api/oauth/token",
+      "note": "different errorCode from the Administration API token bucket"
+    }
+  },
+  "service_account_limits": {
+    "oauth_token_requests_per_minute": 50,
+    "jwts_per_minute": 10,
+    "active_jwts_per_service_account": 100,
+    "jwt_ttl_seconds": 3600
+  },
+  "retry_guidance": {
+    "primary": "wait at least Retry-After seconds before retrying",
+    "on_repeated_failure": "wait significantly longer — documented example is 10s, then 20s, then 40s",
+    "jitter": "required — multiple clients on the same endpoint set are released simultaneously and collide on retry",
+    "missing_header": "treat as unknown, not zero; fall back to growing delay",
+    "introspection": "GET /api/atlas/v2/rateLimits returns every endpoint set and scope with capacity, refill rate, and refill interval"
+  },
+  "escape_hatch": "read GET /api/atlas/v2/rateLimits at startup and serialise per endpoint set; contact MongoDB Support for an organization-level limit increase"
+}
