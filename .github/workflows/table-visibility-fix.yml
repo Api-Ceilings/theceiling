@@ -15,63 +15,81 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Insert enforced table-style block into every HTML file
+      - name: Replace old blocks with the variable-forcing block
         run: |
           python3 <<'PY'
-          import pathlib
+          import pathlib, re
 
-          MARKER = 'enforced table visibility'
-          STYLE_BLOCK = (
-              '<style>\n'
-              '/* The Ceiling — enforced table visibility (last-resort override) */\n'
-              'html { color-scheme: light dark !important; }\n'
-              'table, th, td {\n'
-              '  color: var(--ink, #0a0a0a) !important;\n'
-              '  background-color: var(--paper-elevated, #ffffff) !important;\n'
-              '}\n'
-              'th {\n'
-              '  background-color: var(--paper, #fafaf9) !important;\n'
-              '  color: var(--ink-subtle, #737373) !important;\n'
-              '}\n'
-              '@media (prefers-color-scheme: dark) {\n'
-              '  table, td {\n'
-              '    background-color: var(--paper-elevated, #171717) !important;\n'
-              '    color: var(--ink, #f5f5f4) !important;\n'
-              '  }\n'
-              '  th {\n'
-              '    background-color: var(--paper, #0a0a0a) !important;\n'
-              '    color: var(--ink-subtle, #737373) !important;\n'
-              '  }\n'
-              '}\n'
-              '</style>\n'
+          # Force the CSS variables inline styles rely on to be correct
+          # in both light and dark mode. This fixes the ROOT CAUSE, not
+          # just the table cells.
+          NEW_BLOCK = '''<style>
+/* The Ceiling — force CSS variables to correct light/dark values */
+html { color-scheme: light dark !important; }
+:root {
+  --ink: #0a0a0a !important;
+  --muted: #525252 !important;
+  --bg: #fafaf9 !important;
+  --rule: #e7e5e4 !important;
+  --accent: #b45309 !important;
+  --paper: #fafaf9 !important;
+  --paper-elevated: #ffffff !important;
+  --ink-subtle: #737373 !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f5f5f4 !important;
+    --muted: #a3a3a3 !important;
+    --bg: #0a0a0a !important;
+    --rule: #262626 !important;
+    --accent: #f59e0b !important;
+    --paper: #0a0a0a !important;
+    --paper-elevated: #171717 !important;
+    --ink-subtle: #737373 !important;
+  }
+}
+/* Belt and suspenders — explicit table rules too */
+table, td {
+  color: var(--ink) !important;
+  background-color: var(--paper-elevated) !important;
+}
+th {
+  color: var(--muted) !important;
+  background-color: var(--paper) !important;
+}
+</style>
+'''
+
+          # Match ANY existing "enforced table visibility" block (all versions we've tried)
+          BLOCK_RE = re.compile(
+              r'<style>\s*/\*[^<]*enforced table visibility[^<]*</style>\s*',
+              re.DOTALL,
           )
 
-          done, skipped, failed = [], [], []
+          replaced, inserted, skipped = [], [], []
 
           for p in sorted(pathlib.Path('.').glob('*.html')):
               html = p.read_text(encoding='utf-8')
 
-              if MARKER in html:
+              if BLOCK_RE.search(html):
+                  html_new = BLOCK_RE.sub(NEW_BLOCK, html, count=1)
+                  p.write_text(html_new, encoding='utf-8')
+                  replaced.append(p.name)
+                  print(f"REPLACED {p.name}")
+              elif '</head>' in html:
+                  idx = html.rfind('</head>')
+                  html_new = html[:idx] + NEW_BLOCK + html[idx:]
+                  p.write_text(html_new, encoding='utf-8')
+                  inserted.append(p.name)
+                  print(f"INSERTED {p.name}")
+              else:
                   skipped.append(p.name)
-                  print(f"SKIP  {p.name} — already patched")
-                  continue
-
-              if '</head>' not in html:
-                  failed.append(p.name)
-                  print(f"FAIL  {p.name} — no </head>")
-                  continue
-
-              # Insert before the LAST </head> so it wins by source order
-              idx = html.rfind('</head>')
-              html = html[:idx] + STYLE_BLOCK + html[idx:]
-              p.write_text(html, encoding='utf-8')
-              done.append(p.name)
-              print(f"DONE  {p.name}")
+                  print(f"SKIP     {p.name} — no </head>")
 
           print()
-          print(f"Done:    {len(done)}")
-          print(f"Skipped: {len(skipped)}")
-          print(f"Failed:  {len(failed)}")
+          print(f"Replaced: {len(replaced)}")
+          print(f"Inserted: {len(inserted)}")
+          print(f"Skipped:  {len(skipped)}")
           PY
 
       - name: Commit and push
@@ -80,8 +98,8 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add '*.html'
           if git diff --staged --quiet; then
-            echo "Nothing to commit — all pages already patched."
+            echo "Nothing to commit."
           else
-            git commit -m "Enforce table visibility across all HTML pages (bulletproof override)"
+            git commit -m "Fix: force CSS variables --ink/--bg to correct dark mode values"
             git push
           fi
