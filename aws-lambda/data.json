@@ -1,0 +1,57 @@
+{
+  "api": "AWS Lambda",
+  "slug": "aws-lambda",
+  "product": "AWS Lambda Event Functions",
+  "last_verified_at": "2026-12-08",
+  "source": "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.md",
+  "source_pages": [
+    "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.md",
+    "https://docs.aws.amazon.com/lambda/latest/dg/scaling-behavior.md",
+    "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.md",
+    "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.md"
+  ],
+  "note": "Lambda does not limit requests per second. It limits concurrent executions. The throughput ceiling moves with function duration: a 10-second function at 1,000 concurrency handles 6,000 RPM, not 10,000.",
+  "concurrency": {
+    "account_quota": {"default": 1000, "scope": "per region, shared across all functions", "can_increase_to": "tens of thousands", "new_accounts_reduced": true},
+    "reserved_concurrency": {"sets": "min and max for one function", "blocks_other_functions": true, "cost": "free"},
+    "provisioned_concurrency": {"sets": "pre-initialized environments", "reduces_cold_starts": true, "cost": "charged", "max_per_function_at_1000_quota": 900, "remaining_for_others": 100}
+  },
+  "scaling_rate": {
+    "max_environments_per_10s_per_function": 1000,
+    "max_requests_per_second_per_10s": 10000,
+    "scope": "per function, per region",
+    "accrues_unused": false,
+    "refill": "continuous best-attempt"
+  },
+  "throughput_by_duration": [
+    {"duration_seconds": 1, "max_rpm_at_1000_concurrency": 60000},
+    {"duration_seconds": 5, "max_rpm_at_1000_concurrency": 12000},
+    {"duration_seconds": 10, "max_rpm_at_1000_concurrency": 6000},
+    {"duration_seconds": 30, "max_rpm_at_1000_concurrency": 2000},
+    {"duration_seconds": 60, "max_rpm_at_1000_concurrency": 1000}
+  ],
+  "throttling": {
+    "synchronous": {"behavior": "returns HTTP 429 to caller", "caller_must_retry": true},
+    "asynchronous": {"behavior": "returns event to internal queue", "retry_duration": "up to 6 hours", "backoff_start_seconds": 1, "backoff_max_seconds": 300, "burst_absorption": "approximately 15-30 minutes"}
+  },
+  "tenant_aware_limit": {
+    "max_environments_per_1000_concurrency": 2500,
+    "note": "applies to tenant-aware execution environments (active or idle)"
+  },
+  "error": {
+    "http_status": 429,
+    "type": "TooManyRequestsException",
+    "message": "Rate Exceeded.",
+    "causes": [
+      "account concurrency exhausted",
+      "function scaling rate exceeded",
+      "tenant-aware environment cap exceeded"
+    ]
+  },
+  "retry_guidance": {
+    "sync": "exponential backoff with jitter on TooManyRequestsException",
+    "async": "do not add your own retry — Lambda retries up to 6 hours",
+    "prevention": "reserved concurrency for critical functions; provisioned concurrency for latency-sensitive ones"
+  },
+  "escape_hatch": "request a quota increase via Service Quotas; use reserved concurrency to prevent one function from starving others"
+}
