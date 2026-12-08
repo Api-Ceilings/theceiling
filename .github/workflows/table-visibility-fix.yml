@@ -15,24 +15,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Patch :root + hardcoded colors
+      - name: Patch :root and hardcoded colors
         run: |
           python3 <<'PY'
           import pathlib, re
-
-          DARK_ROOT = (
-              '@media (prefers-color-scheme: light) {\n'
-              '  :root{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#8a4b1f;--bg:#fff}\n'
-              '}\n'
-              '@media (prefers-color-scheme: dark) {\n'
-              '  :root{--ink:#f5f5f4;--muted:#a3a3a3;--rule:#262626;--accent:#f59e0b;--bg:#0a0a0a}\n'
-              '}\n'
-          )
-
-          # Match the original unconditional :root line
-          ROOT_RE = re.compile(
-              r':root\{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#8a4b1f;--bg:#fff\}\n?'
-          )
 
           fixed, skipped = [], []
 
@@ -40,24 +26,40 @@ jobs:
               html = p.read_text(encoding='utf-8')
               orig = html
 
-              # Fix :root if the old version is present
-              if ROOT_RE.search(html):
-                  html = ROOT_RE.sub(DARK_ROOT, html, count=1)
-              else:
-                  # If already wrapped, skip this file
-                  if 'prefers-color-scheme: dark' in html and '--ink:#f5f5f4' in html:
-                      skipped.append(p.name)
-                      print(f"SKIP  {p.name} — already fixed")
-                      continue
+              # 1. Remove any previously injected style blocks from past attempts
+              html = re.sub(
+                  r'<style>\s*/\* The Ceiling —.*?</style>\n?',
+                  '',
+                  html,
+                  flags=re.DOTALL
+              )
 
-              # Fix hardcoded colors that don't follow dark mode
+              # 2. Fix the :root variables — wrap in media queries
+              # Match any :root block containing --ink
+              root_re = re.compile(
+                  r':root\s*\{[^}]*--ink:\s*#111[^}]*\}',
+                  re.DOTALL
+              )
+              if root_re.search(html):
+                  html = root_re.sub(
+                      '@media (prefers-color-scheme: light) {\n'
+                      '  :root{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#8a4b1f;--bg:#fff}\n'
+                      '}\n'
+                      '@media (prefers-color-scheme: dark) {\n'
+                      '  :root{--ink:#f5f5f4;--muted:#a3a3a3;--rule:#262626;--accent:#f59e0b;--bg:#0a0a0a}\n'
+                      '}',
+                      html,
+                      count=1
+                  )
+
+              # 3. Replace hardcoded backgrounds with variables
               html = html.replace('background:#faf8f5', 'background:var(--accent-soft)')
               html = html.replace('background:#f6f6f6', 'background:var(--code-bg)')
               html = html.replace('background:#f8f8f8', 'background:var(--code-bg)')
 
               if html == orig:
                   skipped.append(p.name)
-                  print(f"SKIP  {p.name} — no matches")
+                  print(f"SKIP  {p.name} — already fixed or no match")
               else:
                   p.write_text(html, encoding='utf-8')
                   fixed.append(p.name)
@@ -76,6 +78,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "Nothing to commit."
           else
-            git commit -m "Fix dark mode: add prefers-color-scheme counterparts to inline :root"
+            git commit -m "Fix dark mode: wrap inline :root in prefers-color-scheme"
             git push
           fi
