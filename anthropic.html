@@ -28,7 +28,12 @@
 <style>
 /* Light mode values */
 @media (prefers-color-scheme: light) {
+  @media (prefers-color-scheme: light) {
   :root{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#8a4b1f;--bg:#fff}
+}
+@media (prefers-color-scheme: dark) {
+  :root{--ink:#f5f5f4;--muted:#a3a3a3;--rule:#262626;--accent:#f59e0b;--bg:#0a0a0a}
+}
 }
 /* Dark mode values — the fix */
 @media (prefers-color-scheme: dark) {
