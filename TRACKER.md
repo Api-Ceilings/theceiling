@@ -22,13 +22,13 @@
 | 10 | Firestore | `firestore` | ✅ live | 2026-11-28 | ✅ | ✅ | ⚠️ manual | firebase.google.com/docs/firestore/quotas | RESOURCE_EXHAUSTED has 2 meanings; hot-spot trap |
 | 11 | Vercel | `vercel` | ✅ live | 2026-12-03 | ✅ | ✅ | ⚠️ manual | vercel.com/docs/limits | ~150 named limits; Retry-After sized to request |
 | 12 | Supabase | `supabase` | ✅ live | 2026-12-04 | ✅ | ✅ | ⚠️ manual | supabase.com/docs/guides/platform | Three services, three failures; 6543 breaks prepared statements |
-| 13 | Cloudflare | `cloudflare` | ✅ live | 2026-12-05 | ✅ | ✅ | ⚠️ manual | developers.cloudflare.com/fundamentals/api/reference/limits | 1,200/5min penalty box, dashboard shares the quota, IETF header format |
+| 13 | Cloudflare | `cloudflare` | ✅ live | 2026-12-05 | ✅ | ✅ | ⚠️ manual | developers.cloudflare.com | 1,200/5min penalty box, dashboard shares the quota, IETF header format |
 | 14 | Firebase | `firebase` | ✅ live | 2026-12-06 | ✅ | ✅ | ⚠️ manual | firebase.google.com/docs/database/usage/limits | 200,000 connections · Spark caps at 100 |
 | 15 | Notion | `notion` | ✅ live | 2026-12-06 | ✅ | ✅ | ⚠️ manual | developers.notion.com/reference/request-limits | 180/60s fixed window, not 3/sec |
 | 16 | Airtable | `airtable` | ✅ live | 2026-12-06 | ✅ | ✅ | ⚠️ manual | support.airtable.com/docs/managing-api-call-limits | 5/sec per base + 50/sec per token · no Retry-After |
 | 17 | Shopify | `shopify` | ✅ live | 2026-12-06 | ✅ | ✅ | ⚠️ manual | shopify.dev/docs/api/usage/limits | 40-request bucket, not 2/sec · float Retry-After |
-| 18 | Auth0 | `auth0` | ⬜ | — | ⬜ | ⬜ | ⬜ | — | **next API page** |
-| 19 | AWS Lambda | `aws-lambda` | ⬜ | — | ⬜ | ⬜ | ⬜ | — | concurrency, not RPM |
+| 18 | Auth0 | `auth0` | ✅ live | 2026-12-08 | ✅ | ✅ | ⚠️ manual | auth0.com/docs/troubleshoot | 2 burst / 2 per sec · burst and sustained stack |
+| 19 | AWS Lambda | `aws-lambda` | ⬜ | — | ⬜ | ⬜ | ⬜ | — | **next API page** · concurrency, not RPM |
 | 20 | MongoDB Atlas | `mongodb-atlas` | ⬜ | — | ⬜ | ⬜ | ⬜ | — | |
 | 21 | Algolia | `algolia` | ⬜ | — | ⬜ | ⬜ | ⬜ | — | |
 | 22 | Mapbox | `mapbox` | ⬜ | — | ⬜ | ⬜ | ⬜ | — | |
@@ -45,7 +45,7 @@
 
 ### Trap pages sub-ledger
 
-Trap pages are one-intent pages that target a specific sub-query the primary API page cannot serve in one sentence. They are **not** numbered 1–30 — they supplement an existing API. Every trap page = HTML + data.json + homepage trap-table row + sitemap entry + IndexNow URL + 8-question FAQ schema + one Gemini/pasted-conversation source.
+Trap pages are one-intent pages that target a specific sub-query the primary API page cannot serve in one sentence. They are **not** numbered 1–30 — they supplement an existing API.
 
 | # | Trap page | Parent API | Status | HTML date | data.json | Home row | Sitemap | Source checked | The trap it leads with |
 |---|---|---|---|---|---|---|---|---|---|
@@ -55,7 +55,7 @@ Trap pages are one-intent pages that target a specific sub-query the primary API
 | T4 | `supabase-prepared-statements` | Supabase | ✅ live | 2026-12-05 | ✅ | ✅ | ✅ | supabase.com/docs | Port 6543 = transaction mode, no prepared statements |
 | T5 | `quota-exceeded` | Cross-vendor | ✅ live | 2026-12-07 | ✅ | ✅ | ✅ | platform.claude.com | A quota wall clears on a billing boundary, not a clock. Backoff is zero. |
 
-**Trap-page audit rule:** same 90-day re-check applies. **Trap page must contain one answer-block sentence that no primary doc says verbatim** — otherwise it is thin content and should be merged back into the parent API page.
+**Trap-page audit rule:** same 90-day re-check applies. Trap page must contain one answer-block sentence that no primary doc says verbatim.
 
 ---
 
@@ -65,7 +65,7 @@ Trap pages are one-intent pages that target a specific sub-query the primary API
 
 | # | Check | Where it lives |
 |---|---|---|
-| 1 | `<title>` contains the exact query format and the primary number, **under 60 chars** (Bing threshold) | `<head>` |
+| 1 | `<title>` contains the exact query format and the primary number, **under 60 chars** | `<head>` |
 | 2 | `<meta name="description">` — 140–160 characters, includes the number and the date | `<head>` |
 | 3 | JSON-LD `FAQPage` with `dateModified` matching visible date | `<head>` |
 | 4 | Hero: number (huge), scope label, `Last verified: YYYY-MM-DD` | Above fold |
@@ -106,7 +106,7 @@ Trap pages are one-intent pages that target a specific sub-query the primary API
 | 2026-12-05 | GSC URL Inspection | twilio · 4 trap pages · homepage | manual × 6 | ✅ queued | wait 24–72h for re-crawl |
 | 2026-12-05 | Bing URL Submission | 4 trap pages + twilio | manual per-URL | ⬜ next | per-URL, not sitemap resubmit |
 | 2026-12-06 | Dev.to | dev.to/apiceilings/the-query-i-rank-1-for-is-a-copy-pasted-error-message | Build-in-public lesson post | ✅ published | 4 comments, 1 new trap page committed (`quota_exceeded`) |
-| 2026-12-06 | Dev.to | dev.to/apiceilings/the-429-that-waiting-doesnt-fix | Bug story / soft trap page | ✅ published | 11 comments, highest engagement post so far |
+| 2026-12-06 | Dev.to | dev.to/apiceilings/the-429-that-waiting-doesnt-fix | Bug story / soft trap page | ✅ published | 15 comments, highest engagement post so far. Max Kaya correction applied. |
 | 2026-12-07 | GSC URL Inspection | quota-exceeded · homepage | manual × 2 | ✅ queued | 24–72h for re-crawl |
 
 ---
@@ -125,11 +125,10 @@ Trap pages are one-intent pages that target a specific sub-query the primary API
 | Dec 5 | 4 trap pages + twilio rewrite + index/sitemap/IndexNow update | — | ✅ live (17 pages, 18 URLs) |
 | Dec 6 | Firebase (14), Notion (15), Airtable (16), Shopify (17) | — | ✅ live (17 APIs, 22 URLs) |
 | Dec 7 | `quota-exceeded` trap page (T5) | — | ✅ live (23 URLs) |
-| **Dec 8–10** | **Twelve Tools (DR 82–84, ~72h, no badge)** | any | ⬜ **next — highest-certainty dofollow remaining** |
-| Dec 6–8 | Startup Fame (DR 84, badge) — second badge in `.badges` block | any | ⬜ |
-| Dec 9–14 | Auth0 page (18) + HN regular submission | 18 pages + 3 HN comments | ⬜ **next API page** |
-| Dec 15–21 | AWS Lambda page (19) + r/SaaS post | 19 pages | ⬜ |
-| Dec 15–16 | Dev.to follow-up post (post-rewrite GSC numbers) | 2 weeks after Dec 2 | ⬜ |
+| Dec 8 | Auth0 page (18) + CSS/Table fixes + Logo deployment | — | ✅ live (24 URLs) |
+| **Dec 9–10** | **Twelve Tools (DR 82–84, ~72h, no badge)** | any | ⬜ **next — highest-certainty dofollow remaining** |
+| Dec 9–14 | AWS Lambda page (19) + Dev.to Post 5 | 19 pages + 3 HN comments | ⬜ **next API page** |
+| Dec 15–21 | MongoDB Atlas page (20) + r/SaaS post | 20 pages | ⬜ |
 
 **Recurring maintenance — every new page:** URL to IndexNow `urlList` (#12) · URL to `sitemap2.xml` · row to `index.html` · entry to `llms.txt` · GSC URL Inspection · Bing URL Submission · schema validation.
 
@@ -155,7 +154,7 @@ Trap pages are one-intent pages that target a specific sub-query the primary API
 | 2026-11-22 | 9 | 2,305 | 22 | 0.95% | N / N / N | 0 | SendGrid 2.31% CTR vs Slack 0.65%. |
 | 2026-11-28 | 10 | 2,305 | 22 | 0.95% | N / N / N | **1** | LibHunt live — DR 66 dofollow. |
 | 2026-12-05 | 17 | 4,637 | 37 | 0.80% | N / N / N | **1** | Twilio rewritten; 4 trap pages live. |
-| 2026-12-07 | **22** (17 API + 5 trap) | | | | | **1** | Firebase, Notion, Airtable, Shopify live. `quota-exceeded` trap page live. Logo deployed. Mobile table fix deployed. |
+| 2026-12-08 | **24** (18 API + 5 trap) | | | | | **1** | Firebase, Notion, Airtable, Shopify, Auth0 live. `quota-exceeded` trap page live. Logo deployed. Mobile table fix deployed. |
 | 2026-12-13 | | | | | | | |
 | 2026-12-20 | | | | | | | |
 | 2026-12-27 | | | | | | | |
@@ -173,13 +172,13 @@ Trap pages are one-intent pages that target a specific sub-query the primary API
 
 **CTR benchmark (GSC Nov 7–25):** trap-name titles average **2.4%** · give-the-answer titles average **0.58%**. **4× difference.** 
 
-**Citation surface (learned 2026-12-03):** the archive wins queries where the primary docs bury the answer (Stripe 5 categories, Firestore 2 meanings, Supabase 6543, Vercel request-sized Retry-After, Cloudflare penalty box) and loses queries where they answer directly (Twilio, OpenAI tier tables). Each new page should lead with the trap.
+**Citation surface (learned 2026-12-03):** the archive wins queries where the primary docs bury the answer and loses queries where they answer directly. Each new page should lead with the trap.
 
 ---
 
 ## 6. Sponsor Pipeline
 
-**Gate:** 30 pages + one real traffic month. Traffic month active (Nov 7–25). Pages are the blocker (22/30 after Dec 7 additions).
+**Gate:** 30 pages + one real traffic month. Traffic month active (Nov 7–25). Pages are the blocker (24/30 after Dec 8 additions).
 
 | Company | Why them | Contact | Role | Sent | Reply | Status |
 |---|---|---|---|---|---|---|
@@ -214,8 +213,8 @@ Trap pages are one-intent pages that target a specific sub-query the primary API
 | 2026-12-04 | Bing "Title too long" warning archive-wide | Title shortened to 46 chars. Twilio 36 chars. | Same fix needed on remaining pages. | ⚠️ 9 remaining |
 | 2026-12-05 | Mobile CTR 0.29% vs desktop 1.02% | Trap-name must land in first 50 chars. | Remaining 8 API pages to audit. | ⚠️ audit pending |
 | 2026-12-05 | US CTR 0.43% vs UK 2.83% | Cause is "GitHub Pages documentation" site-name append. | Custom domain at Day 60 fixes on every page. | ⚠️ active — Day 60 |
-| **2026-12-07** | **Mobile tables visible as black blocks** | **Added `<meta name="color-scheme">` to all pages. Added explicit `color` and `background` rules to table CSS.** | **Fixed across all pages via `style.css` and page templates.** | ✅ **resolved** |
-| **2026-12-07** | **Logo missing from nav; invisible in dark mode** | **Homepage lacked a `<nav>` block. CSS background SVGs do not inherit `currentColor`.** | **Added nav to `index.html`. Created dual SVGs (`logo-mark-light.svg`, `logo-mark-dark.svg`) swapped via `prefers-color-scheme`.** | ✅ **resolved** |
+| 2026-12-07 | Mobile tables visible as black blocks | Added `<meta name="color-scheme">` to all pages. Added explicit `color` and `background` rules to table CSS. | Fixed across all pages via `style.css` and page templates. | ✅ **resolved** |
+| 2026-12-07 | Logo missing from nav; invisible in dark mode | Homepage lacked a `<nav>` block. CSS background SVGs do not inherit `currentColor`. | Added nav to `index.html`. Created dual SVGs (`logo-mark-light.svg`, `logo-mark-dark.svg`) swapped via `prefers-color-scheme`. | ✅ **resolved** |
 
 ---
 
@@ -228,9 +227,10 @@ Trap pages are one-intent pages that target a specific sub-query the primary API
 | 2026-12-04 | supabase.html | Per-compute connection counts and Auth defaults not yet re-verified | Self, at publish time | ⚠️ unverified | Page ships with source URLs; verify at next audit |
 | 2026-12-05 | Internal — Cloudflare assumption | Tracker said "zone-wide plan inheritance; 1200/300s REST ceiling" | Self, on reading docs | ❌ partially wrong — the real trap is the 5-minute penalty box and the shared dashboard quota | Page leads with the penalty box and the shared-quota consequence |
 | 2026-12-05 | Internal — twilio.html first draft | Proposed replacement led with "1 concurrent call per phone number (Voice)" — contradicted the existing `twilio/data.json` | Self, before deploy | ❌ wrong hero number + risk of overwriting richer data.json | Rewritten to hero "100 concurrent" + five-429 trap; data.json preserved unmodified |
-| **2026-12-07** | **Internal — index.html** | **Homepage had no `<nav>` block, so the new logo didn't render there.** | **Self, on checking the live site** | **❌ missing element** | **Added `<nav>` to `index.html`. Logo now renders on every page.** |
-| **2026-12-07** | **Internal — style.css** | **Logo background SVG was invisible in dark mode because CSS backgrounds don't inherit `currentColor`.** | **Self, on mobile testing** | **❌ CSS limitation** | **Split into `logo-mark-light.svg` and `logo-mark-dark.svg`, swapped via `@media (prefers-color-scheme: dark)`.** |
-| **2026-12-07** | **Internal — style.css** | **Mobile browsers forced dark mode on tables, leaving black text on black background.** | **Self, on mobile testing (reported)** | **❌ missing browser hint** | **Added `color-scheme: light dark` to HTML root and explicit `color`/`background` to `th, td`.** |
+| 2026-12-07 | Internal — index.html | Homepage had no `<nav>` block, so the new logo didn't render there. | Self, on checking the live site | ❌ missing element | Added `<nav>` to `index.html`. Logo now renders on every page. |
+| 2026-12-07 | Internal — style.css | Logo background SVG was invisible in dark mode because CSS backgrounds don't inherit `currentColor`. | Self, on mobile testing | ❌ CSS limitation | Split into `logo-mark-light.svg` and `logo-mark-dark.svg`, swapped via `@media (prefers-color-scheme: dark)`. |
+| 2026-12-07 | Internal — style.css | Mobile browsers forced dark mode on tables, leaving black text on black background. | Self, on mobile testing (reported) | ❌ missing browser hint | Added `color-scheme: light dark` to HTML root and explicit `color`/`background` to `th, td`. |
+| **2026-12-08** | **quota-exceeded.html** | **Max Kaya (Dev.to) noted the SDK retries `maxRetries` (default 2) then raises. The wrapper was spinning, not the SDK. He also noted the header-first check is cheaper.** | **Max Kaya (Dev.to)** | **✅ valid, code gap** | **Updated page to lead with header-first check `!res.headers.get('retry-after')` and added `retry_after_header_present` to data.json.** |
 
 ---
 
@@ -238,7 +238,7 @@ Trap pages are one-intent pages that target a specific sub-query the primary API
 
 | Rung | Gate | Status | Notes |
 |---|---|---|---|
-| 1. Sponsored line | 30 pages + one real traffic month | ⬜ | traffic month active; 8 more pages needed (22/30) |
+| 1. Sponsored line | 30 pages + one real traffic month | ⬜ | traffic month active; 6 more pages needed (24/30) |
 | 2. Change alerts | 60 pages + change-detection | ⬜ | loss-aversion product |
 | 3. MCP / API tier | 100 pages + MCP prototype | ⬜ | `last_verified_at` in every response |
 | 4. Data licensing | 12 months of dated history | ⬜ | only rung that appreciates with age |
@@ -256,9 +256,9 @@ Trap pages are one-intent pages that target a specific sub-query the primary API
 | Nov 16–22 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 0 |
 | Nov 23–29 | ⬜ | ⬜ | ⬜ | ⬜ | ✅ | ⬜ | ⬜ | 1 (Firestore) |
 | Nov 30–Dec 6 | ⬜ | ⬜ | ✅ | ✅ | ✅ | ⬜ | ⬜ | 3 API (Vercel, Supabase, Cloudflare) + 4 trap pages + twilio rewrite |
-| **Dec 7–13** | **✅** | | | | | | | **5 API (Firebase, Notion, Airtable, Shopify) + 1 trap (quota-exceeded) + logo deploy + table fix** |
+| Dec 7–13 | ✅ | ✅ | | | | | | 5 API (Firebase, Notion, Airtable, Shopify, Auth0) + 1 trap (quota-exceeded) + logo deploy + table fix |
 
-**Honest note:** Dec 5–7 was the largest burst in the archive's history. It was driven by the Dev.to comments and the GSC diagnostic. The 30-page gate is now 8 pages away. Do not treat this as a new baseline; the next target is returning to the steady 1-page cadence with Auth0.
+**Honest note:** Dec 5–8 was the largest burst in the archive's history. It was driven by the Dev.to comments and the GSC diagnostic. The 30-page gate is now 6 pages away. Do not treat this as a new baseline; the next target is returning to the steady 1-page cadence with AWS Lambda.
 
 **If two ❌ in one week:** stop the cadence, log why in Decisions, restart at one page.
 
@@ -279,19 +279,13 @@ Trap pages are one-intent pages that target a specific sub-query the primary API
 | 2026-11-30 | Correction: Indie Hackers is nofollow | Three 2026 sources; traffic play only |
 | 2026-12-01 | Uneed deferred (Aug 2027); Peerlist skipped (real name) | Neither delivers a dofollow link inside the decision window |
 | 2026-12-02 | Dev.to second post: lesson post, not launch | First post was the announcement. A second "here's my tool" post reads promotional. This post's frame is "here's what the data taught me about titles" — 90% finding, one link in context. |
-| 2026-12-03 | Bing crawl of github.io project path is slow — Day 60 Cloudflare migration now has two reasons | The existing reason was zero crawler analytics. The second reason is that Bing's crawl budget for shared-host project paths is measured in weeks-to-months. A custom domain at Day 60 fixes both. |
+| 2026-12-03 | Bing crawl of github.io project path is slow — Day 60 Cloudflare migration now has two reasons | The existing reason was zero crawler analytics. The second reason is that Bing's crawl budget for shared-host project paths is measured in weeks-to-months. |
 | 2026-12-03 | First SERP evidence: twilio.html ranks in Google organic results | Confirms Google indexing works. AI Overview cites Twilio docs not the archive. The pattern: the archive wins "docs bury the answer" queries and loses "docs answer directly" queries. |
 | 2026-12-03 | Site-name append ("GitHub Pages documentation") dilutes trap-name titles in SERP | Google auto-classifies the domain. On a custom domain with Organization schema, the site name would show as "The Ceiling." Day 60 fixes this. |
-| 2026-12-03 | Correction: Vercel headers are integers, not decimal strings | Page uses the two traps the docs actually contain |
-| 2026-12-03 | Twilio title rewritten to trap-name | AI Overview cites Twilio docs not archive — title needs to promise something the docs don't say |
-| 2026-12-04 | Correction: Supabase per-compute counts best-reconstructed | Page ships with source URLs; verify at next audit |
 | 2026-12-04 | Stripe title shortened 68→46 | Bing flags titles >60. Date lives in five other places, so dropping it from the title loses nothing |
-| 2026-12-04 | Title-length warning is archive-wide, not Stripe-specific | All 11 pages are 68–107 chars vs Bing's 60. The trap-name lands before truncation on every page so the SERP display still works, but the warning fires. |
-| 2026-12-04 | Bing inspection confirms stripe.html indexed successfully — "not crawled" on openai.html is page-specific, not site-wide | Last crawl Nov 25, page fetch successful. The `github.io` crawl-budget theory is less supported — the domain is being crawled, individual URLs are queued separately. |
 | 2026-12-05 | Cloudflare leads with the 5-minute penalty box, not the 1,200/5min number alone | "All API calls for the next five minutes will be blocked" is the sentence that changes a retry loop. |
 | 2026-12-05 | Cloudflare's shared dashboard quota is the second differentiator | The dashboard, API key, and API token draw from the same 1,200/5min budget. |
 | 2026-12-05 | Cloudflare's IETF structured-field headers are the third differentiator | `Ratelimit` and `Ratelimit-Policy` replace `X-RateLimit-*`. Code ported from GitHub or Stripe reads `NaN`. |
-| 2026-12-05 | Next API page is Firebase (14), then Notion (15) | Firebase's limits overlap Firestore's but the per-region Auth quota and the Spark plan daily caps are distinct traps. Notion's 3-requests-per-second rolling average is a fixed-window-vs-rolling-window trap. |
 | 2026-12-05 | `twilio/data.json` is Case A — preserved unmodified. | Blind overwrite resets crawl signal, citation history, and the `last_verified_at` line. The twilio.html hero was rewritten to match the JSON, not the other way around. |
 | 2026-12-05 | Trap pages are a separate page type from API overviews — not numbered 1–30 | The winning queries are panic queries with a distinct error message, not category queries. A category page cannot serve both. Trap pages are opportunistic. |
 | 2026-12-05 | Trap pages target one panic query each, lead with the distinction the docs bury | The four trap pages built today serve four queries the tracker already ranks for or the GSC diagnostic shows as wins. |
@@ -300,8 +294,28 @@ Trap pages are one-intent pages that target a specific sub-query the primary API
 | 2026-12-05 | 6 URL Inspections queued: twilio, 4 trap pages, homepage | Twilio for the title re-read. 4 trap pages because they have never been indexed. Homepage because it currently ranks position 5.5 with only 10 impressions. |
 | 2026-12-05 | Mobile CTR gap (0.29% vs 1.02%) is a title-truncation problem, not a page-experience problem | The trap-name must land before char 50. Mobile SERP truncates at ~50 chars on the title and ~120 on the description. |
 | 2026-12-05 | Dofollow gate requires 30 pages — 17/30 after today, so 13 more pages needed | The trap pages count toward the 30. PeerPush (mid-Jan), MicroLaunch (~Feb 2027), Fazier (≤30d), Twelve Tools (Dec 6–8), Startup Fame (post-Twelve-Tools) are the dofollow pipeline. |
-| **2026-12-07** | **Brand colors locked: Ink (`#0a0a0a`), Paper (`#fafaf9`), Accent (`#b45309` / `#f59e0b`).** | **Consistency is the brand. The logo, the accents, the text, and the borders all draw from a single warm, high-contrast palette that works in both light and dark mode.** |
-| **2026-12-07** | **Dual SVG logo for dark mode** | **CSS background images do not inherit `currentColor`. Using a single SVG meant the dark ring disappeared on dark mode mobile screens. Splitting into `logo-mark-light.svg` and `logo-mark-dark.svg` and toggling via `@media (prefers-color-scheme: dark)` fixes it permanently.** |
-| **2026-12-07** | **Mobile tables need explicit `color` and `background` rules** | **When `<meta name="color-scheme">` is missing or ignored, mobile browsers apply "forced dark mode" which turns the table background black but leaves the text dark. Explicitly setting `color: var(--ink)` and `background: var(--paper-elevated)` on `th, td` prevents the browser from breaking the contrast.** |
-| **2026-12-07** | **`quota-exceeded` trap page added** | **Built because a Dev.to commenter (`smtahosin`) provided the exact error string. This page covers Anthropic, OpenAI, and Gemini quota walls — all return 429, none clear on a clock, and all require a different action than a rate limit.** |
-| **2026-12-07** | **Next API page is Auth0 (18)** | **Auth0's rate limits are distinct: the Management API and the Authentication API have separate buckets. The tenant-wide and per-endpoint limits, plus the 429 `too_many_requests` error, make it the right next step.** |
+| 2026-12-07 | Brand colors locked: Ink (`#0a0a0a`), Paper (`#fafaf9`), Accent (`#b45309` / `#f59e0b`). | Consistency is the brand. The logo, the accents, the text, and the borders all draw from a single warm, high-contrast palette that works in both light and dark mode. |
+| 2026-12-07 | Dual SVG logo for dark mode | CSS background images do not inherit `currentColor`. Using a single SVG meant the dark ring disappeared on dark mode mobile screens. Splitting into `logo-mark-light.svg` and `logo-mark-dark.svg` and toggling via `@media (prefers-color-scheme: dark)` fixes it permanently. |
+| 2026-12-07 | Mobile tables need explicit `color` and `background` rules | When `<meta name="color-scheme">` is missing or ignored, mobile browsers apply "forced dark mode" which turns the table background black but leaves the text dark. Explicitly setting `color: var(--ink)` and `background: var(--paper-elevated)` on `th, td` prevents the browser from breaking the contrast. |
+| 2026-12-07 | `quota-exceeded` trap page added | Built because a Dev.to commenter (`smtahosin`) provided the exact error string. This page covers Anthropic, OpenAI, and Gemini quota walls — all return 429, none clear on a clock, and all require a different action than a rate limit. |
+| 2026-12-08 | Next API page is AWS Lambda (19) | Auth0's rate limits are distinct: the Management API and the Authentication API have separate buckets. The tenant-wide and per-endpoint limits, plus the 429 `too_many_requests` error, make it the right next step. |
+| 2026-12-08 | Max Kaya (Dev.to) correction applied to quota-exceeded.html | The SDK honors `maxRetries` (default 2). The wrapper was spinning, not the SDK. Header-first check `!res.headers.get('retry-after')` is cheaper than parsing JSON. `retry_after_header_present` added to `data.json` for machine readability. |
+
+---
+
+## 12. Future Dev.to Post Pipeline
+
+These posts are queued for future publication, based on the psychology and marketing patterns that worked for "The 429 that waiting doesn't fix" (vulnerability, specificity, shared developer pain, and the AI-era trust vacuum).
+
+| # | Title | Hook / Angle | Target Date |
+|---|---|---|---|
+| 1 | **I added a caching layer and the 429s got worse.** | The Pratfall Effect. Explains caching the *wrong* response (like a 429 or 503) locks you into a throttled state. | TBD |
+| 2 | **The LLM wrote a perfectly valid error code for a limit that doesn't exist.** | AI-era trust vacuum. The trap of hallucinated API limits. Why human-verified docs are the antidote. | TBD |
+| 3 | **I spent 3 hours debugging a JSON payload. It was a trailing comma.** | Shared developer trauma. The cognitive load of modern dev tools. | TBD |
+| 4 | **What 22 pages taught me about the "zero-click" search era.** | Data-driven vulnerability. Optimizing for AI Overviews and SERP snippets. | TBD |
+| 5 | **The scariest bug I shipped didn't throw an error. It just returned 200 OK.** | Fear. The worst bugs silently corrupt data or send false success signals. | TBD |
+| 6 | **I automated my documentation and Google stopped indexing it.** | Counter-intuitive failure. How AI-generated content or bulk CI/CD deployments trip spam filters. | TBD |
+| 7 | **Why I stopped writing retry logic from scratch.** | Exhaustion. Comparing standard retry libraries and why most fail at distinguishing quotas from rate limits. | TBD |
+| 8 | **A 429 is a symptom. The real bug is your state machine.** | Deep technical insight. How hitting rate limits usually means your architecture is out of sync. | TBD |
+| 9 | **I tracked 48 clones of my GitHub repo. Here's what they did.** | Curiosity and social proof. Analyzing traffic, forks, and the realization that open-sourcing data is the moat. | TBD |
+| 10 | **The 3 lines of CSS that fixed my mobile conversion rate.** | Extreme specificity and high-value payoff. The `color-scheme` meta tag fix. | TBD |
