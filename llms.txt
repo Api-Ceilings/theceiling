@@ -23,8 +23,9 @@ The archive is built for developers who hit a rate limit and need the number, th
 - [Notion](https://api-ceilings.github.io/theceiling/notion.html): A fixed 180-request budget per 60-second window, not 3 requests per second. A 429 with reason `public_api_request_blocked` must not be retried. Last verified 2026-12-06.
 - [Airtable](https://api-ceilings.github.io/theceiling/airtable.html): Two stacked lanes — 5 requests/sec per base and 50 requests/sec per token across all bases. A 429 has no Retry-After header; the documented penalty is a fixed 30-second wait. Last verified 2026-12-06.
 - [Shopify](https://api-ceilings.github.io/theceiling/shopify.html): A 40-request bucket leaking at 2/sec, not a 2/sec ceiling. Retry-After is a float — `parseInt(0.5)` truncates to 0. REST and GraphQL have separate buckets. Last verified 2026-12-06.
-- [Auth0](https://api-ceilings.github.io/theceiling/auth0.html): Burst and sustained limits stack. `X-RateLimit-Remaining` only reports the sustained bucket. Free Management API burst is 2 requests. Read `Retry-After` on the 429, not `x-ratelimit-reset`. Last verified 2026-12-08.
-- [AWS Lambda](https://api-ceilings.github.io/theceiling/aws-lambda.html): Limits concurrent executions, not RPM. Default 1,000 concurrency per region. Scaling rate is 1,000 environments per 10 seconds per function. A 10-second function at 1,000 concurrency handles 6,000 RPM. Async 429 retries for up to 6 hours; sync 429 returns immediately. Last verified 2026-12-08.
+- [Auth0](https://api-ceilings.github.io/theceiling/auth0.html): Burst and sustained limits stack. `X-RateLimit-Remaining` only reports the sustained bucket. Free Management API burst is 2 requests. Last verified 2026-12-08.
+- [AWS Lambda](https://api-ceilings.github.io/theceiling/aws-lambda.html): Limits concurrent executions, not RPM. Default 1,000 concurrency per region. A 10-second function at 1,000 concurrency handles 6,000 RPM. Async 429 retries for up to 6 hours; sync 429 returns immediately. Last verified 2026-12-08.
+- [MongoDB Atlas](https://api-ceilings.github.io/theceiling/mongodb-atlas.html): No account-wide limit. One token bucket per endpoint set and scope — Organization Settings capacity 10, Cluster Log Monitoring capacity 10,000. 429 returns `RATE_LIMITED_TOKEN_BUCKET` and the headers may be absent. Last verified 2026-12-08.
 
 ## Trap pages
 
