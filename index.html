@@ -45,7 +45,7 @@
 <p class="hero-meta">Every number dated. Every error shape verbatim. Every retry snippet copy-pasteable. No newsletter, no cookie banner, no "premium" tag.</p>
 
 <div class="stats">
-  <div class="stat"><span class="stat-value">19</span><span class="stat-label">APIs</span></div>
+  <div class="stat"><span class="stat-value">20</span><span class="stat-label">APIs</span></div>
   <div class="stat"><span class="stat-value">5</span><span class="stat-label">Trap pages</span></div>
   <div class="stat"><span class="stat-value">2026-12-08</span><span class="stat-label">Last verified</span></div>
   <div class="stat"><span class="stat-value">Free</span><span class="stat-label">Forever</span></div>
@@ -54,7 +54,7 @@
 <div class="register" id="all">
   <div class="register-header">
     <h2>All APIs</h2>
-    <span class="register-count">19 primary + 5 traps · every number dated</span>
+    <span class="register-count">20 primary + 5 traps · every number dated</span>
   </div>
   <div class="api-list">
     <a class="api-row" href="openai.html">
@@ -152,6 +152,11 @@
       <span class="api-ceiling">1,000 concurrency, not 10,000 RPM · scaling 1,000/10s</span>
       <span class="api-date"><span data-verified="2026-12-08"></span>2026-12-08</span>
     </a>
+    <a class="api-row" href="mongodb-atlas.html">
+      <span class="api-name">MongoDB Atlas</span>
+      <span class="api-ceiling">10 vs 10,000 per endpoint set · no account-wide limit</span>
+      <span class="api-date"><span data-verified="2026-12-08"></span>2026-12-08</span>
+    </a>
   </div>
 </div>
 
@@ -190,7 +195,7 @@
 </div>
 
 <h2>What this is</h2>
-<p>A reference for developers who hit a rate limit and need the number, the error shape, and the retry logic in one place. The primary docs tell you the limits for their own API. No one tells you the cross-API patterns — the IETF vs X-RateLimit header format, the Retry-After seconds vs milliseconds trap, the concurrency vs rate distinction, the burst vs sustained distinction.</p>
+<p>A reference for developers who hit a rate limit and need the number, the error shape, and the retry logic in one place. The primary docs tell you the limits for their own API. No one tells you the cross-API patterns — the IETF vs X-RateLimit header format, the Retry-After seconds vs milliseconds trap, the concurrency vs rate distinction, the burst vs sustained distinction, the per-endpoint-set bucket.</p>
 
 <div class="callout">The archive is free forever. No newsletter, no cookie banner, no tracking. If a number is wrong, <a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a>.</div>
 
