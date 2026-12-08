@@ -1,0 +1,69 @@
+name: Add color-scheme meta tag to all pages
+
+on:
+  push:
+    paths:
+      - '.github/workflows/color-scheme-fix.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add meta tag to every HTML file
+        run: |
+          python3 <<'PY'
+          import pathlib, re
+
+          META = '<meta name="color-scheme" content="light dark">'
+          updated, skipped, noop = [], [], []
+
+          for p in sorted(pathlib.Path('.').glob('*.html')):
+              html = p.read_text(encoding='utf-8')
+              orig = html
+
+              # Skip if already present
+              if 'name="color-scheme"' in html:
+                  noop.append(p.name)
+                  print(f"NOOP  {p.name} — already has meta")
+                  continue
+
+              # Insert right after the viewport meta tag
+              viewport_re = re.compile(r'<meta name="viewport"[^>]*>', re.IGNORECASE)
+              m = viewport_re.search(html)
+              if m:
+                  html = html[:m.end()] + '\n' + META + html[m.end():]
+              else:
+                  # Fallback: insert right before </head>
+                  html = html.replace('</head>', META + '\n</head>', 1)
+
+              if html == orig:
+                  skipped.append(p.name)
+                  print(f"SKIP  {p.name} — no insertion point found")
+              else:
+                  p.write_text(html, encoding='utf-8')
+                  updated.append(p.name)
+                  print(f"DONE  {p.name}")
+
+          print()
+          print(f"Updated: {len(updated)}")
+          print(f"No-op:   {len(noop)}")
+          print(f"Skipped: {len(skipped)}")
+          PY
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add '*.html'
+          if git diff --staged --quiet; then
+            echo "Nothing to commit — all pages already have the meta tag."
+          else
+            git commit -m "Add color-scheme meta tag to all pages — fixes mobile table visibility"
+            git push
+          fi
