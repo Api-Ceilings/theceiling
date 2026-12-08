@@ -1,4 +1,4 @@
-name: Enforce table visibility across all pages
+name: Fix dark mode variables in API pages
 
 on:
   push:
@@ -15,81 +15,57 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Replace old blocks with the variable-forcing block
+      - name: Patch :root + hardcoded colors
         run: |
           python3 <<'PY'
           import pathlib, re
 
-          # Force the CSS variables inline styles rely on to be correct
-          # in both light and dark mode. This fixes the ROOT CAUSE, not
-          # just the table cells.
-          NEW_BLOCK = '''<style>
-/* The Ceiling — force CSS variables to correct light/dark values */
-html { color-scheme: light dark !important; }
-:root {
-  --ink: #0a0a0a !important;
-  --muted: #525252 !important;
-  --bg: #fafaf9 !important;
-  --rule: #e7e5e4 !important;
-  --accent: #b45309 !important;
-  --paper: #fafaf9 !important;
-  --paper-elevated: #ffffff !important;
-  --ink-subtle: #737373 !important;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #f5f5f4 !important;
-    --muted: #a3a3a3 !important;
-    --bg: #0a0a0a !important;
-    --rule: #262626 !important;
-    --accent: #f59e0b !important;
-    --paper: #0a0a0a !important;
-    --paper-elevated: #171717 !important;
-    --ink-subtle: #737373 !important;
-  }
-}
-/* Belt and suspenders — explicit table rules too */
-table, td {
-  color: var(--ink) !important;
-  background-color: var(--paper-elevated) !important;
-}
-th {
-  color: var(--muted) !important;
-  background-color: var(--paper) !important;
-}
-</style>
-'''
-
-          # Match ANY existing "enforced table visibility" block (all versions we've tried)
-          BLOCK_RE = re.compile(
-              r'<style>\s*/\*[^<]*enforced table visibility[^<]*</style>\s*',
-              re.DOTALL,
+          DARK_ROOT = (
+              '@media (prefers-color-scheme: light) {\n'
+              '  :root{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#8a4b1f;--bg:#fff}\n'
+              '}\n'
+              '@media (prefers-color-scheme: dark) {\n'
+              '  :root{--ink:#f5f5f4;--muted:#a3a3a3;--rule:#262626;--accent:#f59e0b;--bg:#0a0a0a}\n'
+              '}\n'
           )
 
-          replaced, inserted, skipped = [], [], []
+          # Match the original unconditional :root line
+          ROOT_RE = re.compile(
+              r':root\{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#8a4b1f;--bg:#fff\}\n?'
+          )
+
+          fixed, skipped = [], []
 
           for p in sorted(pathlib.Path('.').glob('*.html')):
               html = p.read_text(encoding='utf-8')
+              orig = html
 
-              if BLOCK_RE.search(html):
-                  html_new = BLOCK_RE.sub(NEW_BLOCK, html, count=1)
-                  p.write_text(html_new, encoding='utf-8')
-                  replaced.append(p.name)
-                  print(f"REPLACED {p.name}")
-              elif '</head>' in html:
-                  idx = html.rfind('</head>')
-                  html_new = html[:idx] + NEW_BLOCK + html[idx:]
-                  p.write_text(html_new, encoding='utf-8')
-                  inserted.append(p.name)
-                  print(f"INSERTED {p.name}")
+              # Fix :root if the old version is present
+              if ROOT_RE.search(html):
+                  html = ROOT_RE.sub(DARK_ROOT, html, count=1)
               else:
+                  # If already wrapped, skip this file
+                  if 'prefers-color-scheme: dark' in html and '--ink:#f5f5f4' in html:
+                      skipped.append(p.name)
+                      print(f"SKIP  {p.name} — already fixed")
+                      continue
+
+              # Fix hardcoded colors that don't follow dark mode
+              html = html.replace('background:#faf8f5', 'background:var(--accent-soft)')
+              html = html.replace('background:#f6f6f6', 'background:var(--code-bg)')
+              html = html.replace('background:#f8f8f8', 'background:var(--code-bg)')
+
+              if html == orig:
                   skipped.append(p.name)
-                  print(f"SKIP     {p.name} — no </head>")
+                  print(f"SKIP  {p.name} — no matches")
+              else:
+                  p.write_text(html, encoding='utf-8')
+                  fixed.append(p.name)
+                  print(f"DONE  {p.name}")
 
           print()
-          print(f"Replaced: {len(replaced)}")
-          print(f"Inserted: {len(inserted)}")
-          print(f"Skipped:  {len(skipped)}")
+          print(f"Fixed:   {len(fixed)}")
+          print(f"Skipped: {len(skipped)}")
           PY
 
       - name: Commit and push
@@ -100,6 +76,6 @@ th {
           if git diff --staged --quiet; then
             echo "Nothing to commit."
           else
-            git commit -m "Fix: force CSS variables --ink/--bg to correct dark mode values"
+            git commit -m "Fix dark mode: add prefers-color-scheme counterparts to inline :root"
             git push
           fi
