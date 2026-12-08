@@ -1,0 +1,87 @@
+name: Enforce table visibility across all pages
+
+on:
+  push:
+    paths:
+      - '.github/workflows/table-visibility-fix.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Insert enforced table-style block into every HTML file
+        run: |
+          python3 <<'PY'
+          import pathlib
+
+          MARKER = 'enforced table visibility'
+          STYLE_BLOCK = (
+              '<style>\n'
+              '/* The Ceiling — enforced table visibility (last-resort override) */\n'
+              'html { color-scheme: light dark !important; }\n'
+              'table, th, td {\n'
+              '  color: var(--ink, #0a0a0a) !important;\n'
+              '  background-color: var(--paper-elevated, #ffffff) !important;\n'
+              '}\n'
+              'th {\n'
+              '  background-color: var(--paper, #fafaf9) !important;\n'
+              '  color: var(--ink-subtle, #737373) !important;\n'
+              '}\n'
+              '@media (prefers-color-scheme: dark) {\n'
+              '  table, td {\n'
+              '    background-color: var(--paper-elevated, #171717) !important;\n'
+              '    color: var(--ink, #f5f5f4) !important;\n'
+              '  }\n'
+              '  th {\n'
+              '    background-color: var(--paper, #0a0a0a) !important;\n'
+              '    color: var(--ink-subtle, #737373) !important;\n'
+              '  }\n'
+              '}\n'
+              '</style>\n'
+          )
+
+          done, skipped, failed = [], [], []
+
+          for p in sorted(pathlib.Path('.').glob('*.html')):
+              html = p.read_text(encoding='utf-8')
+
+              if MARKER in html:
+                  skipped.append(p.name)
+                  print(f"SKIP  {p.name} — already patched")
+                  continue
+
+              if '</head>' not in html:
+                  failed.append(p.name)
+                  print(f"FAIL  {p.name} — no </head>")
+                  continue
+
+              # Insert before the LAST </head> so it wins by source order
+              idx = html.rfind('</head>')
+              html = html[:idx] + STYLE_BLOCK + html[idx:]
+              p.write_text(html, encoding='utf-8')
+              done.append(p.name)
+              print(f"DONE  {p.name}")
+
+          print()
+          print(f"Done:    {len(done)}")
+          print(f"Skipped: {len(skipped)}")
+          print(f"Failed:  {len(failed)}")
+          PY
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add '*.html'
+          if git diff --staged --quiet; then
+            echo "Nothing to commit — all pages already patched."
+          else
+            git commit -m "Enforce table visibility across all HTML pages (bulletproof override)"
+            git push
+          fi
