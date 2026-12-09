@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Concurrency cap: retries hold the slot</title>
+<meta name="description" content="A concurrency cap is not a rate limit. Backoff makes it worse because your retries occupy the slots. Lower parallelism is the only fix. Verified December 9, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/concurrency-cap-retries.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Concurrency cap: retries hold the slot">
+<meta property="og:description" content="Backoff makes a concurrency cap worse because retries occupy the slots. Lower parallelism is the only fix. Verified December 9, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/concurrency-cap-retries.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-09",
+  "mainEntity": [
+    {"@type":"Question","name":"What is a concurrency cap?","acceptedAnswer":{"@type":"Answer","text":"A concurrency cap is a ceiling on the number of simultaneous in-flight requests, not the number of requests per second. It counts what is happening right now. A retry that waits and re-fires is still one thing happening right now, so it still occupies a slot. Backoff does not reduce concurrency; it only delays it."}},
+    {"@type":"Question","name":"Why does backoff make a concurrency cap worse?","acceptedAnswer":{"@type":"Answer","text":"Because a retry that sleeps inside the retry loop keeps holding the slot the cap is counting. If you have 10 requests hitting a cap of 8, backoff will make all 10 retry slower — but all 10 slots are still held. Backoff is correct for a rate limit (rate is time-based) and wrong for a concurrency cap (concurrency is state-based)."}},
+    {"@type":"Question","name":"How is a concurrency cap different from a rate limit?","acceptedAnswer":{"@type":"Answer","text":"A rate limit counts requests per unit time and resets on a clock. A concurrency cap counts requests in flight at this moment and resets only when a request completes. Backoff helps a rate limit because waiting for the clock to advance reduces the per-second count. Backoff does nothing for a concurrency cap because the in-flight count is unchanged."}},
+    {"@type":"Question","name":"Which vendors use concurrency caps?","acceptedAnswer":{"@type":"Answer","text":"Most of the larger ones. GitHub's secondary rate limit, AWS Lambda's concurrent executions, Twilio's in-flight REST requests, Stripe's global-concurrency and endpoint-concurrency axes, Auth0's burst limit, and Supabase's pooler connection count are all concurrency caps, not rate limits. They share the same fix: lower the number of simultaneous requests, not the number of requests."}},
+    {"@type":"Question","name":"What error do I get when I hit a concurrency cap?","acceptedAnswer":{"@type":"Answer","text":"The status code is 429 in most cases, but the body is where the distinction lives. GitHub uses 403 or 429 with the message 'secondary rate limit'. AWS Lambda returns TooManyRequestsException. Twilio returns 20429. Stripe puts the reason in a Stripe-Rate-Limited-Reason header as global-concurrency or endpoint-concurrency. A wrapper that reads only the status code cannot tell a concurrency cap from a rate limit."}},
+    {"@type":"Question","name":"How do I fix a concurrency cap?","acceptedAnswer":{"@type":"Answer","text":"Lower the number of concurrent requests. A semaphore (or a bounded worker pool) sized at or below the cap prevents the cap from firing at all. The semaphore wraps the entire retry loop, so N retries run at once, not N × retry-attempts. Backoff still helps inside the semaphore for transient network errors, but it cannot substitute for the semaphore."}},
+    {"@type":"Question","name":"Can I retry inside a concurrency cap?","acceptedAnswer":{"@type":"Answer","text":"Yes, but only inside a semaphore slot. The retry loop runs inside the slot; the slot is released when the retry loop exits, not when each attempt exits. The semaphore prevents the retry loops from stacking — N slots, N retry loops, regardless of how many attempts each loop makes. Without the semaphore, retries multiply the concurrency instead of reducing it."}},
+    {"@type":"Question","name":"What is the difference between concurrency and rate?","acceptedAnswer":{"@type":"Answer","text":"Rate is a velocity: requests per unit time. Concurrency is a snapshot: requests happening right now. A rate limit of 100 per second can still be a concurrency cap of 10 in flight if each request takes 100 milliseconds. A rate limit of 10 per second can be a concurrency cap of 1 if each request takes a full second. The two numbers are not interchangeable, and a page that quotes only one is quoting half the limit."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>Concurrency cap: retries hold the slot</h1>
+
+<div class="hero">
+  <div class="number">0</div>
+  <div class="scope">The number of retries that clear a concurrency cap · the slot stays held</div>
+  <div class="verified">Last verified: <time datetime="2026-12-09">2026-12-09</time></div>
+</div>
+
+<p class="lede">A concurrency cap is not a rate limit. It counts requests happening <em>right now</em>, not requests per second. A retry that sleeps and re-fires is still one thing happening right now. Backoff, which works for a rate limit, makes a concurrency cap worse — the retries stack up, hold the slots, and collide harder on release. The only fix is to lower parallelism.</p>
+
+<h2>Backoff assumes you are the one waiting</h2>
+<p class="answer">A rate limit is a clock. A concurrency cap is a state. Backoff helps the clock because waiting for the next second reduces your per-second count. Backoff does nothing for the state because the in-flight count is unchanged — the retry is still in flight. Under a concurrency cap, you are not the one waiting. You are the thing being waited on.</p>
+<p>This is why retries under a concurrency cap feel like they should work and never do. The wrapper is doing exactly what it was trained to do, and the failure is not in the wrapper. It is in the wrapper's model of what the failure is.</p>
+
+<h2>Same shape, five vendors</h2>
+<p class="answer">A concurrency cap appears under different names across vendors. The status code is usually 429, sometimes 403, but the body always names concurrency rather than rate. GitHub calls it the secondary rate limit. AWS Lambda calls it a concurrent-execution limit. Twilio calls it concurrent REST requests. Stripe puts the reason in a header. Auth0 calls it a burst limit. The names change; the mechanism does not.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Vendor</th><th>What the cap counts</th><th>What backoff changes</th></tr></thead>
+<tbody>
+<tr><td>GitHub</td><td>simultaneous requests per user or app</td><td>nothing — the retry still counts</td></tr>
+<tr><td>AWS Lambda</td><td>concurrent executions per region</td><td>nothing — the retry is still an execution</td></tr>
+<tr><td>Twilio</td><td>in-flight REST requests per account</td><td>nothing — the retry is still in-flight</td></tr>
+<tr><td>Stripe</td><td>global and endpoint concurrency</td><td>nothing — the retry occupies a slot</td></tr>
+<tr><td>Auth0</td><td>burst (fraction-of-a-second requests)</td><td>nothing — the retry is still a burst request</td></tr>
+<tr><td>Supabase</td><td>pooler connection slots</td><td>nothing — the retry holds a connection</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The retry holds the slot</h2>
+<p class="answer">A retry that waits inside the retry loop keeps the slot open. If 10 requests are hitting a cap of 8, backoff makes all 10 retry slower — but all 10 slots are still held. The cap fires again the moment the wait ends, because the math never changed. Backoff reduces rate. Backoff cannot reduce concurrency, because concurrency is not measured in time.</p>
+
+<h2>What the error body tells you</h2>
+<p class="answer">The status code alone cannot tell a concurrency cap from a rate limit. The body can. GitHub returns a message that contains the phrase "secondary rate limit". AWS Lambda returns <code>TooManyRequestsException</code>. Twilio returns error code 20429. Stripe puts <code>global-concurrency</code> or <code>endpoint-concurrency</code> in the <code>Stripe-Rate-Limited-Reason</code> header. A wrapper that reads only the status code treats all five as the same failure.</p>
+<pre><code>// GitHub — 403 or 429, look at the message
+{
+  "message": "You have exceeded a secondary rate limit. Please wait a few minutes before you try again."
+}
+
+// AWS Lambda — 429, look at the type
+{
+  "__type": "TooManyRequestsException",
+  "message": "Rate Exceeded."
+}
+
+// Twilio — 429, look at the code
+{
+  "code": 20429,
+  "message": "Too Many Requests"
+}
+
+// Stripe — 429, look at the header
+Stripe-Rate-Limited-Reason: global-concurrency</code></pre>
+
+<h2>Retry logic that respects the cap</h2>
+<p class="answer">Wrap the retry loop in a semaphore sized at or below the cap. The semaphore does not retry — it gates. Each retry loop runs inside one slot, and the slot is released when the loop exits, not on each attempt. If the semaphore size is 8 and the cap is 8, the cap never fires. Backoff still helps inside the semaphore for transient network errors, but it cannot replace the semaphore.</p>
+<pre><code>// Broken — retries multiply concurrency
+async function retry(fn) {
+  for (let i = 0; i < 5; i++) {
+    try { return await fn(); }
+    catch (e) {
+      if (e.status === 429) await sleep(1000 * 2 ** i);
+      else throw e;
+    }
+  }
+}
+
+// Correct — retries reuse a slot
+const sem = new Semaphore(8);
+
+async function callWithRetry(fn, attempts = 5) {
+  return sem.run(async () => {
+    for (let i = 0; i < attempts; i++) {
+      try { return await fn(); }
+      catch (e) {
+        if (e.status !== 429) throw e;
+        await sleep(200 * 2 ** i + Math.random() * 100);
+      }
+    }
+    throw new Error('retries exhausted');
+  });
+}</code></pre>
+<p>The semaphore size should be the concurrency cap, not the rate limit. If you don't know the cap, start at 8 or 10 and increase until you hit the wall, then back off by one. The number you land on is the cap.</p>
+
+<h2>The escape hatch</h2>
+<p class="answer">If the cap is on a single key, queue per key and run parallel across keys. If the cap is on the whole account, ask for an increase — GitHub, AWS, Twilio, and Auth0 all allow it through support. If the cap is on the request duration (Lambda's "concurrency × duration = throughput"), shorten the function. The cap is on simultaneous executions, and shorter executions leave the slot open sooner.</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">A concurrency cap counts requests in flight, not requests per second — backoff makes it worse because your retries keep holding the slots, and the only fix is a semaphore sized at or below the cap.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="concurrency-cap-retries/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-09 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
