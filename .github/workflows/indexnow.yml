@@ -41,6 +41,7 @@ jobs:
             "https://api-ceilings.github.io/theceiling/cloudflare-mitigation-timeout.html"
             "https://api-ceilings.github.io/theceiling/supabase-prepared-statements.html"
             "https://api-ceilings.github.io/theceiling/quota-exceeded.html"
+            "https://api-ceilings.github.io/theceiling/concurrency-cap-retries.html"
           )
           PAYLOAD=$(jq -n --arg host "$HOST" --arg key "$KEY" --arg keyloc "https://${HOST}/theceiling/${KEY}.txt" --argjson urls "$(printf '%s\n' "${URLS[@]}" | jq -R . | jq -s .)" '{host:$host,key:$key,keyLocation:$keyloc,urlList:$urls}')
           curl -s -X POST "https://api.indexnow.org/indexnow" \
