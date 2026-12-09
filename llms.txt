@@ -36,6 +36,7 @@ Each trap page leads with a distinction the primary docs bury — not a tier tab
 - [Cloudflare penalty box](https://api-ceilings.github.io/theceiling/cloudflare-mitigation-timeout.html): A 5-minute block on the API and the dashboard together. Headers are IETF structured fields, not X-RateLimit-*. Last verified 2026-12-05.
 - [Supabase 6543](https://api-ceilings.github.io/theceiling/supabase-prepared-statements.html): Port 6543 is transaction mode. Prepared statements fail when the backend connection changes. Last verified 2026-12-05.
 - [quota_exceeded](https://api-ceilings.github.io/theceiling/quota-exceeded.html): A quota wall clears on a billing boundary, not a clock. Anthropic `enforced_spend_limit_reached`, OpenAI `insufficient_quota`, Gemini `quota_exceeded` all return 429 with no useful Retry-After. The correct backoff is zero. Last verified 2026-12-07.
+- [Concurrency cap retries](https://api-ceilings.github.io/theceiling/concurrency-cap-retries.html): A concurrency cap counts requests in flight, not requests per second. Backoff makes it worse because retries keep holding the slots. The only fix is a semaphore sized at or below the cap. Last verified 2026-12-09.
 
 ## Notes
 
