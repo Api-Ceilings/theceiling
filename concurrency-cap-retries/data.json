@@ -1,0 +1,77 @@
+{
+  "api": "Cross-vendor",
+  "slug": "concurrency-cap-retries",
+  "product": "Any API that caps simultaneous in-flight requests",
+  "last_verified_at": "2026-12-09",
+  "source": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+  "source_pages": [
+    "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+    "https://docs.aws.amazon.com/lambda/latest/dg/scaling-behavior.md",
+    "https://www.twilio.com/docs/api/errors/20429",
+    "https://docs.stripe.com/rate-limits",
+    "https://auth0.com/docs/troubleshoot/customer-support/operational-policies/rate-limit-policy",
+    "https://supabase.com/docs/guides/database/connecting-to-postgres"
+  ],
+  "note": "A concurrency cap counts requests in flight, not requests per second. Backoff assumes the failure is time-based and resets on a clock; a concurrency cap is state-based and resets only when a request completes. A retry that sleeps inside its retry loop keeps the slot open. Backoff makes the failure worse.",
+  "distinction": {
+    "rate_limit": {"counts": "requests per unit time", "resets_on": "clock", "backoff_helps": true, "unit": "seconds"},
+    "concurrency_cap": {"counts": "requests in flight at this moment", "resets_on": "request completion", "backoff_helps": false, "unit": "state"}
+  },
+  "vendors": {
+    "github": {
+      "name": "secondary rate limit",
+      "http_status": [403, 429],
+      "body_match": "secondary rate limit",
+      "counts": "simultaneous requests per user or app",
+      "fix": "reduce parallelism; GitHub recommends 8-10 concurrent requests per token"
+    },
+    "aws_lambda": {
+      "name": "concurrent executions",
+      "http_status": 429,
+      "error_type": "TooManyRequestsException",
+      "counts": "concurrent executions per region",
+      "default_cap": 1000,
+      "fix": "raise the region cap, or shorten function duration to release slots sooner"
+    },
+    "twilio": {
+      "name": "concurrent REST requests",
+      "http_status": 429,
+      "error_code": 20429,
+      "counts": "in-flight REST requests per account",
+      "default_cap": 100,
+      "fix": "cap in-flight requests with a semaphore, not longer backoff"
+    },
+    "stripe": {
+      "name": "concurrency axes",
+      "http_status": 429,
+      "header": "Stripe-Rate-Limited-Reason",
+      "values": ["global-concurrency", "endpoint-concurrency"],
+      "counts": "concurrent in-progress requests",
+      "default_cap_global": 50,
+      "fix": "reduce parallel workers; serialize per endpoint for endpoint-concurrency"
+    },
+    "auth0": {
+      "name": "burst limit",
+      "http_status": 429,
+      "counts": "requests in a fraction of a second",
+      "free_tier_cap": 2,
+      "fix": "add a fixed 100-200ms delay between calls; burst bucket refills continuously"
+    },
+    "supabase": {
+      "name": "pooler connection slots",
+      "http_status": 429,
+      "counts": "active pooler connections",
+      "free_tier_cap": 60,
+      "fix": "reduce active client connections; use transaction mode on 6543"
+    }
+  },
+  "retry_guidance": {
+    "default": "wrap the entire retry loop in a semaphore sized at or below the cap",
+    "why": "the semaphore gates the number of concurrent retry loops; backoff only delays each attempt without releasing the slot",
+    "semaphore_pattern": "sem.run(async () => { for attempt in range(N): try: return; catch: backoff })",
+    "backoff_still_useful": "yes, for transient network errors inside the semaphore",
+    "backoff_not_useful": "for the concurrency cap itself — the cap fires on the slot count, not the timing",
+    "cap_discovery": "start at 8-10, increase until the cap fires, back off by one — the number you land on is the cap"
+  },
+  "escape_hatch": "queue per key and parallel across keys; request a cap increase from support (GitHub, AWS, Twilio, Auth0 all allow it); shorten function duration for Lambda to release slots sooner"
+}
