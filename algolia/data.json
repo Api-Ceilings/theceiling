@@ -1,0 +1,81 @@
+{
+  "api": "Algolia",
+  "slug": "algolia",
+  "product": "Algolia Search, Indexing, Analytics, Connectors",
+  "last_verified_at": "2026-12-10",
+  "source": "https://www.algolia.com/doc/guides/scaling/algolia-service-limits",
+  "source_pages": [
+    "https://www.algolia.com/doc/guides/scaling/algolia-service-limits",
+    "https://www.algolia.com/doc/guides/security/api-keys/in-depth/api-key-restrictions",
+    "https://support.algolia.com/hc/en-us/articles/4406975251089-Is-there-a-rate-limit-for-indexing-on-Algolia",
+    "https://support.algolia.com/hc/en-us/articles/44485795695889-Rate-Limits"
+  ],
+  "note": "Algolia applies no rate limit to search by default. maxQueriesPerIPPerHour defaults to 0 (unlimited) and is configured per API key. When set, it is enforced per server in the cluster, so the effective per-IP limit is the configured value multiplied by the server count. Indexing 429 is an unrelated failure caused by server queue overload.",
+  "search": {
+    "default_limit": 0,
+    "default_meaning": "unlimited",
+    "setting_name": "maxQueriesPerIPPerHour",
+    "scope": "per API key, per IP address or userToken",
+    "enforcement": "per server in the cluster",
+    "effective_limit_formula": "configured value x servers in cluster",
+    "secured_keys": "each combination of secured key and userToken gets its own counter",
+    "exempt_methods": ["list dictionary languages", "search dictionary entries", "retrieve dictionary settings"],
+    "note": "dictionaries are managed at the Algolia level across all indices, not at the API-key level"
+  },
+  "indexing": {
+    "operations_per_unit": 10000,
+    "pending_requests_ceiling": 5000,
+    "throttle_threshold_pending": 100,
+    "reject_threshold_pending_costly": 500,
+    "costly_operations": ["deleteBy", "clearIndex", "moveIndex"],
+    "methods_counting": ["batch", "saveObjects", "partialUpdateObjects", "deleteBy", "moveIndex", "copyIndex", "saveRule", "setSettings", "saveSynonym"],
+    "methods_exempt": ["deleteObjects"],
+    "mixed_batch_rule": "a batch containing deleteObject plus any other operation is rejected; a batch containing only deleteObject operations is never rejected",
+    "search_impact": "indexing rate limits never slow or reject search; overloaded search is handled with degraded queries instead of 429"
+  },
+  "analytics": {
+    "calls_per_minute_per_app": 100,
+    "availability": "plans that include the analytics feature"
+  },
+  "connectors": {
+    "push_endpoint_per_minute_per_ip": 2000,
+    "observability_runs_per_minute_per_ip": 2000,
+    "run_task_per_10_minutes_per_task": 10,
+    "all_other_endpoints_per_minute_per_ip": 200
+  },
+  "docsearch_free_tier": {"queries_per_second": 3},
+  "ai_assist": {"combined_tokens_per_app_per_day": 25000000},
+  "request_size_limits": {
+    "indexing_batch_body_gb": 1,
+    "search_request_body_mb": 50,
+    "query_bytes": 512,
+    "record_size_kb_range": [10, 100],
+    "record_size_kb_free_plan": 10,
+    "hits_per_page_clamp": 1000,
+    "length_and_hits_per_page_clamp": 100,
+    "pagination_ceiling": 20000
+  },
+  "errors": {
+    "search_429": {
+      "http_status": 429,
+      "message_format": "maximum <rate> API requests per <window> per application",
+      "meaning": "a rate limit configured on this API key was exceeded",
+      "clears_when": "the hour rolls over, or the key limit is raised"
+    },
+    "indexing_429": {
+      "http_status": 429,
+      "message_causes": ["too many jobs", "job queue too large", "old jobs on the queue", "disk almost full", "rate limit reached for file size"],
+      "meaning": "the server indexing queue is overloaded",
+      "clears_when": "the queue drains",
+      "retry_warning": "retrying adds another job to a full queue"
+    }
+  },
+  "retry_guidance": {
+    "official_sdks": "read Retry-After, wait the requested duration, reissue against the same host up to max_rate_limit_retries (default 3)",
+    "no_hint_fallback": "use a default wait rather than retrying immediately",
+    "custom_wrapper_risk": "retrying on status code alone can double the request count by fighting the SDK retry loop",
+    "branch_on": "the message text — indexing causes must not be retried",
+    "search_retry": "wait Retry-After or the remainder of the hour"
+  },
+  "escape_hatch": "raise maxQueriesPerIPPerHour on the key; batch indexing into 1,000-object requests around 10 MB; reduce index-level churn (repeated setSettings or moveIndex usually indicates an implementation bug); for file-size rejection, delete records or indices"
+}
