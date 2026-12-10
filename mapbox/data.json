@@ -1,0 +1,80 @@
+{
+  "api": "Mapbox",
+  "slug": "mapbox",
+  "product": "Mapbox Geocoding, Tiles, Directions, Static Images, Isochrones",
+  "last_verified_at": "2026-12-10",
+  "source": "https://docs.mapbox.com/api/search/geocoding/",
+  "source_pages": [
+    "https://docs.mapbox.com/api/search/geocoding/",
+    "https://docs.mapbox.com/api/guides/rate-limits/",
+    "https://docs.mapbox.com/help/dive-deeper/rate-limits/",
+    "https://www.mapbox.com/pricing"
+  ],
+  "note": "Mapbox does not publish a single rate limit. Every endpoint has its own per-token counter: geocoding, tiles, directions, static images, and isochrones do not share capacity. The geocoding endpoint additionally has two variants with opposite caching rules — /mapbox.places forbids permanent storage, /mapbox.places-permanent requires written approval.",
+  "geocoding": {
+    "temporary": {
+      "endpoint": "/geocoding/v5/mapbox.places/{query}.json",
+      "permanent_storage_allowed": false,
+      "default_access": true,
+      "terms_url": "https://www.mapbox.com/legal/tos"
+    },
+    "permanent": {
+      "endpoint": "/geocoding/v5/mapbox.places-permanent/{query}.json",
+      "permanent_storage_allowed": true,
+      "default_access": false,
+      "requires": "written approval from Mapbox",
+      "error_without_approval": {"http_status": 403, "message": "Forbidden"}
+    }
+  },
+  "rate_limits": {
+    "model": "per token, per endpoint",
+    "shared_across_endpoints": false,
+    "published_number": null,
+    "authoritative_source": "RateLimit-Limit header on a successful response from that endpoint",
+    "sample_endpoints": {
+      "geocoding": "temporary and permanent counted separately",
+      "tiles": "separate counter from geocoding",
+      "directions": "separate counter from geocoding and tiles",
+      "static_images": "separate counter, billed per image",
+      "isochrones": "separate counter"
+    }
+  },
+  "headers": {
+    "RateLimit-Limit": "current ceiling for the token on this endpoint",
+    "RateLimit-Remaining": "remaining requests in this window for this endpoint",
+    "Retry-After": "present on 429 when Mapbox is willing to specify the wait",
+    "scope_caveat": "headers describe the endpoint the request was sent to, not account-wide usage"
+  },
+  "errors": {
+    "429": {
+      "http_status": 429,
+      "body": {"message": "Too many requests"},
+      "meaning": "the per-token, per-endpoint rate limit was exceeded",
+      "possible_causes": [
+        "raw request volume above the endpoint ceiling",
+        "caching behaviour detected on a temporary geocoding token",
+        "concurrent jobs exhausting the shared per-token budget for this endpoint"
+      ]
+    },
+    "403_on_permanent": {
+      "http_status": 403,
+      "body": {"message": "Forbidden"},
+      "meaning": "the token is valid but the account is not approved for permanent geocoding",
+      "not_an_auth_failure": true,
+      "fix": "request permanent geocoding approval from Mapbox"
+    }
+  },
+  "retry_guidance": {
+    "geocoding_429_without_caching": "read Retry-After if present, otherwise pace below RateLimit-Limit",
+    "geocoding_429_with_caching": "stop retrying — the caching is the violation, not the request rate; apply for permanent approval",
+    "permanent_403": "do not retry — permission is missing, not rate limit",
+    "tile_429": "separate retry budget from geocoding",
+    "cross_endpoint_warning": "a single retry wrapper shared across geocoding, tiles, and directions will conflate counters that do not share capacity"
+  },
+  "alternatives_for_storage": [
+    "OpenStreetMap Nominatim — explicit usage policy permits low-volume caching",
+    "Pelias — self-hosted, no third-party cache restriction",
+    "Google Geocoding API — allows 30-day caching of results"
+  ],
+  "escape_hatch": "request permanent geocoding approval; read RateLimit-Limit and pace below it; use a geocoder whose terms permit storage for cached data"
+}
