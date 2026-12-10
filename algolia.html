@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Algolia: 0 default, 5,000 queued, one 429</title>
+<meta name="description" content="Algolia's search rate limit defaults to 0 — unlimited — and is enforced per server, not per cluster. Indexing 429 is a different failure. Verified December 10, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/algolia.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Algolia: 0 default, 5,000 queued, one 429">
+<meta property="og:description" content="No default search rate limit. Per-server enforcement. Indexing 429 is a separate failure. Verified December 10, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/algolia.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-10",
+  "mainEntity": [
+    {"@type":"Question","name":"What is Algolia's search API rate limit?","acceptedAnswer":{"@type":"Answer","text":"Algolia does not apply a rate limit to search by default. The maxQueriesPerIPPerHour setting on an API key defaults to 0, which means no limit. A 429 on a search request means someone configured a limit on that key, not that Algolia throttled you. The limit is enforced per server, so a cluster of three servers gives each IP three times the configured value."}},
+    {"@type":"Question","name":"Why does my Algolia 429 say maximum 100 API requests per hour when I sent 250?","acceptedAnswer":{"@type":"Answer","text":"Because the limit is enforced per server, not per cluster. A maxQueriesPerIPPerHour of 100 with three servers in the cluster allows 300 requests per IP per hour. The error message quotes the per-server rate. If you are seeing 429 below 300, the cluster has fewer servers or the key also has a userToken restriction, which creates a separate counter."}},
+    {"@type":"Question","name":"What is the difference between a search 429 and an indexing 429 in Algolia?","acceptedAnswer":{"@type":"Answer","text":"A search 429 comes from a rate limit configured on the API key and clears when the hour rolls over or the key limit is raised. An indexing 429 comes from the server's internal overload protection and clears when the queue drains. Retrying an indexing 429 makes it worse, because the retry adds another job to a queue that is already full."}},
+    {"@type":"Question","name":"What is Algolia's indexing rate limit?","acceptedAnswer":{"@type":"Answer","text":"10,000 indexing operations per unit, with 5,000 pending requests allowed before rejection. Above 100 pending requests the server throttles the response instead of failing it. Above 500 pending requests on costly operations like deleteBy, clearIndex, and moveIndex, the server rejects new requests with HTTP 429."}},
+    {"@type":"Question","name":"Which Algolia operations count toward the indexing rate limit?","acceptedAnswer":{"@type":"Answer","text":"batch, saveObjects, partialUpdateObjects, deleteBy, moveIndex, copyIndex, saveRule, setSettings, and saveSynonym all count. deleteObjects alone does not count and is never rejected. A batch that mixes deleteObject with any other operation does count and can be rejected."}},
+    {"@type":"Question","name":"What is the Algolia analytics API rate limit?","acceptedAnswer":{"@type":"Answer","text":"100 API calls per minute per app. This is separate from the search rate limit and from the indexing rate limit. The analytics API is available only on plans that include the analytics feature, so a 429 there is a per-minute ceiling, not a per-hour key restriction."}},
+    {"@type":"Question","name":"What does the Algolia 429 error message contain?","acceptedAnswer":{"@type":"Answer","text":"The message includes the exact maximum and the exact window, in the form maximum <rate> API requests per <window> per application. The indexing 429 instead names the cause: too many jobs, job queue too large, old jobs on the queue, or disk almost full. Parsing the message is the only way to know which limit fired."}},
+    {"@type":"Question","name":"How do Algolia's official SDKs retry a 429?","acceptedAnswer":{"@type":"Answer","text":"The official clients read Retry-After and wait the duration the server asks for, reissuing against the same host up to max_rate_limit_retries times, defaulting to 3. If the response carries no hint, the client falls back to a default wait rather than retrying immediately. A custom wrapper that retries on status code alone can fight the SDK's own retry loop."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>Algolia: 0 default, 5,000 queued, one 429</h1>
+
+<div class="hero">
+  <div class="number">0</div>
+  <div class="scope">Default search rate limit per API key · set it and you own it</div>
+  <div class="verified">Last verified: <time datetime="2026-12-10">2026-12-10</time></div>
+</div>
+
+<p class="lede">Algolia does not throttle search by default. The per-key setting <code>maxQueriesPerIPPerHour</code> starts at <code>0</code>, which means unlimited. A 429 on search is almost never Algolia protecting itself — it is a limit someone set on that key and then forgot. And the limit is enforced <strong>per server</strong>, so a three-server cluster lets each IP through three times the configured number.</p>
+
+<h2>Two 429s with nothing in common</h2>
+<p class="answer">Algolia returns HTTP 429 for two opposite reasons. A search 429 comes from a rate limit configured on the API key and clears when the hour rolls over or the key limit is raised. An indexing 429 comes from the server's internal overload protection and clears when the indexing queue drains. Retrying a search 429 is correct. Retrying an indexing 429 adds another job to a queue that is already full[reference:5].</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Signal</th><th>Search 429</th><th>Indexing 429</th></tr></thead>
+<tbody>
+<tr><td>Cause</td><td>key limit configured by you</td><td>server queue overloaded</td></tr>
+<tr><td>Default state</td><td>no limit (0)</td><td>always active</td></tr>
+<tr><td>Clears when</td><td>hour rolls over, or limit raised</td><td>queue drains</td></tr>
+<tr><td>Retry helps?</td><td>yes, after the window</td><td>no, it makes it worse</td></tr>
+<tr><td>Message names</td><td>the max rate and window</td><td>the queue condition</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The search limit is per server, not per cluster</h2>
+<p class="answer">A per-IP limit of 100 on a three-server cluster allows 300 requests per IP per hour. The error message quotes the per-server number, so a developer who sees "maximum 100 API requests per hour" and counts 250 successful calls concludes the limit is broken. It is not broken — the cluster has three servers and the counter runs on each.</p>
+<pre><code>maxQueriesPerIPPerHour = 100
+servers in cluster      = 3
+effective per-IP limit  = 300 / hour
+
+// the 429 message still says "maximum 100"</code></pre>
+<p>The counter is keyed on a combination of the IP address (or <code>userToken</code>), the API key, and — when secured API keys are used — the <code>userToken</code> value itself. Two secured keys with different <code>userToken</code>s get two independent counters, even from the same IP.</p>
+
+<h2>The indexing ceiling: 10,000 per unit, 5,000 queued</h2>
+<p class="answer">Indexing is limited to 10,000 indexing operations per unit, with 5,000 pending requests allowed before rejection. The server throttles rather than fails above 100 pending requests, and rejects outright above 500 pending requests on the costly operations — <code>deleteBy</code>, <code>clearIndex</code>, and <code>moveIndex</code>[reference:8][reference:9].</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Condition</th><th>What the server does</th></tr></thead>
+<tbody>
+<tr><td>normal</td><td>accepts</td></tr>
+<tr><td>&gt; 100 pending requests</td><td>throttles (delays, does not fail)</td></tr>
+<tr><td>&gt; 500 pending on deleteBy / clearIndex / moveIndex</td><td>rejects with 429</td></tr>
+<tr><td>5,000 pending requests</td><td>hard ceiling</td></tr>
+<tr><td>application size over plan limit</td><td>rejects with <code>Rate limit reached for file size</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Which indexing calls count</h2>
+<p class="answer">Nine methods count toward the indexing rate limit: <code>batch</code>, <code>saveObjects</code>, <code>partialUpdateObjects</code>, <code>deleteBy</code>, <code>moveIndex</code>, <code>copyIndex</code>, <code>saveRule</code>, <code>setSettings</code>, and <code>saveSynonym</code>. <code>deleteObjects</code> alone is exempt and never rejected. A batch that mixes <code>deleteObject</code> with any other operation does count and can be rejected[reference:10].</p>
+<p>Search is never slowed by the indexing limit. When search traffic overloads a server, Algolia degrades the query rather than rejecting it — a different mechanism entirely, and one that does not produce a 429[reference:11].</p>
+
+<h2>The error shapes</h2>
+<p class="answer">The search 429 message contains the maximum rate and the window, in the form <code>maximum &lt;rate&gt; API requests per &lt;window&gt; per application</code>. The indexing 429 message instead names the cause — too many jobs, job queue too large, old jobs on the queue, or disk almost full. Parsing the message is the only way to tell which limit fired[reference:12][reference:13].</p>
+<pre><code>HTTP/1.1 429 Too Many Requests
+
+// search — rate limit on the key
+{
+  "message": "maximum 100 API requests per hour per application",
+  "status": 429
+}
+
+// indexing — server queue overloaded
+{
+  "message": "Too many jobs on the queue",
+  "status": 429
+}</code></pre>
+
+<h2>Retry logic that reads the message</h2>
+<p class="answer">The official clients read <code>Retry-After</code> and wait the duration the server asks for, reissuing against the same host up to <code>max_rate_limit_retries</code> times, defaulting to 3. When the response carries no hint, the client falls back to a default wait rather than retrying immediately[reference:14]. A custom wrapper that retries on the status code alone will fight the SDK's own loop and double the request count.</p>
+<pre><code>// Node.js — branch on the message before retrying
+async function algoliaCall(fn, attempt = 0) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err?.status !== 429) throw err;
+
+    const msg = String(err?.message || '');
+
+    // indexing 429 — the queue is full, retry makes it worse
+    if (/too many jobs|queue too large|old jobs|disk almost full/i.test(msg)) {
+      throw err;
+    }
+
+    // search 429 — wait the hint, then retry
+    if (attempt >= 3) throw err;
+    const wait = Number(err?.headers?.['retry-after']) || 60;
+    await new Promise(r => setTimeout(r, wait * 1000 + Math.random() * 1000));
+    return algoliaCall(fn, attempt + 1);
+  }
+}</code></pre>
+
+<h2>The other ceilings worth knowing</h2>
+<p class="answer">The Analytics API allows 100 calls per minute per app, and is separate from both search and indexing. The Connectors API allows 2,000 calls per minute per IP on the push endpoint, 10 calls per 10 minutes per task on the run endpoint, and 200 calls per minute per IP on everything else[reference:16]. The free DocSearch tier allows 3 queries per second[reference:17]. AI Assist allows 25 million combined tokens per application per day[reference:18].</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Surface</th><th>Limit</th></tr></thead>
+<tbody>
+<tr><td>Search (default)</td><td>0 — unlimited until configured</td></tr>
+<tr><td>Search (configured)</td><td>per key, per IP or userToken, per server</td></tr>
+<tr><td>Indexing</td><td>10,000 ops per unit · 5,000 pending</td></tr>
+<tr><td>Analytics</td><td>100 calls / minute / app</td></tr>
+<tr><td>Connectors push</td><td>2,000 calls / minute / IP</td></tr>
+<tr><td>Connectors other</td><td>200 calls / minute / IP</td></tr>
+<tr><td>DocSearch free</td><td>3 queries / second</td></tr>
+<tr><td>AI Assist</td><td>25M tokens / day / app</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The escape hatch</h2>
+<p class="answer">For a search 429, raise <code>maxQueriesPerIPPerHour</code> on the key or wait for the hour to roll over. For an indexing 429, batch instead of sending single-object updates — the <code>batch</code> method accepts up to 1,000 objects per request, and Algolia recommends aiming for about 10 MB per batch[reference:19]. For index-level churn, the limit being hit almost always means the same settings are being reapplied repeatedly rather than genuinely needing to change[reference:20].</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">Algolia's search rate limit defaults to 0 (unlimited) and is enforced per server on a key you configured yourself — while an indexing 429 is a full server queue where retrying makes it worse, and the only way to tell them apart is the message.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="algolia/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-10 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
