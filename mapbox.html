@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Mapbox geocoding: 2 endpoints, 1 allows caching</title>
+<meta name="description" content="Mapbox geocoding has two endpoints with opposite caching rules. Caching /mapbox.places is forbidden and causes 429s. /mapbox.places-permanent needs approval. Verified December 10, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/mapbox.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Mapbox geocoding: 2 endpoints, 1 allows caching">
+<meta property="og:description" content="Two geocoding endpoints, opposite caching rules. Caching the default causes 429s. Verified December 10, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/mapbox.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-10",
+  "mainEntity": [
+    {"@type":"Question","name":"What is Mapbox's geocoding rate limit?","acceptedAnswer":{"@type":"Answer","text":"Mapbox does not publish one number. Rate limits are enforced per access token and per endpoint, so the geocoding limit is separate from the tiles limit, which is separate from the directions limit. A single account can be 429 on geocoding while its tile requests are idle. Query the endpoint to discover the ceiling rather than reading a table."}},
+    {"@type":"Question","name":"Why does caching Mapbox geocoding results cause 429s?","acceptedAnswer":{"@type":"Answer","text":"Mapbox's terms do not allow permanent storage of results from the /mapbox.places endpoint. The caching behaviour itself is a terms violation, and Mapbox's abuse detection treats the pattern (unusual request distribution from one token) as suspicious. The 429 is often not a rate limit on raw request count — it is a signal about the caching behaviour the token is exhibiting."}},
+    {"@type":"Question","name":"What is /mapbox.places-permanent and why do I get 403?","acceptedAnswer":{"@type":"Answer","text":"/mapbox.places-permanent is a separate endpoint that allows caching results permanently. It requires written approval from Mapbox that is not granted by default, so most tokens receive 403 Forbidden when they try to use it. The 403 is not an authentication failure — the token is valid — it is a permission the account does not have."}},
+    {"@type":"Question","name":"Why is my Mapbox 429 rate limit not resetting after I cache results?","acceptedAnswer":{"@type":"Answer","text":"Because caching did not reduce the request count the limit is measuring. Temporary geocoding results cannot be cached, so the developer who caches keeps sending requests for the same addresses and the API keeps counting them. The cache hits their own process, not the request counter. The only options are to reduce the query rate, request permanent geocoding approval, or use a different geocoder for stored data."}},
+    {"@type":"Question","name":"What does a Mapbox 429 error look like?","acceptedAnswer":{"@type":"Answer","text":"Mapbox returns HTTP 429 with a JSON body carrying the message \"Too many requests\" and a message field that may name the endpoint. Responses include Retry-After when Mapbox is willing to say how long to wait, and the headers on successful responses include RateLimit-Limit and RateLimit-Remaining for that endpoint and token, not account-wide."}},
+    {"@type":"Question","name":"Are Mapbox tiles also rate limited?","acceptedAnswer":{"@type":"Answer","text":"Yes, but separately. Tiles, geocoding, directions, static images, and isochrones each have their own per-token rate limit. A token can be 429 on geocoding while rendering hundreds of map tiles per second, because the two counters do not share capacity. A script that only checks the geocoding limit will miss tile throttling entirely."}},
+    {"@type":"Question","name":"How do I find my actual Mapbox rate limit?","acceptedAnswer":{"@type":"Answer","text":"Read the RateLimit-Limit header on a successful response from that endpoint. It reports the current ceiling for the token on that endpoint. Mapbox does not publish a single table because the numbers vary by plan, endpoint, and account age. The header is the authoritative source."}},
+    {"@type":"Question","name":"What should I do with a Mapbox 429?","acceptedAnswer":{"@type":"Answer","text":"If you are caching temporary geocoding results, stop and apply for permanent geocoding approval — retrying will not fix a terms violation. If you are not caching, read the RateLimit-Limit header to find your endpoint-specific ceiling, pace requests below it, and honour Retry-After. If you see 403 on /mapbox.places-permanent, that is the approval gap, not a rate limit."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>Mapbox geocoding: 2 endpoints, 1 allows caching</h1>
+
+<div class="hero">
+  <div class="number">2</div>
+  <div class="scope">geocoding endpoints · only one allows permanent caching · neither is account-wide</div>
+  <div class="verified">Last verified: <time datetime="2026-12-10">2026-12-10</time></div>
+</div>
+
+<p class="lede">Mapbox has no single rate limit. Geocoding, tiles, directions, static images, and isochrones each have a separate per-token ceiling. And the geocoding endpoint has a second trap on top of the rate limit: caching its results is not allowed, so the workaround every developer reaches for when the 429 arrives is itself a terms violation. The legal fix — <code>/mapbox.places-permanent</code> — returns 403 until Mapbox approves the account for it.</p>
+
+<h2>Two endpoints with opposite caching rules</h2>
+<p class="answer">The default geocoding endpoint is <code>/mapbox.places</code> — "temporary geocoding" — and Mapbox's terms do not allow you to store its results permanently. The only way to legally cache geocoding results is the <code>/mapbox.places-permanent</code> endpoint, which requires written approval that is not granted by default. A developer hitting the geocoding 429 has two options, and one of them is a terms violation.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Endpoint</th><th>Cache results?</th><th>Default access</th></tr></thead>
+<tbody>
+<tr><td><code>/mapbox.places</code></td><td>❌ No — terms forbid permanent storage</td><td>Yes</td></tr>
+<tr><td><code>/mapbox.places-permanent</code></td><td>✅ Yes — permanent storage allowed</td><td>No — 403 until approved</td></tr>
+</tbody>
+</table>
+</div>
+<p>The 403 on <code>/mapbox.places-permanent</code> is the trap most developers hit second. It is not an auth failure — the token is valid — it is a permission the account does not have. The error message does not always say so.</p>
+
+<h2>The caching workaround is the trap</h2>
+<p class="answer">The first response to a geocoding 429 is almost always the same: cache the results. That works against the API's request count and simultaneously trips Mapbox's abuse detection, because the token's request distribution shifts in a way that only caching produces — repeated addresses, sudden drops in unique queries, and a pattern that does not match legitimate traffic. The 429 that follows is often not a raw request-count limit; it is a signal about the caching behaviour.</p>
+<p>This is why retrying into the 429 and lowering the request rate both fail. The limit Mapbox is enforcing is not the one the developer is trying to stay under.</p>
+
+<h2>The rate limit is per endpoint, per token</h2>
+<p class="answer">Geocoding, tiles, directions, static images, and isochrones are separate counters. A token can be 429 on geocoding while rendering hundreds of tiles per second, because the two do not share capacity. Mapbox does not publish a single number for any of them — the ceiling depends on plan, endpoint, and account age, and the authoritative source is the <code>RateLimit-Limit</code> header on a successful response from the endpoint you are using.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Surface</th><th>Rate limit scope</th></tr></thead>
+<tbody>
+<tr><td>Geocoding (<code>/mapbox.places</code>)</td><td>per token, per endpoint</td></tr>
+<tr><td>Permanent geocoding (<code>/mapbox.places-permanent</code>)</td><td>per token, per endpoint, after approval</td></tr>
+<tr><td>Tiles</td><td>per token, per endpoint</td></tr>
+<tr><td>Directions</td><td>per token, per endpoint</td></tr>
+<tr><td>Static images</td><td>per token, per endpoint</td></tr>
+<tr><td>Isochrones</td><td>per token, per endpoint</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The error shapes</h2>
+<p class="answer">A geocoding 429 returns HTTP 429 with a body carrying the message "Too many requests" and often a <code>message</code> field naming the endpoint. Successful responses include <code>RateLimit-Limit</code> and <code>RateLimit-Remaining</code> for that endpoint. A 403 on <code>/mapbox.places-permanent</code> is a separate failure — the token is valid, but the account is not approved for permanent storage.</p>
+<pre><code>HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+
+{
+  "message": "Too many requests"
+}
+
+// permission failure, not an auth failure
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{
+  "message": "Forbidden"
+}</code></pre>
+
+<h2>Retry logic that reads the endpoint, not just the status</h2>
+<p class="answer">Retry a 429 on geocoding only if you are not caching. If you are caching, the right move is to stop and request permanent geocoding approval, not to sleep. A 403 on <code>/mapbox.places-permanent</code> should never be retried — it is a permission the account does not have, and retrying burns every request against a wall that does not move. A 429 on tiles is separate from a 429 on geocoding and deserves a separate retry budget.</p>
+<pre><code>// Node.js — branch on endpoint, not just status
+async function mapboxCall(url, fn, attempt = 0) {
+  try {
+    return await fn(url);
+  } catch (err) {
+    // 403 on places-permanent is permission, not rate limit
+    if (url.includes('/places-permanent/') && err?.status === 403) {
+      throw new Error(
+        'Permanent geocoding requires written approval from Mapbox. ' +
+        'See https://docs.mapbox.com/api/search/geocoding/#permanent-geocoding-requests'
+      );
+    }
+
+    if (err?.status !== 429 || attempt >= 3) throw err;
+
+    // If you are caching temporary geocoding, the retry is the wrong move
+    // even if it works — the cached data is a terms violation.
+    const wait = Number(err?.headers?.['retry-after']) || 60;
+    await new Promise(r => setTimeout(r, wait * 1000 + Math.random() * 1000));
+    return mapboxCall(url, fn, attempt + 1);
+  }
+}</code></pre>
+
+<h2>What to do with the geocoding 429</h2>
+<p class="answer">Three options, in order of preference. First: apply for permanent geocoding approval and cache legally. Second: reduce your query rate to stay under the per-token ceiling — read <code>RateLimit-Limit</code> to find the ceiling, then pace below it. Third: use a different geocoder for the data you need to store. OpenStreetMap Nominatim has an explicit usage policy that permits low-volume caching; Pelias is a self-hosted option; Google's Geocoding API allows caching with a 30-day limit. Caching Mapbox temporary geocoding is not on the list.</p>
+
+<h2>The other Mapbox traps worth knowing</h2>
+<p class="answer">Tiles and geocoding do not share a rate budget — a token that is 429 on geocoding can still render tiles. Static image requests are billed per image and rate-limited separately. Directions has its own account-wide limit that differs from the per-token limit. The <code>RateLimit-Limit</code> header is endpoint-specific and does not reflect account-wide usage, because the counters are per endpoint. A single dashboard number does not exist.</p>
+
+<h2>The escape hatch</h2>
+<p class="answer">For caching: request permanent geocoding approval from Mapbox. For raw request volume: read <code>RateLimit-Limit</code> from a successful response on the endpoint you use, and pace below it. For storage: use a geocoder whose terms permit it. For tile throttling: consult the tiles-specific rate limit separately — it is not the same number as geocoding.</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">Mapbox geocoding has two endpoints with opposite caching rules — the default forbids it, the permanent one needs approval — so the fix for a geocoding 429 is not to cache, and the legal cache path returns 403 until Mapbox approves the account.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="mapbox/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-10 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
