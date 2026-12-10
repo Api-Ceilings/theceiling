@@ -37,6 +37,7 @@ jobs:
             "https://api-ceilings.github.io/theceiling/aws-lambda.html"
             "https://api-ceilings.github.io/theceiling/mongodb-atlas.html"
             "https://api-ceilings.github.io/theceiling/algolia.html"
+            "https://api-ceilings.github.io/theceiling/mapbox.html"
             "https://api-ceilings.github.io/theceiling/github-secondary-rate-limit.html"
             "https://api-ceilings.github.io/theceiling/stripe-lock-timeout.html"
             "https://api-ceilings.github.io/theceiling/cloudflare-mitigation-timeout.html"
