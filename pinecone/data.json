@@ -1,0 +1,81 @@
+{
+  "api": "Pinecone",
+  "slug": "pinecone",
+  "product": "Pinecone Database (serverless indexes) + Inference",
+  "last_verified_at": "2026-12-12",
+  "source": "https://docs.pinecone.io/reference/api/database-limits/rate-limits",
+  "source_pages": [
+    "https://docs.pinecone.io/reference/api/database-limits/rate-limits",
+    "https://docs.pinecone.io/guides/production/error-handling",
+    "https://github.com/pinecone-io/go-pinecone/blob/v7.0.0/pinecone/retry.go",
+    "https://github.com/pinecone-io/pinecone-python-client/blob/main/docs/guides/retries.md"
+  ],
+  "note": "Pinecone has no single rate limit. Query read units are capped per namespace (2,000 RU/s) and per index (2,000 RU/s) as separate counters. At the defaults the two are equal, so raising one without the other leaves the effective ceiling unchanged. Data-plane 429 responses do not reliably include Retry-After; the Go SDK returns 0 when the header is absent, meaning no hint rather than retry immediately.",
+  "per_second_limits": {
+    "apply_to_plans": ["Starter", "Builder", "Standard", "Enterprise"],
+    "query_read_units_per_second_per_namespace": 2000,
+    "query_read_units_per_second_per_index": 2000,
+    "enforcement": "separate — a request fails if it exceeds either",
+    "query_requests_per_second_per_namespace": 100,
+    "upsert_size_mb_per_second_per_namespace": 50,
+    "upsert_requests_per_second_per_namespace": 100,
+    "update_records_per_second_per_namespace": 100,
+    "update_requests_per_second_per_namespace": 100,
+    "update_by_metadata_requests_per_second_per_namespace": 20,
+    "update_by_metadata_requests_per_second_per_index": 500,
+    "fetch_requests_per_second_per_index": 100,
+    "list_requests_per_second_per_index": 200,
+    "describe_index_stats_requests_per_second_per_index": 100,
+    "delete_requests_per_second_per_namespace": 100,
+    "delete_records_per_second_per_namespace": 5000,
+    "delete_records_per_second_per_index": 5000,
+    "delete_by_metadata_requests_per_second_per_namespace": 20,
+    "delete_by_metadata_requests_per_second_per_index": 500
+  },
+  "raising_limits": {
+    "rule": "per-namespace and per-index query read unit limits are enforced separately",
+    "defaults_are_equal": true,
+    "consequence": "the namespace limit only matters once the index limit is raised",
+    "action": "ask Support for both in the same request, or each namespace stays capped at its current limit"
+  },
+  "monthly_limits": {
+    "read_units_per_month_per_org": {"Starter": 1000000, "Builder": 2000000, "Standard": "unlimited", "Enterprise": "unlimited"},
+    "write_units_per_month_per_org": {"Starter": 2000000, "Builder": 5000000, "Standard": "unlimited", "Enterprise": "unlimited"},
+    "embedding_tokens_per_month_per_model": {"Starter": 5000000, "Builder": 10000000, "Standard": "unlimited", "Enterprise": "unlimited"},
+    "error_on_reach": "429 - TOO_MANY_REQUESTS, message names the monthly limit and plan"
+  },
+  "errors": {
+    "http_429": {
+      "code": "TOO_MANY_REQUESTS",
+      "message_names": ["the limit", "the scope", "the value"],
+      "distinguishing_signal": "the message text — namespace vs index, QPS vs read units vs monthly",
+      "retry_after_header": "not reliably present on data-plane REST; absent means unknown, not zero",
+      "grpc_equivalent": "RESOURCE_EXHAUSTED"
+    }
+  },
+  "sdk_behavior": {
+    "python": {
+      "rest_control_plane": "RetryConfig applies",
+      "rest_data_plane": "built-in defaults only; RetryConfig not forwarded",
+      "retryable_codes": [408, 429, 500, 502, 503, 504],
+      "max_retries_rest": 3,
+      "max_retries_grpc": 5,
+      "retry_after": "honored when it parses as a number of seconds; HTTP-date form not parsed",
+      "backoff": "decorrelated jitter"
+    },
+    "go": {
+      "rest": "429 always retried",
+      "grpc": "RESOURCE_EXHAUSTED retried; Retry-After not consulted",
+      "retry_after_missing": "returns 0 — meaning no hint, not immediate retry",
+      "retry_after_present": "replaces computed backoff, capped at MaxDelay"
+    }
+  },
+  "retry_guidance": {
+    "branch_on": "the message text — log whether the namespace or index limit fired",
+    "missing_header": "treat as unknown; fall back to exponential backoff rather than 0 seconds",
+    "grpc": "handle RESOURCE_EXHAUSTED as the rate-limit code; do not look for 429",
+    "control_vs_data_plane": "do not share a retry budget — the control plane has far fewer requests per minute",
+    "writes": "data-plane writes are idempotent at the server (upsert overwrites by ID); retrying them is safe"
+  },
+  "escape_hatch": "raise both namespace and index limits in one Support request; Dedicated Read Nodes are not subject to per-second read limits; cache stable query results; batch reads to stay under the 100 QPS namespace ceiling before the 2,000 RU/s ceiling fires"
+}
