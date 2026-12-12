@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Pinecone: two limits, one default, no Retry-After</title>
+<meta name="description" content="Pinecone enforces per-namespace and per-index limits separately at the same default. Data-plane 429s carry no Retry-After. Verified December 12, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/pinecone.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Pinecone: two limits, one default, no Retry-After">
+<meta property="og:description" content="Per-namespace and per-index limits are separate. Data-plane 429s carry no Retry-After. Verified December 12, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/pinecone.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-12",
+  "mainEntity": [
+    {"@type":"Question","name":"What is Pinecone's rate limit?","acceptedAnswer":{"@type":"Answer","text":"Pinecone has no single rate limit. Limits are enforced per namespace or per index, depending on the operation. Query read units are limited both per namespace (2,000 RU/s) and per index (2,000 RU/s) separately, and a request fails if it exceeds either. Upsert, update, delete, and delete-by-metadata are limited per namespace; fetch, list, and describe-index-stats are limited per index. All plans share the same per-second defaults."}},
+    {"@type":"Question","name":"Why does raising my Pinecone limit not increase throughput?","acceptedAnswer":{"@type":"Answer","text":"Because the per-namespace and per-index query read unit limits are enforced separately. At the defaults they are equal at 2,000 RU/s, so the namespace limit only matters once the index limit is raised. If you ask Support for a higher index limit without also asking for a higher namespace limit, every namespace stays capped at 2,000 RU/s and the extra index headroom is never used."}},
+    {"@type":"Question","name":"Why does my Pinecone 429 have no Retry-After header?","acceptedAnswer":{"@type":"Answer","text":"Pinecone's data-plane 429 responses do not reliably include Retry-After. The Go SDK's retry code returns 0 when the header is absent, which means 'no hint' rather than 'retry immediately.' The Python SDK documents Retry-After as honored when present, with the HTTP-date form not parsed. A wrapper that assumes the header exists will read an empty string and pass it to a timer."}},
+    {"@type":"Question","name":"What does a Pinecone 429 error look like?","acceptedAnswer":{"@type":"Answer","text":"Pinecone returns HTTP 429 with error code TOO_MANY_REQUESTS. The message names the limit, the scope, and the value — for example 'You've reached the query QPS limit for namespace {namespace_name} (100 QPS).' The message is the only reliable signal for which of the two limits fired, because the status code is identical for both."}},
+    {"@type":"Question","name":"What is the Pinecone query QPS limit?","acceptedAnswer":{"@type":"Answer","text":"100 query requests per second per namespace on all plans (Starter, Builder, Standard, Enterprise). The read unit limit is 2,000 RU/s per namespace and 2,000 RU/s per index, enforced separately. A query can be rejected on QPS before it is rejected on read units, because the QPS ceiling is lower."}},
+    {"@type":"Question","name":"How do Pinecone's official SDKs retry a 429?","acceptedAnswer":{"@type":"Answer","text":"The Python SDK retries 429 with decorrelated jitter for up to 3 retries on REST and 5 on gRPC, honoring Retry-After when it parses as a number of seconds and ignoring the HTTP-date form. The Go SDK retries 429 on every REST request, reads Retry-After when present, and returns 0 when absent — falling back to computed exponential backoff rather than retrying immediately."}},
+    {"@type":"Question","name":"Does Pinecone's control plane have a different rate limit from the data plane?","acceptedAnswer":{"@type":"Answer","text":"Yes. The control plane (create index, list indexes, configure collections) and the data plane (query, upsert, fetch, delete) are separate surfaces. Control-plane rate limits are not the same numbers as data-plane throughput limits. A 429 on index creation does not tell you anything about your query QPS headroom, and vice versa."}},
+    {"@type":"Question","name":"What is the Pinecone gRPC difference?","acceptedAnswer":{"@type":"Answer","text":"gRPC returns RESOURCE_EXHAUSTED instead of HTTP 429 for rate limiting, and the Go SDK's gRPC retries do not consult Retry-After at all. A wrapper that branches only on HTTP status will miss gRPC throttling entirely, because 429 is not the code that arrives."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>Pinecone: two limits, one default, no Retry-After</h1>
+
+<div class="hero">
+  <div class="number">2,000 / 2,000</div>
+  <div class="scope">Read units per second · per namespace and per index · enforced separately</div>
+  <div class="verified">Last verified: <time datetime="2026-12-12">2026-12-12</time></div>
+</div>
+
+<p class="lede">Pinecone does not have a single rate limit. Query read units are capped <strong>both per namespace and per index at 2,000 RU/s</strong>, and the two caps are enforced separately. A request fails if it exceeds either. Raising one without the other leaves the other in place. And the data plane's 429 responses do not reliably carry <code>Retry-After</code>, so a retry wrapper that assumes the header exists is reading nothing.</p>
+
+<h2>The same default, two separate counters</h2>
+<p class="answer">Every Pinecone plan — Starter, Builder, Standard, Enterprise — shares the same per-second defaults. Query read units are limited to 2,000 RU/s per namespace and 2,000 RU/s per index, enforced as two independent counters. At the defaults the numbers are equal, so the namespace limit only becomes visible after the index limit is raised. If Support raises the index limit and not the namespace limit, every namespace stays capped and the extra headroom is never used.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Operation</th><th>Limit</th><th>Scope</th></tr></thead>
+<tbody>
+<tr><td>Query read units</td><td>2,000 RU/s</td><td>per namespace <em>and</em> per index (separate)</td></tr>
+<tr><td>Query requests</td><td>100 QPS</td><td>per namespace</td></tr>
+<tr><td>Upsert size</td><td>50 MB/s</td><td>per namespace</td></tr>
+<tr><td>Upsert requests</td><td>100/s</td><td>per namespace</td></tr>
+<tr><td>Fetch requests</td><td>100/s</td><td>per index</td></tr>
+<tr><td>List requests</td><td>200/s</td><td>per index</td></tr>
+<tr><td>Delete records</td><td>5,000/s</td><td>per namespace and per index</td></tr>
+<tr><td>Update by metadata</td><td>20/s</td><td>per namespace</td></tr>
+</tbody>
+</table>
+</div>
+<p>The namespace scope for upsert and query means two namespaces in the same index get two independent 2,000 RU/s budgets. The index scope for fetch and list means those operations share one budget across every namespace in the index. A single index with three namespaces has three query budgets and one fetch budget.</p>
+
+<h2>What happens when you raise only one</h2>
+<p class="answer">Pinecone's documentation states the rule directly: at the defaults the per-namespace and per-index read limits are equal, so the namespace limit only matters once the index limit is raised. When you ask Support for a higher read limit, ask for both — or each namespace stays capped at its current limit. This is the most common way a Pinecone upgrade appears to do nothing.</p>
+<pre><code>// Default state
+namespace RU/s : 2,000
+index RU/s     : 2,000
+effective cap  : 2,000 (whichever fires first)
+
+// Raise only the index limit
+namespace RU/s : 2,000   ← still the ceiling
+index RU/s     : 10,000
+effective cap  : 2,000   ← unchanged</code></pre>
+
+<h2>The 429 that does not tell you which limit</h2>
+<p class="answer">Both limits return HTTP 429 with error code <code>TOO_MANY_REQUESTS</code>. The message is the only signal that distinguishes them. A per-namespace rejection names the namespace and the QPS value; a per-index rejection names the index and the read-unit value. A wrapper that reads only the status code cannot tell which of the two counters was exhausted, and therefore cannot tell the operator which ceiling to raise.</p>
+<pre><code>HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+
+{
+  "code": "TOO_MANY_REQUESTS",
+  "message": "Request failed. You've reached the query QPS limit for namespace {namespace_name} (100 QPS). Pace your queries, consider Dedicated Read Nodes for your index, or contact Pinecone Support to request a higher limit."
+}</code></pre>
+
+<h2>No Retry-After on the data plane</h2>
+<p class="answer">The Go SDK's retry code returns <code>0</code> when <code>Retry-After</code> is absent from a REST response, which means "no hint" rather than "retry immediately" — the computed exponential backoff takes over. The Python SDK documents the header as honored when it parses as a number of seconds, with the HTTP-date form not parsed. A custom wrapper that reads <code>headers['retry-after']</code> and passes it to a timer will read an empty string and treat it as zero seconds, which is the same failure mode as Airtable and <code>quota_exceeded</code>.</p>
+
+<h2>Two planes, two retry policies</h2>
+<p class="answer">The control plane (index creation, collection management, backups) and the data plane (query, upsert, fetch, delete) are separate surfaces. The Python SDK's configurable <code>RetryConfig</code> reaches the control plane and gRPC but <strong>not data-plane REST</strong> — data-plane REST uses built-in defaults only and does not accept a retry config at all. The Go SDK retries 429 on every REST request, but its gRPC retries do not consult <code>Retry-After</code> and treat <code>RESOURCE_EXHAUSTED</code> as the rate-limit code.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Surface</th><th>Rate-limit code</th><th>Retry-After honored?</th></tr></thead>
+<tbody>
+<tr><td>REST control plane</td><td>HTTP 429</td><td>Yes, when present</td></tr>
+<tr><td>REST data plane</td><td>HTTP 429</td><td>When present; absent is common</td></tr>
+<tr><td>gRPC data plane</td><td>RESOURCE_EXHAUSTED</td><td>No — not consulted</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Retry logic that survives both planes</h2>
+<p class="answer">Branch on the message to know which limit fired. Treat a missing <code>Retry-After</code> as unknown, not zero. Handle <code>RESOURCE_EXHAUSTED</code> as the gRPC equivalent of 429. And do not apply the same retry budget to the control plane and the data plane — the control plane has far fewer requests per minute and a much wider window.</p>
+<pre><code>// Node.js — data-plane aware retry
+async function pineconeCall(fn, attempt = 0) {
+  try {
+    return await fn();
+  } catch (err) {
+    const status = err?.status || err?.code;
+    const is429 = status === 429;
+    const isGrpcExhausted = status === 8 || status === 'RESOURCE_EXHAUSTED';
+
+    if (!is429 && !isGrpcExhausted) throw err;
+    if (attempt >= 3) throw err;
+
+    const msg = String(err?.message || '');
+    // log which limit fired — do not silently retry
+    if (/namespace/i.test(msg)) console.warn('per-namespace limit', msg);
+    else if (/index/i.test(msg)) console.warn('per-index limit', msg);
+
+    const ra = err?.headers?.['retry-after'];
+    const seconds = ra && !isNaN(Number(ra)) && Number(ra) > 0
+      ? Number(ra)
+      : Math.min(2 ** attempt, 30);  // treat missing as unknown, not zero
+
+    await new Promise(r => setTimeout(r, seconds * 1000 + Math.random() * 500));
+    return pineconeCall(fn, attempt + 1);
+  }
+}</code></pre>
+
+<h2>The monthly limits are separate from the per-second limits</h2>
+<p class="answer">Starter plan allows 1,000,000 read units per month per organization and 2,000,000 write units per month per organization. Builder allows 2,000,000 and 5,000,000. Standard and Enterprise are unlimited on read and write units. Reaching a monthly usage limit returns the same <code>429 - TOO_MANY_REQUESTS</code> with a message that says the monthly limit was reached and names the plan — the fix is an upgrade, not a retry.</p>
+
+<h2>The escape hatch</h2>
+<p class="answer">For per-second limits: raise both the namespace and index limits in the same Support request. For high-throughput reads: Dedicated Read Nodes are not subject to per-second read limits. For monthly limits: upgrade the plan. For the data plane specifically: cache query results where the embedding is stable, and batch reads instead of issuing many small queries — the 100 QPS namespace ceiling fires before the 2,000 RU/s ceiling.</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">Pinecone enforces query read units per namespace and per index separately at 2,000 RU/s each, so raising one without the other changes nothing — and the data plane's 429 carries no reliable Retry-After, so a retry wrapper has to treat a missing header as unknown rather than zero.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="pinecone/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-12 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
