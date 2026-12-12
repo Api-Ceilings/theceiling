@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Replicate: 600/min, and a reset time inside a sentence</title>
+<meta name="description" content="Replicate's 429 has no documented Retry-After header — the reset time is prose in the body. Low credit drops you to 6 requests per minute. Verified December 12, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/replicate.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Replicate: 600/min, and a reset time inside a sentence">
+<meta property="og:description" content="The 429 puts the reset time in the message, not a header. Low credit drops you to 6/min. Verified December 12, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/replicate.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-12",
+  "mainEntity": [
+    {"@type":"Question","name":"What is Replicate's API rate limit?","acceptedAnswer":{"@type":"Answer","text":"Replicate allows 600 prediction create requests per minute and 3,000 requests per minute across all other endpoints. Short bursts above those defaults are tolerated before throttling begins. Hitting the limit returns HTTP 429 with a body that says 'Request was throttled. Your rate limit resets in ~30s.' Higher limits are available on request through Replicate support."}},
+    {"@type":"Question","name":"Why does my Replicate 429 have no Retry-After header?","acceptedAnswer":{"@type":"Answer","text":"Replicate's documented 429 response puts the reset time inside the JSON body as prose — 'Your rate limit resets in ~30s' — rather than in a Retry-After header. Some third-party guides reference a Retry-After header, but it is not documented in Replicate's own rate-limit reference. A wrapper that reads only headers sees nothing and falls through to its own backoff."}},
+    {"@type":"Question","name":"What is Replicate's low credit rate limit?","acceptedAnswer":{"@type":"Answer","text":"As your credit balance approaches zero, Replicate applies stronger rate limits to prevent overspending and arrears. If you have been granted credit and do not have a payment method on file, you are rate limited to 1 request per second with a maximum of 6 requests per minute. Setting up credit auto-reload to keep the balance above $20 avoids this tier."}},
+    {"@type":"Question","name":"Why do I get a Replicate 429 when my account rate is fine?","acceptedAnswer":{"@type":"Answer","text":"Because Replicate enforces both per-account request rate limits and per-model queue limits. A model with a global queue — Stability AI SDXL is the documented example — can reject requests while your account is well under 600 per minute. The account limit is not the only ceiling, and the 429 body does not distinguish between the two."}},
+    {"@type":"Question","name":"What does a Replicate 429 error body look like?","acceptedAnswer":{"@type":"Answer","text":"The body is a single JSON object with a detail string: {\"detail\":\"Request was throttled. Your rate limit resets in ~30s.\"} An alternate documented form ends 'Expected available in 1 second.' The reset time is embedded in the sentence as an approximate value with a tilde, not as a parseable number field."}},
+    {"@type":"Question","name":"What are Replicate's concurrency limits?","acceptedAnswer":{"@type":"Answer","text":"Concurrency is tracked per account and varies by plan. The free tier allows about 1 concurrent prediction; paid tiers allow roughly 2 to 10 depending on plan and model. Concurrency limits are enforced separately from request rate limits, and are not published as a single table. Replicate's own docs describe them as plan-dependent rather than fixed."}},
+    {"@type":"Question","name":"Do Replicate API retries cost money?","acceptedAnswer":{"@type":"Answer","text":"A retried request that fails with 429 does not run a prediction, so it does not consume compute time. A retry that succeeds does run the model and does consume compute time, because Replicate bills per second of model execution. A retry loop that eventually succeeds once is billed once; a retry loop that submits duplicate predictions is billed for each one."}},
+    {"@type":"Question","name":"How do I retry a Replicate 429 correctly?","acceptedAnswer":{"@type":"Answer","text":"Parse the reset time out of the detail string, not out of a header, and fall back to a fixed wait around 30 seconds when the string is absent or unparseable. Add jitter because every client that was throttled in the same window will retry at the same moment. For batch submissions, use webhooks instead of polling — polling burns the 3,000 per minute budget on endpoints that are not creating predictions."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>Replicate: 600/min, and a reset time inside a sentence</h1>
+
+<div class="hero">
+  <div class="number">600 / 3,000</div>
+  <div class="scope">Prediction creates per minute / all other endpoints per minute · plus two undocumented ceilings</div>
+  <div class="verified">Last verified: <time datetime="2026-12-12">2026-12-12</time></div>
+</div>
+
+<p class="lede">Replicate's published limits are 600 prediction creates per minute and 3,000 requests per minute on every other endpoint. The 429 that fires when you exceed them has <strong>no documented <code>Retry-After</code> header</strong> — the reset time is written inside the JSON body as a sentence: <em>"Your rate limit resets in ~30s."</em> A wrapper that reads only headers sees nothing. And two ceilings that are not in the table can fire first: a low-credit throttle at 6 requests per minute, and per-model queues.</p>
+
+<h2>The published table</h2>
+<p class="answer">Two numbers are documented. Creating a prediction is limited to 600 requests per minute. Every other endpoint — polling a prediction, fetching a model, listing versions — is limited to 3,000 requests per minute. Short bursts above either number are tolerated before throttling begins, so the numbers are a sustained rate rather than a hard per-second cap.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Operation</th><th>Limit</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Create prediction</td><td>600 / minute</td><td>POST to the predictions endpoint</td></tr>
+<tr><td>All other endpoints</td><td>3,000 / minute</td><td>polling, model lookup, listing</td></tr>
+<tr><td>Granted credit, no payment method</td><td>1 / second, 6 / minute</td><td>not in the main table</td></tr>
+<tr><td>Per-model queue</td><td>unpublished</td><td>fires independently of account rate</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The reset time is prose, not a header</h2>
+<p class="answer">Replicate's documented 429 body is a single JSON object whose <code>detail</code> field contains the reset guidance as a sentence. The first documented form says the limit "resets in ~30s" with a tilde, because the value is approximate. The second documented form says "Expected available in 1 second." There is no numeric field and no documented header. Parsing the number out of the sentence is the only way to read the server's hint.</p>
+<pre><code>HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+
+{
+  "detail": "Request was throttled. Your rate limit resets in ~30s."
+}
+
+// alternate documented form
+{
+  "detail": "Request was throttled. Expected available in 1 second."
+}</code></pre>
+<p>Some third-party SDK guides reference a <code>Retry-After</code> header on this response. Replicate's own rate-limit reference does not. Treat the body as the authoritative signal and the header as a bonus when it appears — a wrapper that requires the header will behave as though there is no hint at all.</p>
+
+<h2>Two ceilings that are not in the table</h2>
+<p class="answer">The low-credit throttle applies as your balance approaches zero, to stop you going into arrears before being shut off entirely. If you have been granted credit and have no payment method on file, the limit becomes 1 request per second with a maximum of 6 per minute — one hundredth of the published rate. Credit auto-reload set to keep the balance above $20 avoids the tier.</p>
+<p>The second is per-model. Replicate enforces request rate limits per account and queue limits per model. A model with a global queue — the documentation names Stability AI SDXL — can reject a request while the account is far under 600 per minute. The 429 body is identical for both, so the message cannot tell you which ceiling you hit.</p>
+
+<h2>Concurrency is a third axis</h2>
+<p class="answer">Concurrency is tracked per account and varies by plan: roughly 1 concurrent prediction on free, roughly 2 to 10 on paid tiers depending on the model. It is enforced separately from the per-minute request rate. A job with 10 workers on a free account will hit the concurrency ceiling long before it approaches 600 requests per minute, and the resulting 429 will look exactly like a rate-limit 429.</p>
+
+<h2>Retry logic that reads the sentence</h2>
+<p class="answer">Extract the number from the <code>detail</code> string when it is there. Fall back to a fixed wait near 30 seconds when it is not. Add jitter, because every client throttled in the same window will retry at the same second. Cap the total attempts and surface the failure — a queue that retries indefinitely on a per-model queue limit will never succeed while the model is congested.</p>
+<pre><code>// Node.js — parse the reset time out of the body
+async function replicateCall(fn, attempt = 0) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err?.status !== 429 || attempt >= 5) throw err;
+
+    const body = err?.response?.data || {};
+    const detail = String(body.detail || '');
+
+    // "resets in ~30s" | "Expected available in 1 second"
+    const seconds = /(\d+)\s*(?:s\b|second)/i.exec(detail);
+    const wait = seconds ? Number(seconds[1]) : 30;
+
+    // jitter — every throttled client retries at the same moment otherwise
+    const ms = wait * 1000 + Math.random() * 2000;
+    await new Promise(r =&gt; setTimeout(r, ms));
+    return replicateCall(fn, attempt + 1);
+  }
+}</code></pre>
+
+<h2>Polling spends the other budget</h2>
+<p class="answer">Polling a prediction hits the 3,000-per-minute bucket, not the 600-per-minute bucket. A batch job that submits 600 predictions and then polls each of them once per second spends 36,000 polling requests per minute — twelve times the polling ceiling — while the create rate looks completely healthy. Webhooks remove the polling entirely.</p>
+
+<h2>The escape hatch</h2>
+<p class="answer">For the published limits: contact Replicate support, which the docs name as the path to higher limits. For low-credit throttling: set credit auto-reload above $20, or add a payment method. For per-model queues: use a different version or provider for that model, or batch fewer concurrent requests against it. For polling: switch to webhooks with <code>webhook_events_filter</code> set to <code>start</code> and <code>completed</code>.</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">Replicate's 429 puts the reset time in a sentence inside the response body rather than in a header — and the real ceiling is often the low-credit throttle at 6 per minute or a per-model queue, neither of which appears in the published table.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="replicate/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-12 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
