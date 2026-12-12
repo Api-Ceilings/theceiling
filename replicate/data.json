@@ -1,0 +1,58 @@
+{
+  "api": "Replicate",
+  "slug": "replicate",
+  "product": "Replicate predictions API",
+  "last_verified_at": "2026-12-12",
+  "source": "https://replicate.com/docs/topics/predictions/rate-limits",
+  "source_pages": [
+    "https://replicate.com/docs/topics/predictions/rate-limits",
+    "https://replicate.com/docs/reference/http",
+    "https://theneuralbase.com/replicate/learn/advanced/client-side-throttling/"
+  ],
+  "note": "The documented 429 body carries the reset guidance as prose inside the detail string rather than in a Retry-After header. Two ceilings are not in the published table: a low-credit throttle at 1 request per second with a 6-per-minute maximum, and per-model queue limits that fire independently of account request rate.",
+  "published_limits": {
+    "create_prediction_per_minute": 600,
+    "all_other_endpoints_per_minute": 3000,
+    "bursts_tolerated": true,
+    "burst_note": "short bursts above the defaults are accepted before throttling begins"
+  },
+  "undocumented_limits": {
+    "low_credit_throttle": {
+      "requests_per_second": 1,
+      "requests_per_minute": 6,
+      "applies_when": "credit balance approaching zero",
+      "granted_credit_no_payment_method": true,
+      "avoidance": "credit auto-reload keeping balance above $20"
+    },
+    "per_model_queue": {
+      "published_number": null,
+      "example_documented": "Stability AI SDXL global queue",
+      "fires_independently_of_account_rate": true
+    },
+    "concurrency": {
+      "free_tier_approx": 1,
+      "paid_tier_approx": "2 to 10 depending on plan and model",
+      "scope": "per account",
+      "enforced_separately_from_rate": true
+    }
+  },
+  "error": {
+    "http_status": 429,
+    "documented_bodies": [
+      {"detail": "Request was throttled. Your rate limit resets in ~30s."},
+      {"detail": "Request was throttled. Expected available in 1 second."}
+    ],
+    "retry_after_header": "not documented in Replicate's rate-limit reference; some third-party guides reference it",
+    "reset_time_location": "inside the detail string as prose, approximate, with a tilde",
+    "distinguishes_which_ceiling": false
+  },
+  "retry_guidance": {
+    "parse": "extract the number from the detail string; fall back to 30 seconds when absent",
+    "jitter": "required — every client throttled in the same window retries at the same second",
+    "cap_attempts": "surface the failure rather than looping on a per-model queue limit",
+    "polling_budget": "polling spends the 3,000/min bucket, not the 600/min bucket",
+    "webhooks": "use webhook_events_filter start and completed instead of polling"
+  },
+  "billing_note": "a 429 that never runs a prediction does not consume compute time; a retry that succeeds runs the model once and is billed once per successful execution",
+  "escape_hatch": "contact support for higher limits; auto-reload credit above $20 to avoid the low-credit tier; use webhooks instead of polling; reduce concurrent requests against a congested model"
+}
