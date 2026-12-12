@@ -1,6 +1,6 @@
 # The Ceiling
 
-Every API has a ceiling. Here's where yours is.
+Every API has a ceiling. Here's where yours is
 
 A cross-API rate limit reference. Every number dated, every error shape verbatim, every retry snippet copy-pasteable. Free forever. No newsletter, no cookie banner, no tracking.
 
