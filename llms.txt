@@ -28,6 +28,7 @@ The archive is built for developers who hit a rate limit and need the number, th
 - [MongoDB Atlas](https://api-ceilings.github.io/theceiling/mongodb-atlas.html): No account-wide limit. One token bucket per endpoint set and scope — Organization Settings capacity 10, Cluster Log Monitoring capacity 10,000. 429 returns `RATE_LIMITED_TOKEN_BUCKET` and the headers may be absent. Last verified 2026-12-08.
 - [Algolia](https://api-ceilings.github.io/theceiling/algolia.html): Search rate limit defaults to 0 (unlimited) and is configured per API key, enforced per server in the cluster. Indexing 429 is a separate failure — 10,000 ops per unit, 5,000 pending, rejections above 500 pending on costly operations. Retrying an indexing 429 makes it worse. Last verified 2026-12-10.
 - [Mapbox](https://api-ceilings.github.io/theceiling/mapbox.html): Two geocoding endpoints with opposite caching rules — `/mapbox.places` forbids permanent storage and caching causes 429s, `/mapbox.places-permanent` allows it but returns 403 until Mapbox approves the account. No single rate limit; every endpoint has its own per-token counter. Last verified 2026-12-10.
+- [Pinecone](https://api-ceilings.github.io/theceiling/pinecone.html): Two query read unit limits enforced separately — 2,000 RU/s per namespace and 2,000 RU/s per index. Raising one without the other leaves the effective ceiling unchanged. Data-plane 429s do not reliably carry Retry-After; missing means unknown, not zero. gRPC returns RESOURCE_EXHAUSTED instead of 429. Last verified 2026-12-12.
 
 ## Trap pages
 
