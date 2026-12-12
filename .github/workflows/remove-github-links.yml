@@ -1,0 +1,66 @@
+name: Remove GitHub links from public pages
+
+on:
+  push:
+    paths:
+      - '.github/workflows/remove-github-links.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  remove-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Strip GitHub references from HTML
+        run: |
+          python3 <<'PY'
+          import pathlib, re
+
+          updated, skipped = [], []
+
+          for p in sorted(pathlib.Path('.').glob('*.html')):
+              html = p.read_text(encoding='utf-8')
+              orig = html
+
+              # 1. Remove the GitHub link from all footers
+              # Handles "· <a href="...">GitHub</a>" in the middle
+              html = html.replace(' · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a>', '')
+              # Handles "<a href="...">GitHub</a> · " at the start
+              html = html.replace('<a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · ', '')
+
+              # 2. Remove "open an issue" sentence from the callout
+              html = html.replace('If a number is wrong, <a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a>.', '')
+              html = html.replace(' If a number is wrong, <a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a>.', '')
+
+              # 3. Clean up any remaining raw GitHub links (just in case)
+              html = html.replace('<a href="https://github.com/Api-Ceilings/theceiling">GitHub</a>', '')
+              html = html.replace('<a href="https://github.com/Api-Ceilings/theceiling/issues">open an issue</a>', '')
+
+              if html != orig:
+                  p.write_text(html, encoding='utf-8')
+                  updated.append(p.name)
+                  print(f"DONE  {p.name}")
+              else:
+                  skipped.append(p.name)
+                  print(f"SKIP  {p.name} — no links found")
+
+          print()
+          print(f"Updated: {len(updated)}")
+          print(f"Skipped: {len(skipped)}")
+          PY
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add '*.html'
+          if git diff --staged --quiet; then
+            echo "Nothing to commit."
+          else
+            git commit -m "Remove all GitHub links and issue callouts from public pages"
+            git push
+          fi
