@@ -116,7 +116,7 @@ await withObjectLock(`cust_${customerId}`, () =&gt;
 <p class="answer">A Stripe 429 with no Stripe-Rate-Limited-Reason header is a lock timeout — serialize writes per object ID, do not back off. The five rate axes need backoff; the sixth failure mode needs serialization.</p>
 </article>
 <footer>
-<p><a href="index.html">← All APIs</a> · <a href="stripe.html">Stripe rate limits</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="stripe-lock-timeout/data.json">data.json</a></p>
+<p><a href="index.html">← All APIs</a> · <a href="stripe.html">Stripe rate limits</a> · <a href="stripe-lock-timeout/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-05 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>

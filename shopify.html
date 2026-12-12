@@ -116,7 +116,7 @@ await new Promise(r =&gt; setTimeout(r, wait + 250));</code></pre>
 <p class="answer">Shopify's REST limit is a 40-request bucket leaking at 2/sec, not a 2/sec ceiling — burst all 40, read X-Shopify-Shop-Api-Call-Limit before the 429, and parse Retry-After as a float because 0.5 truncates to 0.</p>
 </article>
 <footer>
-<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="shopify/data.json">data.json</a></p>
+<p><a href="index.html">← All APIs</a> · <a href="shopify/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-06 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>

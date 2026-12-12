@@ -141,7 +141,7 @@ async function pineconeCall(fn, attempt = 0) {
 <p class="answer">Pinecone enforces query read units per namespace and per index separately at 2,000 RU/s each, so raising one without the other changes nothing — and the data plane's 429 carries no reliable Retry-After, so a retry wrapper has to treat a missing header as unknown rather than zero.</p>
 </article>
 <footer>
-<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="pinecone/data.json">data.json</a></p>
+<p><a href="index.html">← All APIs</a> · <a href="pinecone/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-12 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>

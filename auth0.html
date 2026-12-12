@@ -109,7 +109,7 @@ await new Promise(r =&gt; setTimeout(r, Number(retry) * 1000));</code></pre>
 <p class="answer">Auth0's rate limit is two limits at once — a burst bucket and a sustained bucket — and <code>X-RateLimit-Remaining</code> only reports the sustained one, so the 429 arrives with 993 requests "remaining" because the burst bucket is already empty.</p>
 </article>
 <footer>
-<p><a href="index.html">← All APIs</a> · <a href="https://github.com/Api-Ceilings/theceiling">GitHub</a> · <a href="auth0/data.json">data.json</a></p>
+<p><a href="index.html">← All APIs</a> · <a href="auth0/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-08 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>
