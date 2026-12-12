@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://api-ceilings.github.io/theceiling/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://api-ceilings.github.io/theceiling/</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>https://api-ceilings.github.io/theceiling/openai.html</loc><lastmod>2026-11-04</lastmod></url>
   <url><loc>https://api-ceilings.github.io/theceiling/anthropic.html</loc><lastmod>2026-11-08</lastmod></url>
   <url><loc>https://api-ceilings.github.io/theceiling/stripe.html</loc><lastmod>2026-11-09</lastmod></url>
@@ -23,6 +23,7 @@
   <url><loc>https://api-ceilings.github.io/theceiling/mongodb-atlas.html</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://api-ceilings.github.io/theceiling/algolia.html</loc><lastmod>2026-12-10</lastmod></url>
   <url><loc>https://api-ceilings.github.io/theceiling/mapbox.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://api-ceilings.github.io/theceiling/pinecone.html</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>https://api-ceilings.github.io/theceiling/github-secondary-rate-limit.html</loc><lastmod>2026-12-05</lastmod></url>
   <url><loc>https://api-ceilings.github.io/theceiling/stripe-lock-timeout.html</loc><lastmod>2026-12-05</lastmod></url>
   <url><loc>https://api-ceilings.github.io/theceiling/cloudflare-mitigation-timeout.html</loc><lastmod>2026-12-05</lastmod></url>
