@@ -1,0 +1,60 @@
+{
+  "api": "Hugging Face",
+  "slug": "huggingface",
+  "product": "Hugging Face Hub API, Resolvers, Pages",
+  "last_verified_at": "2026-12-14",
+  "source": "https://huggingface.co/docs/hub/rate-limits",
+  "source_pages": [
+    "https://huggingface.co/docs/hub/rate-limits",
+    "https://huggingface.co/docs/hub/llms-full.txt",
+    "https://huggingface.co/docs/hub/en/enterprise"
+  ],
+  "note": "Three separate buckets over 5-minute fixed windows: Hub APIs, Resolvers, Pages. Limits differ by roughly an order of magnitude. Headers are IETF draft v9 RateLimit / RateLimit-Policy, not X-RateLimit-*. Retry-After is supported by the SDK but parse_ratelimit_headers takes precedence when both are present.",
+  "buckets": {
+    "api": {"path": "/api/", "examples": ["model search", "dataset search", "repo creation", "user management"]},
+    "resolvers": {"path": "/resolve/", "examples": ["model file downloads", "dataset file downloads", "config.json fetches"]},
+    "pages": {"path": "web pages on huggingface.co", "examples": ["web browsing", "HTML page loads"]}
+  },
+  "windows": {"type": "fixed", "duration_seconds": 300, "burstiness_allowed": true},
+  "rate_limit_tiers": {
+    "anonymous_per_ip": {"api": 500, "resolvers": 3000, "pages": 100, "note": "shared per IP — NAT users share one bucket"},
+    "free_user": {"api": 1000, "resolvers": 5000, "pages": 200},
+    "pro_user": {"api": 2500, "resolvers": 12000, "pages": 400},
+    "team_organization": {"api": 3000, "resolvers": 20000, "pages": 400},
+    "enterprise_organization": {"api": 6000, "resolvers": 50000, "pages": 600},
+    "enterprise_plus_organization": {"api": 10000, "resolvers": 100000, "pages": 1000},
+    "enterprise_plus_higher_limits": {"api": 100000, "resolvers": 500000, "pages": 10000},
+    "academia_hub_organization": {"api": 3000, "resolvers": 20000, "pages": 400}
+  },
+  "organization_scoping": "rate limits are applied individually to each member, not shared among members",
+  "headers": {
+    "format": "IETF draft draft-ietf-httpapi-ratelimit-headers version 9",
+    "RateLimit": "structured field: quoted bucket name, r=[remaining], t=[seconds remaining until reset]",
+    "RateLimit-Policy": "structured field: policy name, quoted bucket name, q=[total allowed], w=[window seconds]",
+    "example": {"RateLimit": "\"api\";r=487;t=213", "RateLimit-Policy": "\"fixed window\";\"api\";q=500;w=300"},
+    "not_used": ["X-RateLimit-Remaining", "X-RateLimit-Reset"],
+    "Retry-After": "supported by huggingface_hub but parse_ratelimit_headers takes precedence when both present"
+  },
+  "error": {
+    "http_status": 429,
+    "message": "Too Many Requests",
+    "sdk_behavior": "huggingface_hub >= 1.2.0 parses RateLimit header and waits exact t= seconds before retrying"
+  },
+  "sdk_retry": {
+    "max_retries_default": 5,
+    "base_wait_time_default_seconds": 1,
+    "retry_on_status_codes_default": [429, 500, 502, 503, 504],
+    "applies_to": ["file downloads (Resolvers)", "uploads", "paginated Hub API calls"]
+  },
+  "undocumented_action_limits": {
+    "listed": ["repo creation", "repo commits", "discussions and comments", "moderation actions"],
+    "note": "docs state these are not currently documented because they change over time more often"
+  },
+  "retry_guidance": {
+    "primary_fix": "pass HF_TOKEN — the docs name this as the number one cause of unexpected 429s",
+    "second_fix": "replace Hub API calls with Resolver calls wherever possible — Resolver limits are 6x higher",
+    "custom_client": "parse t= from the RateLimit header rather than looking for Retry-After",
+    "anonymous_users": "bucket is shared per IP — corporate NAT gives every user 1/N of the limit"
+  },
+  "escape_hatch": "pass an HF_TOKEN; spread requests over longer periods; replace API calls with Resolver calls; upgrade to PRO, Team, or Enterprise; for org members, the fix is a higher seat, not shared budget"
+}
