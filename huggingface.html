@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Hugging Face: 3 buckets, 500 API calls per 5 min</title>
+<meta name="description" content="Hugging Face has three separate rate-limit buckets over 5-minute windows. Anonymous API is 500 per IP. IETF RateLimit headers, not Retry-After. Verified December 14, 2026.">
+<link rel="canonical" href="https://api-ceilings.github.io/theceiling/huggingface.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Hugging Face: 3 buckets, 500 API calls per 5 min">
+<meta property="og:description" content="Three buckets, three ceilings, 5-minute windows. IETF RateLimit headers, not Retry-After. Verified December 14, 2026.">
+<meta property="og:url" content="https://api-ceilings.github.io/theceiling/huggingface.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-14",
+  "mainEntity": [
+    {"@type":"Question","name":"What is Hugging Face's API rate limit?","acceptedAnswer":{"@type":"Answer","text":"Hugging Face enforces three separate rate-limit buckets over 5-minute fixed windows: Hub APIs, Resolvers, and Pages. The limits depend on your plan. An anonymous user gets 500 API calls, 3,000 Resolver calls, and 100 Page calls per 5 minutes per IP address. A free account with an HF_TOKEN gets 1,000 / 5,000 / 200. PRO gets 2,500 / 12,000 / 400."}},
+    {"@type":"Question","name":"What is the difference between Hub APIs and Resolvers on Hugging Face?","acceptedAnswer":{"@type":"Answer","text":"Hub APIs are the endpoints under /api/ — model search, repo creation, user management. Resolvers are URLs containing /resolve/ in the path — the endpoint that serves model and dataset files to libraries like transformers, vLLM, and llama.cpp. Resolver limits are much higher than API limits because the infrastructure is optimised for file serving."}},
+    {"@type":"Question","name":"Why is my Hugging Face script rate limited when I have a token?","acceptedAnswer":{"@type":"Answer","text":"Two common reasons. First, the HF_TOKEN is not being passed downstream to every library that makes requests — the docs name this as the number one cause of unexpected rate limiting. Second, the script is calling Hub APIs when it could be calling Resolvers: the API bucket is the smallest of the three, and replacing API calls with Resolver calls whenever possible is the documented mitigation."}},
+    {"@type":"Question","name":"What rate limit headers does Hugging Face return?","acceptedAnswer":{"@type":"Answer","text":"Hugging Face implements the IETF draft (version 9) RateLimit headers, not the X-RateLimit-* format. The RateLimit header carries a structured value like \"api|pages|resolvers\";r=[remaining];t=[seconds remaining until reset]. The RateLimit-Policy header carries the policy itself, e.g. \"fixed window\";\"api\";q=500;w=300. A wrapper that looks for X-RateLimit-* finds nothing."}},
+    {"@type":"Question","name":"Does Hugging Face return a Retry-After header on 429?","acceptedAnswer":{"@type":"Answer","text":"Not as the primary signal. Hugging Face implements the IETF RateLimit header draft, and the SDK parses that to extract the exact seconds until reset. The huggingface_hub library added standard Retry-After support in a later release, but parse_ratelimit_headers takes precedence when both are present. A wrapper that reads only Retry-After may see nothing on a 429 where the RateLimit header is present."}},
+    {"@type":"Question","name":"How does huggingface_hub retry a 429?","acceptedAnswer":{"@type":"Answer","text":"Since version 1.2.0, huggingface_hub automatically parses the RateLimit header on a 429 and waits the exact number of seconds until reset before retrying. This applies to file downloads (Resolvers), uploads, and paginated Hub API calls like list_models. max_retries defaults to 5 and base_wait_time defaults to 1 second."}},
+    {"@type":"Question","name":"Do anonymous users share a rate limit bucket?","acceptedAnswer":{"@type":"Answer","text":"Yes. Anonymous users are rate-limited per IP address at 500 API calls per 5 minutes. Multiple people behind the same corporate NAT or shared IP share that one bucket. This is a common cause of surprise 429s in office environments and CI runners."}},
+    {"@type":"Question","name":"Do organization members share rate limits?","acceptedAnswer":{"@type":"Answer","text":"No. For organizations, rate limits are applied individually to each member, not shared among members. An Enterprise organization with 6,000 API calls per 5 minutes gives each member their own 6,000 budget. Rate limits are not pooled."}}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
+<h1>Hugging Face: 3 buckets, 500 API calls per 5 min</h1>
+
+<div class="hero">
+  <div class="number">500 / 3,000 / 100</div>
+  <div class="scope">Anonymous API · Resolver · Pages per 5 minutes per IP · three separate buckets</div>
+  <div class="verified">Last verified: <time datetime="2026-12-14">2026-12-14</time></div>
+</div>
+
+<p class="lede">Hugging Face does not have one rate limit. It has <strong>three separate buckets</strong> — Hub APIs, Resolvers, and Pages — over 5-minute fixed windows. On an anonymous account the API bucket is 500 calls per IP; the Resolver bucket is 3,000. A script that calls <code>/api/models</code> is spending the smallest budget when the same data can often be fetched from a Resolver URL. The headers are IETF draft v9 <code>RateLimit</code> / <code>RateLimit-Policy</code> — not <code>X-RateLimit-*</code>, and not <code>Retry-After</code> as the primary signal.</p>
+
+<h2>Three buckets, three ceilings</h2>
+<p class="answer">The buckets are defined by URL path. Hub APIs are anything under <code>/api/</code> — model search, repo creation, user management. Resolvers are URLs containing <code>/resolve/</code> — the endpoint that serves files to libraries like transformers and vLLM. Pages are the web pages on huggingface.co. The limits differ by roughly an order of magnitude, and they are enforced independently.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Plan</th><th>API</th><th>Resolvers</th><th>Pages</th></tr></thead>
+<tbody>
+<tr><td>Anonymous (per IP)</td><td>500</td><td>3,000</td><td>100</td></tr>
+<tr><td>Free user</td><td>1,000</td><td>5,000</td><td>200</td></tr>
+<tr><td>PRO</td><td>2,500</td><td>12,000</td><td>400</td></tr>
+<tr><td>Team</td><td>3,000</td><td>20,000</td><td>400</td></tr>
+<tr><td>Enterprise</td><td>6,000</td><td>50,000</td><td>600</td></tr>
+<tr><td>Enterprise Plus</td><td>10,000</td><td>100,000</td><td>1,000</td></tr>
+<tr><td>Enterprise Plus + higher limits</td><td>100,000</td><td>500,000</td><td>10,000</td></tr>
+</tbody>
+</table>
+</div>
+<p>All quotas are calculated over <strong>5-minute fixed windows</strong>. Bursts inside a window are tolerated — the limit is the total, not a per-second rate. There is a Billing page gauge with three bars, one per bucket, that turns red in real time when you exceed one.</p>
+
+<h2>Anonymous users share a per-IP bucket</h2>
+<p class="answer">Anonymous callers are limited to 500 API calls per 5 minutes <em>per IP address</em>. Multiple people behind the same corporate NAT or shared IP share that one bucket. Five developers on the same office network get 100 API calls each, not 500 each. This is one of the most common causes of surprise 429s — the number looks fine in isolation and the environment is what makes it wrong.</p>
+<p>The first fix the docs name is not a rate problem: <strong>pass a token</strong>. A free account with an <code>HF_TOKEN</code> raises the API bucket from 500 to 1,000 and the Resolver bucket from 3,000 to 5,000 — and makes the limit yours instead of shared with everyone on your network.</p>
+
+<h2>The API bucket is the smallest — and the one everyone calls</h2>
+<p class="answer">A script that lists models, checks metadata, or polls repo status is spending the 500-or-1,000 API bucket. Resolver calls are five to six times higher. The documented mitigation is to replace Hub API calls with Resolver calls whenever possible — not to wait longer, not to upgrade first. Resolver limits are the highest because the infrastructure is optimised for file serving.</p>
+<pre><code>// API bucket — 500 / 5 min anonymous
+GET /api/models?search=llama
+
+// Resolver bucket — 3,000 / 5 min anonymous
+GET /models/org/repo/resolve/main/config.json
+
+// same information, 6x the budget</code></pre>
+
+<h2>The headers are IETF draft v9, not X-RateLimit</h2>
+<p class="answer">Hugging Face implements the IETF draft <code>draft-ietf-httpapi-ratelimit-headers</code> (version 9). The <code>RateLimit</code> header carries a structured field: a quoted bucket name, a remaining count, and the seconds until reset. The <code>RateLimit-Policy</code> header carries the policy itself. A wrapper that looks for <code>X-RateLimit-Remaining</code> or <code>X-RateLimit-Reset</code> finds nothing.</p>
+<pre><code>HTTP/1.1 200 OK
+RateLimit: "api";r=487;t=213
+RateLimit-Policy: "fixed window";"api";q=500;w=300
+
+// after the limit is hit
+HTTP/1.1 429 Too Many Requests
+RateLimit: "api";r=0;t=55
+RateLimit-Policy: "fixed window";"api";q=500;w=300</code></pre>
+<p>The bucket name in the header tells you which of the three limits you are reading. The same response headers are returned on every request, not only on the 429 — so a wrapper can read <code>r</code> and <code>t</code> before the limit fires.</p>
+
+<h2>Retry-After is not the primary signal</h2>
+<p class="answer">The <code>huggingface_hub</code> library added standard <code>Retry-After</code> support in a later release, but <code>parse_ratelimit_headers</code> takes precedence when both are present. A wrapper that reads only <code>Retry-After</code> may see nothing on a 429 where the <code>RateLimit</code> header is present — the same failure shape as Pinecone, Airtable, and the quota wall, but with a structured header instead of a missing one.</p>
+
+<h2>Retry logic that reads the structured field</h2>
+<p class="answer">Since <code>huggingface_hub</code> 1.2.0 the SDK parses the <code>RateLimit</code> header on a 429, extracts the exact seconds until reset from <code>t=</code>, and waits that duration before retrying. <code>max_retries</code> defaults to 5 and <code>base_wait_time</code> defaults to 1 second. For a custom client, parse <code>t=</code> rather than looking for a <code>Retry-After</code> header.</p>
+<pre><code>// Node.js — parse t= from the RateLimit header
+async function hfCall(fn, attempt = 0) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err?.status !== 429 || attempt >= 5) throw err;
+
+    const rl = err?.headers?.['ratelimit'] || '';
+    // RateLimit: "api";r=0;t=55
+    const t = /t=(\d+)/.exec(rl);
+    const wait = t ? Number(t[1]) : 30;
+
+    await new Promise(r =&gt; setTimeout(r, wait * 1000 + Math.random() * 1000));
+    return hfCall(fn, attempt + 1);
+  }
+}</code></pre>
+
+<h2>Organization limits are per member</h2>
+<p class="answer">For organizations, rate limits are applied individually to each member, not shared. An Enterprise organization with 6,000 API calls per 5 minutes gives each of its ten members their own 6,000 budget — 60,000 total, not 6,000 pooled. This is the opposite of the MongoDB Atlas pattern, where the organization shares one bucket. Reading one vendor's model and assuming the next vendor uses the same one is how a script gets throttled.</p>
+
+<h2>Undocumented action limits</h2>
+<p class="answer">Beyond the three buckets, Hugging Face enforces limits on specific actions — repo creation, repo commits, discussions and comments, moderation actions. The docs state these are not currently documented because they change over time more often. A script that hits a 429 creating repos is hitting a limit that has no published number and no published header bucket.</p>
+
+<h2>The escape hatch</h2>
+<p class="answer">Pass an <code>HF_TOKEN</code> — the docs name this as the number one cause of unexpected 429s. Spread requests over longer periods. Replace Hub API calls with Resolver calls wherever possible. Upgrade to PRO, Team, or Enterprise. For organization members hitting their individual limit, the per-member design means the fix is not "give the org more budget" — it is "give the heavy user a higher seat".</p>
+
+<h2>The one-sentence answer</h2>
+<p class="answer">Hugging Face enforces three separate buckets over 5-minute windows — 500 API calls, 3,000 Resolver calls, and 100 Page calls per IP for anonymous users — with IETF <code>RateLimit</code> headers instead of <code>X-RateLimit-*</code> or <code>Retry-After</code>, and the API bucket is the smallest one every script calls.</p>
+</article>
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="huggingface/data.json">data.json</a></p>
+<p class="footer-note">Last verified 2026-12-14 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
