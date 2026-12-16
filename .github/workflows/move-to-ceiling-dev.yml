@@ -1,0 +1,74 @@
+name: Move URLs to theceiling.dev
+
+on:
+  push:
+    paths:
+      - '.github/workflows/move-to-ceiling-dev.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rewrite URLs, fix IndexNow, add CNAME
+        run: |
+          python3 <<'PY'
+          import pathlib
+
+          OLD = 'https://api-ceilings.github.io/theceiling'
+          NEW = 'https://theceiling.dev'
+          SKIP_DIRS = {'.git'}
+
+          updated = []
+          for p in sorted(pathlib.Path('.').rglob('*')):
+              if not p.is_file():
+                  continue
+              if any(part in SKIP_DIRS for part in p.parts):
+                  continue
+              if p.suffix.lower() not in {'.html', '.xml', '.txt', '.yml', '.yaml', '.json', '.webmanifest', '.md'}:
+                  continue
+              try:
+                  text = p.read_text(encoding='utf-8')
+              except Exception:
+                  continue
+              if OLD in text:
+                  p.write_text(text.replace(OLD, NEW), encoding='utf-8')
+                  updated.append(str(p))
+                  print(f"URL: {p}")
+
+          # IndexNow workflow: HOST and keyLocation
+          wf = pathlib.Path('.github/workflows/indexnow.yml')
+          if wf.exists():
+              t = wf.read_text(encoding='utf-8')
+              t2 = t.replace('HOST="api-ceilings.github.io"', 'HOST="theceiling.dev"')
+              t2 = t2.replace('--arg keyloc "https://${HOST}/theceiling/${KEY}.txt"',
+                              '--arg keyloc "https://${HOST}/${KEY}.txt"')
+              if t2 != t:
+                  wf.write_text(t2, encoding='utf-8')
+                  print(f"WF:  {wf}")
+
+          # CNAME file — one line, no trailing newline
+          cname = pathlib.Path('CNAME')
+          cname.write_text('theceiling.dev', encoding='utf-8')
+          print("CNAME: written")
+
+          print()
+          print(f"Total URL-updated files: {len(updated)}")
+          PY
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --staged --quiet; then
+            echo "Nothing to commit."
+          else
+            git commit -m "Move all URLs to theceiling.dev + add CNAME"
+            git push
+          fi
