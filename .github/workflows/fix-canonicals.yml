@@ -27,7 +27,10 @@ jobs:
           for p in sorted(pathlib.Path('.').rglob('*')):
               if not p.is_file():
                   continue
-              if '.git' in p.parts:
+              # Skip .git and .github — the workflow file must not be
+              # modified (GITHUB_TOKEN cannot push workflow changes
+              # without a `workflows` permission)
+              if '.git' in p.parts or '.github' in p.parts:
                   continue
               if p.suffix.lower() not in {'.html', '.xml', '.txt', '.yml', '.yaml', '.json', '.webmanifest', '.md'}:
                   continue
@@ -53,5 +56,6 @@ jobs:
             echo "Nothing to commit — already fixed"
           else
             git commit -m "Fix canonicals: point all URLs to theceiling.dev"
-            git push
+            git checkout -B main
+            git push -u origin main
           fi
