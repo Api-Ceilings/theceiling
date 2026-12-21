@@ -1,0 +1,57 @@
+name: Fix canonical tags to theceiling.dev
+
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-canonicals.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rewrite every old URL to theceiling.dev
+        run: |
+          python3 <<'PY'
+          import pathlib
+
+          OLD = 'https://api-ceilings.github.io/theceiling'
+          NEW = 'https://theceiling.dev'
+
+          updated = []
+          for p in sorted(pathlib.Path('.').rglob('*')):
+              if not p.is_file():
+                  continue
+              if '.git' in p.parts:
+                  continue
+              if p.suffix.lower() not in {'.html', '.xml', '.txt', '.yml', '.yaml', '.json', '.webmanifest', '.md'}:
+                  continue
+              try:
+                  text = p.read_text(encoding='utf-8')
+              except Exception:
+                  continue
+              if OLD in text:
+                  p.write_text(text.replace(OLD, NEW), encoding='utf-8')
+                  updated.append(str(p))
+                  print(f"DONE {p}")
+
+          print()
+          print(f"Total files updated: {len(updated)}")
+          PY
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --staged --quiet; then
+            echo "Nothing to commit — already fixed"
+          else
+            git commit -m "Fix canonicals: point all URLs to theceiling.dev"
+            git push
+          fi
