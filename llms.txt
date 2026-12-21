@@ -6,42 +6,42 @@ The archive is built for developers who hit a rate limit and need the number, th
 
 ## APIs
 
-- [OpenAI](https://api-ceilings.github.io/theceiling/openai.html): 5,000–30,000 RPM by tier. 503 `server_is_overloaded` + the 50%/15min ramp rule. Last verified 2026-11-04.
-- [Anthropic](https://api-ceilings.github.io/theceiling/anthropic.html): Spend-cap 429 plus TPM/RPM limits by tier. Last verified 2026-11-08.
-- [Stripe](https://api-ceilings.github.io/theceiling/stripe.html): 100 RPS live / 25 RPS test, five rate axes, one lock timeout. Last verified 2026-11-09.
-- [GitHub](https://api-ceilings.github.io/theceiling/github.html): 5,000/hr authenticated, 60/hr unauthenticated, 15,000/hr per GitHub App installation. Last verified 2026-11-10.
-- [AWS S3](https://api-ceilings.github.io/theceiling/aws-s3.html): No fixed ceiling. 503 SlowDown has no Retry-After. Last verified 2026-11-11.
-- [Twilio](https://api-ceilings.github.io/theceiling/twilio.html): 100 concurrent REST requests per account. Five 429 codes, only one safe to retry. Last verified 2026-11-11.
-- [Slack](https://api-ceilings.github.io/theceiling/slack.html): A 2025 change made one method 3,300× slower. Last verified 2026-11-11.
-- [Discord](https://api-ceilings.github.io/theceiling/discord.html): 429s fund the ban. 10,000 invalid requests in 10 minutes triggers a Cloudflare ban. Last verified 2026-11-11.
-- [SendGrid](https://api-ceilings.github.io/theceiling/sendgrid.html): No published numeric table. IP warm-up is the real ceiling. Last verified 2026-11-12.
-- [Firestore](https://api-ceilings.github.io/theceiling/firestore.html): RESOURCE_EXHAUSTED has two meanings. Hot-spot contention is one. Last verified 2026-11-28.
-- [Vercel](https://api-ceilings.github.io/theceiling/vercel.html): ~150 named limits. Retry-After is sized to the request, not a fixed window. Last verified 2026-12-03.
-- [Supabase](https://api-ceilings.github.io/theceiling/supabase.html): 60 direct connections on the free tier. Port 6543 breaks prepared statements. Last verified 2026-12-04.
-- [Cloudflare](https://api-ceilings.github.io/theceiling/cloudflare.html): 1,200 requests per 5 minutes. The penalty box blocks the API and the dashboard together. Last verified 2026-12-05.
-- [Firebase](https://api-ceilings.github.io/theceiling/firebase.html): Four products, four ceilings. Realtime Database allows 200,000 simultaneous connections — Spark caps at 100. Last verified 2026-12-06.
-- [Notion](https://api-ceilings.github.io/theceiling/notion.html): A fixed 180-request budget per 60-second window, not 3 requests per second. A 429 with reason `public_api_request_blocked` must not be retried. Last verified 2026-12-06.
-- [Airtable](https://api-ceilings.github.io/theceiling/airtable.html): Two stacked lanes — 5 requests/sec per base and 50 requests/sec per token across all bases. A 429 has no Retry-After header; the documented penalty is a fixed 30-second wait. Last verified 2026-12-06.
-- [Shopify](https://api-ceilings.github.io/theceiling/shopify.html): A 40-request bucket leaking at 2/sec, not a 2/sec ceiling. Retry-After is a float — `parseInt(0.5)` truncates to 0. REST and GraphQL have separate buckets. Last verified 2026-12-06.
-- [Auth0](https://api-ceilings.github.io/theceiling/auth0.html): Burst and sustained limits stack. `X-RateLimit-Remaining` only reports the sustained bucket. Free Management API burst is 2 requests. Last verified 2026-12-08.
-- [AWS Lambda](https://api-ceilings.github.io/theceiling/aws-lambda.html): Limits concurrent executions, not RPM. Default 1,000 concurrency per region. A 10-second function at 1,000 concurrency handles 6,000 RPM. Async 429 retries for up to 6 hours; sync 429 returns immediately. Last verified 2026-12-08.
-- [MongoDB Atlas](https://api-ceilings.github.io/theceiling/mongodb-atlas.html): No account-wide limit. One token bucket per endpoint set and scope — Organization Settings capacity 10, Cluster Log Monitoring capacity 10,000. 429 returns `RATE_LIMITED_TOKEN_BUCKET` and the headers may be absent. Last verified 2026-12-08.
-- [Algolia](https://api-ceilings.github.io/theceiling/algolia.html): Search rate limit defaults to 0 (unlimited) and is configured per API key, enforced per server in the cluster. Indexing 429 is a separate failure — 10,000 ops per unit, 5,000 pending, rejections above 500 pending on costly operations. Retrying an indexing 429 makes it worse. Last verified 2026-12-10.
-- [Mapbox](https://api-ceilings.github.io/theceiling/mapbox.html): Two geocoding endpoints with opposite caching rules — `/mapbox.places` forbids permanent storage and caching causes 429s, `/mapbox.places-permanent` allows it but returns 403 until Mapbox approves the account. No single rate limit; every endpoint has its own per-token counter. Last verified 2026-12-10.
-- [Pinecone](https://api-ceilings.github.io/theceiling/pinecone.html): Two query read unit limits enforced separately — 2,000 RU/s per namespace and 2,000 RU/s per index. Raising one without the other leaves the effective ceiling unchanged. Data-plane 429s do not reliably carry Retry-After; missing means unknown, not zero. gRPC returns RESOURCE_EXHAUSTED instead of 429. Last verified 2026-12-12.
-- [Replicate](https://api-ceilings.github.io/theceiling/replicate.html): 600 prediction creates per minute, 3,000 requests per minute on all other endpoints. The 429 puts the reset time inside the body as prose — "resets in ~30s" — with no documented Retry-After header. Two ceilings are not in the table: a low-credit throttle at 1 request per second and 6 per minute, and per-model queue limits. Last verified 2026-12-12.
-- [Hugging Face](https://api-ceilings.github.io/theceiling/huggingface.html): Three separate buckets over 5-minute fixed windows — Hub APIs, Resolvers, Pages. Anonymous: 500 API / 3,000 Resolver / 100 Pages per IP (shared per IP). Free user: 1,000 / 5,000 / 200. Headers are IETF draft v9 `RateLimit` / `RateLimit-Policy`, not X-RateLimit-*. Organization limits are per member, not shared. Last verified 2026-12-14.
+- [OpenAI](https://theceiling.dev/openai.html): 5,000–30,000 RPM by tier. 503 `server_is_overloaded` + the 50%/15min ramp rule. Last verified 2026-11-04.
+- [Anthropic](https://theceiling.dev/anthropic.html): Spend-cap 429 plus TPM/RPM limits by tier. Last verified 2026-11-08.
+- [Stripe](https://theceiling.dev/stripe.html): 100 RPS live / 25 RPS test, five rate axes, one lock timeout. Last verified 2026-11-09.
+- [GitHub](https://theceiling.dev/github.html): 5,000/hr authenticated, 60/hr unauthenticated, 15,000/hr per GitHub App installation. Last verified 2026-11-10.
+- [AWS S3](https://theceiling.dev/aws-s3.html): No fixed ceiling. 503 SlowDown has no Retry-After. Last verified 2026-11-11.
+- [Twilio](https://theceiling.dev/twilio.html): 100 concurrent REST requests per account. Five 429 codes, only one safe to retry. Last verified 2026-11-11.
+- [Slack](https://theceiling.dev/slack.html): A 2025 change made one method 3,300× slower. Last verified 2026-11-11.
+- [Discord](https://theceiling.dev/discord.html): 429s fund the ban. 10,000 invalid requests in 10 minutes triggers a Cloudflare ban. Last verified 2026-11-11.
+- [SendGrid](https://theceiling.dev/sendgrid.html): No published numeric table. IP warm-up is the real ceiling. Last verified 2026-11-12.
+- [Firestore](https://theceiling.dev/firestore.html): RESOURCE_EXHAUSTED has two meanings. Hot-spot contention is one. Last verified 2026-11-28.
+- [Vercel](https://theceiling.dev/vercel.html): ~150 named limits. Retry-After is sized to the request, not a fixed window. Last verified 2026-12-03.
+- [Supabase](https://theceiling.dev/supabase.html): 60 direct connections on the free tier. Port 6543 breaks prepared statements. Last verified 2026-12-04.
+- [Cloudflare](https://theceiling.dev/cloudflare.html): 1,200 requests per 5 minutes. The penalty box blocks the API and the dashboard together. Last verified 2026-12-05.
+- [Firebase](https://theceiling.dev/firebase.html): Four products, four ceilings. Realtime Database allows 200,000 simultaneous connections — Spark caps at 100. Last verified 2026-12-06.
+- [Notion](https://theceiling.dev/notion.html): A fixed 180-request budget per 60-second window, not 3 requests per second. A 429 with reason `public_api_request_blocked` must not be retried. Last verified 2026-12-06.
+- [Airtable](https://theceiling.dev/airtable.html): Two stacked lanes — 5 requests/sec per base and 50 requests/sec per token across all bases. A 429 has no Retry-After header; the documented penalty is a fixed 30-second wait. Last verified 2026-12-06.
+- [Shopify](https://theceiling.dev/shopify.html): A 40-request bucket leaking at 2/sec, not a 2/sec ceiling. Retry-After is a float — `parseInt(0.5)` truncates to 0. REST and GraphQL have separate buckets. Last verified 2026-12-06.
+- [Auth0](https://theceiling.dev/auth0.html): Burst and sustained limits stack. `X-RateLimit-Remaining` only reports the sustained bucket. Free Management API burst is 2 requests. Last verified 2026-12-08.
+- [AWS Lambda](https://theceiling.dev/aws-lambda.html): Limits concurrent executions, not RPM. Default 1,000 concurrency per region. A 10-second function at 1,000 concurrency handles 6,000 RPM. Async 429 retries for up to 6 hours; sync 429 returns immediately. Last verified 2026-12-08.
+- [MongoDB Atlas](https://theceiling.dev/mongodb-atlas.html): No account-wide limit. One token bucket per endpoint set and scope — Organization Settings capacity 10, Cluster Log Monitoring capacity 10,000. 429 returns `RATE_LIMITED_TOKEN_BUCKET` and the headers may be absent. Last verified 2026-12-08.
+- [Algolia](https://theceiling.dev/algolia.html): Search rate limit defaults to 0 (unlimited) and is configured per API key, enforced per server in the cluster. Indexing 429 is a separate failure — 10,000 ops per unit, 5,000 pending, rejections above 500 pending on costly operations. Retrying an indexing 429 makes it worse. Last verified 2026-12-10.
+- [Mapbox](https://theceiling.dev/mapbox.html): Two geocoding endpoints with opposite caching rules — `/mapbox.places` forbids permanent storage and caching causes 429s, `/mapbox.places-permanent` allows it but returns 403 until Mapbox approves the account. No single rate limit; every endpoint has its own per-token counter. Last verified 2026-12-10.
+- [Pinecone](https://theceiling.dev/pinecone.html): Two query read unit limits enforced separately — 2,000 RU/s per namespace and 2,000 RU/s per index. Raising one without the other leaves the effective ceiling unchanged. Data-plane 429s do not reliably carry Retry-After; missing means unknown, not zero. gRPC returns RESOURCE_EXHAUSTED instead of 429. Last verified 2026-12-12.
+- [Replicate](https://theceiling.dev/replicate.html): 600 prediction creates per minute, 3,000 requests per minute on all other endpoints. The 429 puts the reset time inside the body as prose — "resets in ~30s" — with no documented Retry-After header. Two ceilings are not in the table: a low-credit throttle at 1 request per second and 6 per minute, and per-model queue limits. Last verified 2026-12-12.
+- [Hugging Face](https://theceiling.dev/huggingface.html): Three separate buckets over 5-minute fixed windows — Hub APIs, Resolvers, Pages. Anonymous: 500 API / 3,000 Resolver / 100 Pages per IP (shared per IP). Free user: 1,000 / 5,000 / 200. Headers are IETF draft v9 `RateLimit` / `RateLimit-Policy`, not X-RateLimit-*. Organization limits are per member, not shared. Last verified 2026-12-14.
 
 ## Trap pages
 
 Each trap page leads with a distinction the primary docs bury — not a tier table.
 
-- [GitHub secondary rate limit](https://api-ceilings.github.io/theceiling/github-secondary-rate-limit.html): Secondary means concurrency, not request count. Retry-After is in seconds, not milliseconds. Last verified 2026-12-05.
-- [Stripe lock_timeout](https://api-ceilings.github.io/theceiling/stripe-lock-timeout.html): A 429 with no Stripe-Rate-Limited-Reason header is a lock timeout. Serialize writes per object, do not back off. Last verified 2026-12-05.
-- [Cloudflare penalty box](https://api-ceilings.github.io/theceiling/cloudflare-mitigation-timeout.html): A 5-minute block on the API and the dashboard together. Headers are IETF structured fields, not X-RateLimit-*. Last verified 2026-12-05.
-- [Supabase 6543](https://api-ceilings.github.io/theceiling/supabase-prepared-statements.html): Port 6543 is transaction mode. Prepared statements fail when the backend connection changes. Last verified 2026-12-05.
-- [quota_exceeded](https://api-ceilings.github.io/theceiling/quota-exceeded.html): A quota wall clears on a billing boundary, not a clock. Anthropic `enforced_spend_limit_reached`, OpenAI `insufficient_quota`, Gemini `quota_exceeded` all return 429 with no useful Retry-After. The correct backoff is zero. Last verified 2026-12-07.
-- [Concurrency cap retries](https://api-ceilings.github.io/theceiling/concurrency-cap-retries.html): A concurrency cap counts requests in flight, not requests per second. Backoff makes it worse because retries keep holding the slots. The only fix is a semaphore sized at or below the cap. Last verified 2026-12-09.
+- [GitHub secondary rate limit](https://theceiling.dev/github-secondary-rate-limit.html): Secondary means concurrency, not request count. Retry-After is in seconds, not milliseconds. Last verified 2026-12-05.
+- [Stripe lock_timeout](https://theceiling.dev/stripe-lock-timeout.html): A 429 with no Stripe-Rate-Limited-Reason header is a lock timeout. Serialize writes per object, do not back off. Last verified 2026-12-05.
+- [Cloudflare penalty box](https://theceiling.dev/cloudflare-mitigation-timeout.html): A 5-minute block on the API and the dashboard together. Headers are IETF structured fields, not X-RateLimit-*. Last verified 2026-12-05.
+- [Supabase 6543](https://theceiling.dev/supabase-prepared-statements.html): Port 6543 is transaction mode. Prepared statements fail when the backend connection changes. Last verified 2026-12-05.
+- [quota_exceeded](https://theceiling.dev/quota-exceeded.html): A quota wall clears on a billing boundary, not a clock. Anthropic `enforced_spend_limit_reached`, OpenAI `insufficient_quota`, Gemini `quota_exceeded` all return 429 with no useful Retry-After. The correct backoff is zero. Last verified 2026-12-07.
+- [Concurrency cap retries](https://theceiling.dev/concurrency-cap-retries.html): A concurrency cap counts requests in flight, not requests per second. Backoff makes it worse because retries keep holding the slots. The only fix is a semaphore sized at or below the cap. Last verified 2026-12-09.
 
 ## Notes
 
