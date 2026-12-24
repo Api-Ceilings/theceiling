@@ -48,6 +48,8 @@
 <p class="answer">Twilio's REST API returns 20429 when more than 100 in-flight requests are open per account. The metric is simultaneous requests, not requests per second. A slow request holds its slot for its full duration — reducing the request rate while keeping slow requests in flight does not reduce concurrency.</p>
 <p>This is why longer backoff fails. A retry loop that waits and retries every client in lockstep re-arrives at the concurrency wall at the same moment. The fix is a semaphore or bounded queue, not a sleep.</p>
 
+<div class="trap-link" style="font-size:.9rem;padding:.6rem .8rem;background:var(--accent-soft);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;margin:0 0 1.5rem">Got a concurrency 429 that backoff cannot clear? That is the <a href="concurrency-cap-retries.html" style="color:var(--accent);text-decoration:none;font-weight:600">concurrency-cap trap</a> — retries hold the slot, so backoff makes it worse.</div>
+
 <h2>The five 429 codes</h2>
 <p class="answer">Twilio returns HTTP 429 on five different limits, each with its own error code in the response body. Only error 20429 on the core REST API is safe to retry — the request was never processed, so retrying has zero side effects. The other four require architectural changes.</p>
 <div class="table-wrap">
@@ -102,12 +104,20 @@ async function twilioCall(fn) {
 <h2>SMS throughput is a separate axis</h2>
 <p class="answer">Messages per second is a distinct limit from REST API concurrency. US long codes start at 1 MPS unverified, reach ~75 MPS at high trust; toll-free starts at 3 MPS pre-verification, up to 100 post-verification; short codes support 100+ MPS. Overflow is queued, not throttled — it does not return 429.</p>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>The official Twilio SDKs (Python, Node, Ruby, Java) have built-in retry for 429 and 5xx via the <code>MaxRetry</code> config.</b> Default is 0 retries — you have to enable it. When enabled, the SDK retries with exponential backoff and honours <code>retry-after</code>. The critical caveat: the SDK retries ALL 429 codes, including the non-retryable Verify 429 and 51202/60245/31206 — it does not distinguish by error code. If you enable SDK retry, add your own guard that skips retry for the non-20429 codes. Version: twilio-python v9+, twilio-node v5+.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Header: <code>Twilio-Concurrent-Requests</code> on every REST response.</b> Console: <code>console.twilio.com → Account → Usage → API calls</code> shows historical call counts, not live concurrency. There is no endpoint that returns your current concurrency limit — the header is the live signal; the default (100) and any raised limit are set by Support. Check usage alerts in the console for threshold notifications.</p>
+
 <h2>The one-sentence answer</h2>
 <p class="answer">Twilio's 429 means one of five limits, and only 20429 on the core REST API is safe to retry — cap concurrency with a semaphore and watch Twilio-Concurrent-Requests, not backoff.</p>
 </article>
 <footer>
 <p><a href="index.html">← All APIs</a> · <a href="twilio/data.json">data.json</a></p>
-<p class="footer-note">Last verified 2026-11-11 · Every number dated · Every error shape verbatim</p>
+<p>Source: <a href="https://www.twilio.com/docs/usage/api">Twilio — REST API docs</a> · <a href="https://www.twilio.com/docs/usage/requests-to-twilio">Rate limits</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p class="footer-note">Last verified 2026-11-11 · Every number dated · Every error shape verbatim · <a href="concurrency-cap-retries.html">concurrency trap</a></p>
 </footer>
 </main>
 <script src="assets/ceiling.js" defer></script>
