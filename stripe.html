@@ -7,7 +7,6 @@
 <title>Stripe Rate Limits — 5 types of 429, by header</title>
 <meta name="description" content="Stripe returns 5 different 429s. The Stripe-Rate-Limited-Reason header tells you which. 100 req/sec live, 25 test, 50 concurrent. Verified 2026-12-22.">
 <link rel="canonical" href="https://theceiling.dev/stripe.html">
-<!-- Open Graph -->
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://theceiling.dev/stripe.html">
 <meta property="og:title" content="Stripe Rate Limits — 5 types of 429, by header">
@@ -16,7 +15,6 @@
 <meta property="og:image" content="https://theceiling.dev/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Stripe Rate Limits — 5 types of 429, by header">
 <meta name="twitter:description" content="Which of the 5 Stripe 429s do you have? The header tells you.">
@@ -155,6 +153,10 @@ li{margin:.35rem 0;font-size:.95rem}
 font-size:.8rem;color:var(--muted);line-height:1.7}
 .foot a{color:var(--muted)}
 .src{font-size:.8rem;color:var(--muted);margin:-.5rem 0 1.5rem}
+.correction-banner{background:var(--accent-soft);border-left:3px solid var(--accent);padding:.7rem 1rem;margin:0 0 1.5rem;font-size:.9rem;border-radius:0 4px 4px 0}
+.correction-banner b{color:var(--accent)}
+.trap-link{font-size:.9rem;padding:.6rem .8rem;background:var(--accent-soft);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;margin:0 0 1.5rem}
+.trap-link a{color:var(--accent);text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
@@ -162,6 +164,8 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <div class="wrap">
 
 <nav><a href="index.html">The Ceiling</a> / Stripe</nav>
+
+<div class="correction-banner"><b>Corrected 2026-12-22:</b> Earlier versions said Stripe sends a <code>Retry-After</code> header. It does not. Stripe documents <code>Stripe-Rate-Limited-Reason</code> and exponential backoff; no <code>Retry-After</code> is promised or documented.</div>
 
 <h1>Stripe Rate Limits: 5 Types of 429, by Header</h1>
 
@@ -190,6 +194,8 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <div class="note warn">
 <strong>The expensive one.</strong> A 429 with no <code>Stripe-Rate-Limited-Reason</code> header is not a rate limit at all. Any retry loop that treats all 429s the same will back off on a lock timeout (which should be retried quickly) and will fail to slow down on a global-concurrency 429 (which needs fewer simultaneous requests, not a longer wait).
 </div>
+
+<div class="trap-link">Got a 429 with no <code>Stripe-Rate-Limited-Reason</code> header? That is the <a href="stripe-lock-timeout.html">lock_timeout trap</a> — serialize writes per object, do not back off. Exponential backoff converts a millisecond failure into a multi-second latency spike.</div>
 
 <h2>Rate limits by scope</h2>
 <p class="answer"><b>Stripe's global API limit is 100 requests per second per account in live mode and 25 in test mode.</b> Most individual API endpoints allow 25 requests per second, counted in addition to the global limit. A default global concurrency limit of 50 in-progress requests also applies to standard live-mode traffic. Higher limits are available on request through Stripe Support.</p>
@@ -251,6 +257,12 @@ def call(method, url, headers, max_retries=5, **kw):
 
     raise RuntimeError("retries exhausted")</code></pre>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>The official Stripe SDKs (<code>stripe-python</code>, <code>stripe-node</code>, etc.) retry lock-timeout 429s automatically but NOT rate-limit 429s.</b> The distinction is in the SDK's internal error handling — a lock-timeout 429 raises a <code>RateLimitError</code> with no reason header; a rate-limit 429 also raises <code>RateLimitError</code> but the SDK does not retry it. Control with <code>max_network_retries</code> (default varies by SDK version — check yours). Set to <code>0</code> to disable entirely and handle retry yourself. There is no <code>Retry-After</code> to honour — cap the delay yourself. Version: stripe-python v8+, stripe-node v17+.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Dashboard: <code>dashboard.stripe.com/developers</code> → API activity, and <code>dashboard.stripe.com/developers/logs</code> for request-level detail.</b> Stripe does not expose a dedicated rate-limit-counter endpoint — the global limits (100/s live, 25/s test, 50 concurrent) are the default, and higher limits are account-specific. Stripe sends <code>Stripe-Rate-Limited-Reason</code> only on 429s, not on every response — there is no live header-based counter. The dashboard is the authoritative surface for account-level rate-limit activity.</p>
+
 <h2>One escape hatch</h2>
 <p class="answer"><b>Every rate-limited call is an opportunity to ask whether it needed to be synchronous.</b> Stripe's own recommendation for analytics and migration workloads is to control the request rate on the client, not to raise it on the server. If you find yourself hitting <code>global-rate</code> at 100/s, the answer is usually batching or a queue — not a support ticket. For genuinely high-traffic products, Stripe raises limits on request; for the rest, the fix is on your side of the wire.</p>
 
@@ -258,8 +270,8 @@ def call(method, url, headers, max_retries=5, **kw):
 <p><b>What this is.</b> A dated record of Stripe's published API rate limits, error shapes, and retry behaviour. Numbers are copied verbatim from Stripe's own documentation on the date shown. This page does not track you, does not ask for your email, and does not sell anything.</p>
 <p><b>Corrected 2026-12-22:</b> Earlier versions of this page said Stripe sends a <code>Retry-After</code> header. It does not. Stripe documents <code>Stripe-Rate-Limited-Reason</code> and exponential backoff; no <code>Retry-After</code> is promised or documented.</p>
 <p>Source: <a href="https://docs.stripe.com/rate-limits">docs.stripe.com/rate-limits</a><br>
-Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> — corrections are the point.</p>
-<p><a href="index.html">← All APIs</a> · <a href="openai.html">OpenAI</a> · <a href="anthropic.html">Anthropic</a></p>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p><a href="index.html">← All APIs</a> · <a href="openai.html">OpenAI</a> · <a href="anthropic.html">Anthropic</a> · <a href="stripe-lock-timeout.html">lock_timeout trap</a></p>
 </div>
 
 </div>
