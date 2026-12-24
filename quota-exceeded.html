@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>quota_exceeded: waiting is the bug</title>
-<meta name="description" content="A quota_exceeded 429 is not a rate limit. It clears on a billing boundary, not a clock. Four vendors, one trap, zero seconds of backoff that helps. Verified December 7, 2026.">
+<meta name="description" content="A quota_exceeded 429 is not a rate limit. It clears on a billing boundary, not a clock. Four vendors, one trap, zero seconds of backoff that helps. Verified December 24, 2026.">
 <link rel="canonical" href="https://theceiling.dev/quota-exceeded.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="quota_exceeded: waiting is the bug">
-<meta property="og:description" content="A quota_exceeded 429 clears on a billing boundary, not a clock. Verified December 7, 2026.">
+<meta property="og:description" content="A quota_exceeded 429 clears on a billing boundary, not a clock. Verified December 24, 2026.">
 <meta property="og:url" content="https://theceiling.dev/quota-exceeded.html">
 <link rel="stylesheet" href="assets/style.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  "dateModified": "2026-12-07",
+  "dateModified": "2026-12-24",
   "mainEntity": [
     {"@type":"Question","name":"What does quota_exceeded mean on a 429?","acceptedAnswer":{"@type":"Answer","text":"quota_exceeded means the account has hit a billing boundary — a prepaid credit balance, a monthly spend cap, or a daily quota — not a request-rate limit. The status code is 429, the same as a rate limit, but the reset condition is a billing event or a long window, not a Retry-After interval. Backoff does not fix it."}},
     {"@type":"Question","name":"Why doesn't waiting fix a quota_exceeded 429?","acceptedAnswer":{"@type":"Answer","text":"Because the clock that clears a quota wall is not the clock a retry wrapper reads. A rate-limit 429 clears in seconds and carries Retry-After. A quota_exceeded 429 clears when credits are added, when a limit is raised, or when a monthly or daily period resets — days or hours later. Retrying at any interval shorter than that reset re-hits the same wall."}},
@@ -40,7 +40,7 @@
 <div class="hero">
   <div class="number">0s</div>
   <div class="scope">The correct backoff for a quota_exceeded 429 · it is not a rate limit</div>
-  <div class="verified">Last verified: <time datetime="2026-12-07">2026-12-07</time></div>
+  <div class="verified">Last verified: <time datetime="2026-12-24">2026-12-24</time></div>
 </div>
 
 <p class="lede">A <code>quota_exceeded</code> 429 is the same status code as a rate limit and the opposite failure. A rate limit clears in seconds and tells you when. A quota wall clears on a billing boundary — a credit top-up, a limit raise, a monthly or daily reset. A retry wrapper that reads only the status code will treat both as "wait and try again," and one of those waits is measured in days.</p>
@@ -97,35 +97,40 @@ Content-Type: application/json
 <p class="answer">A missing <code>Retry-After</code> header is ambiguous. It can mean a quota wall (Anthropic, OpenAI), a fixed documented penalty (Airtable, 30 seconds), a structured-field replacement the wrapper is not parsing (Cloudflare), or a float value in the body (Discord). The absence of the header is a signal to read the body, not a conclusion about which failure it is.</p>
 
 <h2>Retry logic that stops</h2>
-<p class="answer">Check the header first — it is cheaper than parsing the body. A 429 with no <code>Retry-After</code> header is suspicious by default. If the body then names a quota or spend limit, it is a terminal wall. If the body names a rate limit, it is just missing a header and can be retried with exponential backoff.</p>
-<pre><code>// Node.js — header-first check (cheaper than body parsing)
+<p class="answer">Read the body for a named quota code — the header is not a reliable discriminator. Stripe sends no <code>Retry-After</code> on rate limits, and Anthropic and OpenAI send none on spend caps. Only a named quota code (<code>enforced_spend_limit_reached</code>, <code>insufficient_quota</code>, <code>quota_exceeded</code>, <code>credit_balance_exhausted</code>, <code>organization_spend_limit_exceeded</code>, <code>project_spend_limit_exceeded</code>, <code>organization_usage_limit_exceeded</code>) means a terminal wall. Everything else — including a 429 that simply omits <code>Retry-After</code> — is a rate limit and should be retried with exponential backoff.</p>
+<pre><code>// Node.js — read the body for a named quota code.
+// A missing Retry-After header is NOT proof of a quota wall.
+function headerValue(headers, name) {
+  if (!headers) return undefined;
+  if (typeof headers.get === 'function') return headers.get(name) ?? undefined;
+  return headers[name] ?? headers[name.toLowerCase()] ?? headers[name.toUpperCase()];
+}
+
 function isQuotaWall(err) {
   const res = err?.response || err;
   const is429 = res?.status === 429 || err?.status === 429;
+  if (!is429) return false;
 
-  // If the header is missing, it's suspicious. Check the body.
-  const noRetryAfter = !res?.headers?.['retry-after'];
-  if (is429 && noRetryAfter) {
-    const type = err?.error?.type || err?.type;
-    const code = err?.error?.code
-      || err?.error?.details?.error_code
-      || err?.code;
+  const type = err?.error?.type || err?.type;
+  const code = err?.error?.code
+    || err?.error?.details?.error_code
+    || err?.code;
 
-    if (code === 'enforced_spend_limit_reached') return true;
-    if (type === 'insufficient_quota') return true;
-    if (code === 'quota_exceeded') return true;
-    if (code === 'credit_balance_exhausted') return true;
-    if (code === 'organization_spend_limit_exceeded') return true;
-    if (code === 'project_spend_limit_exceeded') return true;
-    if (code === 'organization_usage_limit_exceeded') return true;
+  // Only named quota / billing codes are terminal.
+  if (code === 'enforced_spend_limit_reached') return true;
+  if (type === 'insufficient_quota') return true;
+  if (code === 'quota_exceeded') return true;
+  if (code === 'credit_balance_exhausted') return true;
+  if (code === 'organization_spend_limit_exceeded') return true;
+  if (code === 'project_spend_limit_exceeded') return true;
+  if (code === 'organization_usage_limit_exceeded') return true;
 
-    // 429 + no header + no quota code = unknown. Treat as terminal.
-    return true;
-  }
+  // Everything else — including a 429 that simply omits Retry-After,
+  // like Stripe's global-rate — is a rate limit. Retry with backoff.
   return false;
 }
 
-async function callWithRetry(fn) {
+async function callWithRetry(fn, attempt = 0) {
   try {
     return await fn();
   } catch (err) {
@@ -133,10 +138,15 @@ async function callWithRetry(fn) {
       // Do not retry. Surface to billing / ops.
       throw err;
     }
-    if (err?.status === 429) {
-      const wait = Number(err?.headers?.['retry-after']) * 1000 || 2000;
-      await new Promise(r => setTimeout(r, wait));
-      return callWithRetry(fn);
+    const status = err?.status || err?.response?.status;
+    if (status === 429) {
+      const res = err?.response || err;
+      const ra = Number(headerValue(res?.headers, 'retry-after'));
+      const wait = Number.isFinite(ra) && ra > 0
+        ? ra * 1000
+        : Math.min(30000, 1000 * (2 ** attempt));
+      await new Promise(r => setTimeout(r, wait + Math.random() * 1000));
+      return callWithRetry(fn, attempt + 1);
     }
     throw err;
   }
@@ -150,7 +160,7 @@ async function callWithRetry(fn) {
 </article>
 <footer>
 <p><a href="index.html">← All APIs</a> · <a href="quota-exceeded/data.json">data.json</a></p>
-<p class="footer-note">Last verified 2026-12-07 · Every number dated · Every error shape verbatim</p>
+<p class="footer-note">Last verified 2026-12-24 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>
 <script src="assets/ceiling.js" defer></script>
