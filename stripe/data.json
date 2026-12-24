@@ -1,7 +1,7 @@
 {
   "api": "stripe",
   "product": "Stripe API",
-  "last_verified_at": "2026-11-09",
+  "last_verified_at": "2026-12-22",
   "source": "https://docs.stripe.com/rate-limits",
   "limiting_algorithm": "token_bucket",
   "axes": ["global-rate", "endpoint-rate", "global-concurrency", "endpoint-concurrency", "resource-specific"],
@@ -35,7 +35,7 @@
         "endpoint-concurrency": "too many in-progress requests to this endpoint",
         "resource-specific": "per-object limit exceeded"
       },
-      "retry_after": "usually present",
+      "retry_after": "not sent",
       "retryable": true
     },
     "429_without_reason": {
