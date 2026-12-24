@@ -6,11 +6,11 @@ The archive is built for developers who hit a rate limit and need the number, th
 
 ## APIs
 
-- [OpenAI](https://theceiling.dev/openai.html): 5,000–30,000 RPM by tier. 503 `server_is_overloaded` + the 50%/15min ramp rule. Last verified 2026-11-04.
+- [OpenAI](https://theceiling.dev/openai.html): 5,000–30,000 RPM by tier. 429 `rate_limit_exceeded` vs `slow_down` vs `insufficient_quota`. 503 `server_is_overloaded` + the 50%/15min ramp rule. Last verified 2026-12-24.
 - [Anthropic](https://theceiling.dev/anthropic.html): Spend-cap 429 plus TPM/RPM limits by tier. Last verified 2026-11-08.
-- [Stripe](https://theceiling.dev/stripe.html): 100 RPS live / 25 RPS test, five rate axes, one lock timeout. Last verified 2026-11-09.
-- [GitHub](https://theceiling.dev/github.html): 5,000/hr authenticated, 60/hr unauthenticated, 15,000/hr per GitHub App installation. Last verified 2026-11-10.
-- [AWS S3](https://theceiling.dev/aws-s3.html): No fixed ceiling. 503 SlowDown has no Retry-After. Last verified 2026-11-11.
+- [Stripe](https://theceiling.dev/stripe.html): 100 RPS live / 25 RPS test, five rate axes, one lock timeout. No Retry-After — branch on Stripe-Rate-Limited-Reason. Last verified 2026-12-22.
+- [GitHub](https://theceiling.dev/github.html): 5,000/hr authenticated, 60/hr unauthenticated. GitHub App installations have higher limits — see GitHub docs. Last verified 2026-11-10.
+- [AWS S3](https://theceiling.dev/aws-s3.html): No fixed ceiling. 3,500 writes / 11,000 reads per partitioned prefix. 503 SlowDown has no Retry-After. Last verified 2026-12-24.
 - [Twilio](https://theceiling.dev/twilio.html): 100 concurrent REST requests per account. Five 429 codes, only one safe to retry. Last verified 2026-11-11.
 - [Slack](https://theceiling.dev/slack.html): A 2025 change made one method 3,300× slower. Last verified 2026-11-11.
 - [Discord](https://theceiling.dev/discord.html): 429s fund the ban. 10,000 invalid requests in 10 minutes triggers a Cloudflare ban. Last verified 2026-11-11.
@@ -36,11 +36,11 @@ The archive is built for developers who hit a rate limit and need the number, th
 
 Each trap page leads with a distinction the primary docs bury — not a tier table.
 
-- [GitHub secondary rate limit](https://theceiling.dev/github-secondary-rate-limit.html): Secondary means concurrency, not request count. Retry-After is in seconds, not milliseconds. Last verified 2026-12-05.
+- [GitHub secondary rate limit](https://theceiling.dev/github-secondary-rate-limit.html): A separate published budget — 900 REST points/min, 2,000 GraphQL points/min, 100 concurrent, 80 content/min — not the 5,000/hr primary. Retry-After is in seconds, not milliseconds. Last verified 2026-12-24.
 - [Stripe lock_timeout](https://theceiling.dev/stripe-lock-timeout.html): A 429 with no Stripe-Rate-Limited-Reason header is a lock timeout. Serialize writes per object, do not back off. Last verified 2026-12-05.
 - [Cloudflare penalty box](https://theceiling.dev/cloudflare-mitigation-timeout.html): A 5-minute block on the API and the dashboard together. Headers are IETF structured fields, not X-RateLimit-*. Last verified 2026-12-05.
 - [Supabase 6543](https://theceiling.dev/supabase-prepared-statements.html): Port 6543 is transaction mode. Prepared statements fail when the backend connection changes. Last verified 2026-12-05.
-- [quota_exceeded](https://theceiling.dev/quota-exceeded.html): A quota wall clears on a billing boundary, not a clock. Anthropic `enforced_spend_limit_reached`, OpenAI `insufficient_quota`, Gemini `quota_exceeded` all return 429 with no useful Retry-After. The correct backoff is zero. Last verified 2026-12-07.
+- [quota_exceeded](https://theceiling.dev/quota-exceeded.html): A quota wall clears on a billing boundary, not a clock. Anthropic `enforced_spend_limit_reached`, OpenAI `insufficient_quota`, Gemini `quota_exceeded` all return 429 with no useful Retry-After. The correct backoff is zero. Last verified 2026-12-24.
 - [Concurrency cap retries](https://theceiling.dev/concurrency-cap-retries.html): A concurrency cap counts requests in flight, not requests per second. Backoff makes it worse because retries keep holding the slots. The only fix is a semaphore sized at or below the cap. Last verified 2026-12-09.
 
 ## Notes
