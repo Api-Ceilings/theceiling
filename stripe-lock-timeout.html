@@ -44,6 +44,8 @@
 
 <p class="lede">Stripe limits you on five different rate axes and returns the same HTTP 429 for all of them. A sixth failure mode — object lock timeout — returns 429 too, but with no <code>Stripe-Rate-Limited-Reason</code> header. Backoff fixes the five rate axes. Backoff makes the lock timeout worse.</p>
 
+<p style="font-size:.9rem;padding:.6rem .8rem;background:var(--accent-soft);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;margin:0 0 1.5rem">Parent page: <a href="stripe.html" style="color:var(--accent);text-decoration:none;font-weight:600">Stripe rate limits</a> — the five rate axes this lock timeout sits beside. This page covers the sixth failure mode.</p>
+
 <h2>The five rate axes and the sixth failure</h2>
 <p class="answer">Stripe enforces rate limits on five axes — global rate, endpoint rate, global concurrency, endpoint concurrency, resource-specific — and returns HTTP 429 with a <code>Stripe-Rate-Limited-Reason</code> header naming the axis. A sixth failure mode, <code>lock_timeout</code>, also returns 429 but omits the header entirely.</p>
 <div class="table-wrap">
@@ -116,6 +118,8 @@ await withObjectLock(`cust_${customerId}`, () =&gt;
 <p class="answer">A Stripe 429 with no Stripe-Rate-Limited-Reason header is a lock timeout — serialize writes per object ID, do not back off. The five rate axes need backoff; the sixth failure mode needs serialization.</p>
 </article>
 <footer>
+<p>Source: <a href="https://docs.stripe.com/error-codes/lock-timeout">docs.stripe.com — lock_timeout</a> · <a href="https://docs.stripe.com/rate-limits">rate limits</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
 <p><a href="index.html">← All APIs</a> · <a href="stripe.html">Stripe rate limits</a> · <a href="stripe-lock-timeout/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-05 · Every number dated · Every error shape verbatim</p>
 </footer>
