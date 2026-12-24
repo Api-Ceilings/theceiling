@@ -44,6 +44,8 @@
 
 <p class="lede">Port 6543 is Supavisor in transaction mode. Every transaction may run on a different backend Postgres connection, so named prepared statements fail with "prepared statement already exists" or "does not exist." Use port 5432 for session features, or disable prepared statements on 6543.</p>
 
+<p style="font-size:.9rem;padding:.6rem .8rem;background:var(--accent-soft);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;margin:0 0 1.5rem">Parent page: <a href="supabase.html" style="color:var(--accent);text-decoration:none;font-weight:600">Supabase rate limits</a> — the three failure shapes (Auth 429, Storage 429, Postgres FATAL) this port-6543 trap sits inside.</p>
+
 <h2>What changes between 5432 and 6543</h2>
 <p class="answer">Port 5432 is direct Postgres or session mode — the backend connection persists for the client session, so prepared statements, LISTEN/NOTIFY, temporary tables, advisory locks, and session-level SET work. Port 6543 is transaction mode — the connection is released after each transaction, so none of those work.</p>
 <div class="table-wrap">
@@ -92,6 +94,8 @@ postgresql://postgres.[REF]:[PW]@aws-0-[REGION].pooler.supabase.com:6543/postgre
 <p class="answer">Port 6543 is transaction mode — no prepared statements, no session state. Use <code>?pgbouncer=true</code> (Prisma) or <code>prepare: false</code> (postgres.js, Drizzle), or switch to port 5432 for session features.</p>
 </article>
 <footer>
+<p>Source: <a href="https://supabase.com/docs/guides/database/connecting-to-postgres">supabase.com — connecting to Postgres</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
 <p><a href="index.html">← All APIs</a> · <a href="supabase.html">Supabase</a> · <a href="supabase-prepared-statements/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-05 · Every number dated · Every error shape verbatim</p>
 </footer>
