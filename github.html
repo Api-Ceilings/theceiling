@@ -7,7 +7,6 @@
 <title>GitHub Rate Limits — 403 = permission OR rate limit (verified 2026-11-10)</title>
 <meta name="description" content="GitHub returns 403 for both permission errors and rate limits. The headers tell you which. 5K req/hr authenticated, 900 pts/min secondary. Verified 2026-11-10.">
 <link rel="canonical" href="https://theceiling.dev/github.html">
-<!-- Open Graph -->
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://theceiling.dev/github.html">
 <meta property="og:title" content="GitHub Rate Limits — 403 = permission OR rate limit">
@@ -16,7 +15,6 @@
 <meta property="og:image" content="https://theceiling.dev/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="GitHub Rate Limits — 403 = permission OR rate limit">
 <meta name="twitter:description" content="A GitHub 403 is two different errors. The headers tell you which.">
@@ -155,6 +153,8 @@ li{margin:.35rem 0;font-size:.95rem}
 font-size:.8rem;color:var(--muted);line-height:1.7}
 .foot a{color:var(--muted)}
 .src{font-size:.8rem;color:var(--muted);margin:-.5rem 0 1.5rem}
+.trap-link{font-size:.9rem;padding:.6rem .8rem;background:var(--accent-soft);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;margin:0 0 1.5rem}
+.trap-link a{color:var(--accent);text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
@@ -190,6 +190,8 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <strong>The expensive one.</strong> A <code>403</code> with no <code>retry-after</code>, no <code>x-ratelimit-remaining: 0</code>, and no rate-limit language in the body is a permission problem. Retrying it wastes calls and, per GitHub's own docs, <em>"continuing to make requests while you are rate limited may result in the banning of your integration."</em>
 </div>
 
+<div class="trap-link">Hit a 403 with "secondary rate limit" in the body? That is the <a href="github-secondary-rate-limit.html">secondary rate limit</a> — a published 900-points/min budget, not the 5,000/hr primary. Read the trap page for the concurrency-vs-points distinction and the Retry-After-in-seconds trap.</div>
+
 <h2>Primary limits (requests per hour)</h2>
 <p class="answer"><b>GitHub's REST API allows 5,000 requests per hour for authenticated PATs, 60 per hour unauthenticated, and 1,000 per hour per repository for the <code>GITHUB_TOKEN</code> in Actions.</b> GitHub App installations get 5,000 per hour plus 50 per repository and 50 per user above 20. The REST and GraphQL APIs have <b>separate</b> primary budgets.</p>
 <table>
@@ -203,7 +205,7 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 </table>
 
 <h2>Secondary limits (burst protection)</h2>
-<p class="answer"><b>Secondary rate limits protect against bursts and abuse, and none of them can be measured from the response.</b> Concurrency is capped at 100 shared across REST and GraphQL. REST points are capped at 900 per minute, GraphQL at 2,000 per minute. GitHub's docs state these limits can change without notice and there is no way to check how close you are to them.</p>
+<p class="answer"><b>Secondary rate limits are published, but GitHub's docs state they can change without notice.</b> Concurrency is capped at 100 shared across REST and GraphQL. REST points are capped at 900 per minute, GraphQL at 2,000 per minute. Content-generating requests are capped at 80 per minute and 500 per hour. CPU time is capped at 90 seconds per 60 seconds of real time.</p>
 <table>
 <thead><tr><th>Dimension</th><th class="num">Limit</th><th>Notes</th></tr></thead>
 <tbody>
@@ -252,14 +254,20 @@ def github_wait_seconds(r, attempt):
 
     return None</code></pre>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>Octokit (<code>@octokit/core</code>) has no built-in retry — you must register <code>@octokit/plugin-throttling</code> and <code>@octokit/plugin-retry</code>.</b> The throttling plugin handles both primary and secondary limits, honours <code>x-ratelimit-reset</code> and <code>retry-after</code>, and applies exponential backoff. The retry plugin adds idempotency-aware retry for transient 5xx. The plugins distinguish primary vs secondary — the trap of retrying a permission 403 does not happen with Octokit-throttling registered. Disable by not registering the plugin (bare @octokit/core has no retry). Version: @octokit/plugin-throttling v9+, @octokit/plugin-retry v7+.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Endpoint: <code>GET /rate_limit</code>.</b> Returns the current primary limit, remaining, and reset time without consuming quota. The endpoint does not report secondary limits — GitHub does not expose a way to check how close you are to a secondary ceiling. Response headers on every call (<code>x-ratelimit-*</code>, <code>retry-after</code>) give live remaining counts. Docs: <a href="https://docs.github.com/en/rest/rate-limit">docs.github.com/en/rest/rate-limit</a>.</p>
+
 <h2>One escape hatch</h2>
 <p class="answer"><b>Conditional requests are the only technique on this page that makes a request free.</b> Send <code>If-None-Match</code> with the stored <code>ETag</code>, or <code>If-Modified-Since</code> with <code>Last-Modified</code>. If the resource is unchanged, GitHub returns <code>304 Not Modified</code>, and a 304 does <b>not</b> count against your primary rate limit. A polling job that touches 1,000 resources hourly costs 1,000 requests the first time and close to 0 after that.</p>
 
 <div class="foot">
 <p><b>What this is.</b> A dated record of GitHub's published REST and GraphQL API rate limits, error shapes, and retry behaviour. Numbers are copied verbatim from GitHub's own documentation on the date shown. This page does not track you, does not ask for your email, and does not sell anything.</p>
-<p>Source: <a href="https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api">docs.github.com — REST rate limits</a><br>
-Wrong or stale? <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
-<p><a href="index.html">← All APIs</a> · <a href="stripe.html">Stripe</a> · <a href="slack.html">Slack</a></p>
+<p>Source: <a href="https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api">docs.github.com — REST rate limits</a> · <a href="https://docs.github.com/en/rest/rate-limit">GET /rate_limit</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p><a href="index.html">← All APIs</a> · <a href="stripe.html">Stripe</a> · <a href="slack.html">Slack</a> · <a href="github-secondary-rate-limit.html">secondary trap</a></p>
 </div>
 
 </div>
