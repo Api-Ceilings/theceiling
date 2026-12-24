@@ -45,6 +45,8 @@
 
 <p class="lede">A concurrency cap is not a rate limit. It counts requests happening <em>right now</em>, not requests per second. A retry that sleeps and re-fires is still one thing happening right now. Backoff, which works for a rate limit, makes a concurrency cap worse — the retries stack up, hold the slots, and collide harder on release. The only fix is to lower parallelism.</p>
 
+<p style="font-size:.9rem;padding:.6rem .8rem;background:var(--accent-soft);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;margin:0 0 1.5rem">Parent pages: <a href="twilio.html" style="color:var(--accent);text-decoration:none;font-weight:600">Twilio</a> · <a href="github.html" style="color:var(--accent);text-decoration:none;font-weight:600">GitHub</a> · <a href="stripe.html" style="color:var(--accent);text-decoration:none;font-weight:600">Stripe</a> · <a href="aws-lambda.html" style="color:var(--accent);text-decoration:none;font-weight:600">AWS Lambda</a> — four vendors with a concurrency cap under four different names.</p>
+
 <h2>Backoff assumes you are the one waiting</h2>
 <p class="answer">A rate limit is a clock. A concurrency cap is a state. Backoff helps the clock because waiting for the next second reduces your per-second count. Backoff does nothing for the state because the in-flight count is unchanged — the retry is still in flight. Under a concurrency cap, you are not the one waiting. You are the thing being waited on.</p>
 <p>This is why retries under a concurrency cap feel like they should work and never do. The wrapper is doing exactly what it was trained to do, and the failure is not in the wrapper. It is in the wrapper's model of what the failure is.</p>
@@ -127,7 +129,9 @@ async function callWithRetry(fn, attempts = 5) {
 <p class="answer">A concurrency cap counts requests in flight, not requests per second — backoff makes it worse because your retries keep holding the slots, and the only fix is a semaphore sized at or below the cap.</p>
 </article>
 <footer>
-<p><a href="index.html">← All APIs</a> · <a href="concurrency-cap-retries/data.json">data.json</a></p>
+<p>Sources: <a href="https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api">GitHub rate limits</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html">AWS Lambda limits</a> · <a href="https://www.twilio.com/docs/usage/requests-to-twilio">Twilio rate limits</a> · <a href="https://docs.stripe.com/rate-limits">Stripe rate limits</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p><a href="index.html">← All APIs</a> · <a href="twilio.html">Twilio</a> · <a href="github.html">GitHub</a> · <a href="stripe.html">Stripe</a> · <a href="aws-lambda.html">AWS Lambda</a> · <a href="concurrency-cap-retries/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-09 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>
