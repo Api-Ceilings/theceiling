@@ -4,10 +4,22 @@
 
 The archive is built for developers who hit a rate limit and need the number, the error shape, and the retry logic in one place. Each page carries a visible `Last verified` date and a JSON-LD `FAQPage` with 8 questions. Numbers are sourced from the primary docs and re-checked at 90 days.
 
+## Corrections
+
+Corrections are published visibly — a correction banner at the top of the page, and a dated correction line in the footer. Every correction is listed here for AI crawlers.
+
+- **2026-12-22 — Stripe.** Stripe sends no `Retry-After` header. Earlier versions of the Stripe page said it did. `Stripe-Rate-Limited-Reason` is the diagnostic header; exponential backoff with jitter is the recommended retry strategy.
+- **2026-12-24 — AWS S3.** GET/HEAD per partitioned prefix is 11,000, not 5,500. The 3,500 write baseline is unchanged.
+- **2026-12-24 — GitHub secondary rate limit.** Published limits added: 900 REST points/min, 2,000 GraphQL points/min, 100 concurrent, 80 content-generating requests/min, 500 content-generating requests/hr. Earlier versions said "no published number" and cited 15,000/hr as universal (it is Enterprise Cloud only). Reset is `x-ratelimit-reset`, not "top of the hour."
+- **2026-12-24 — OpenAI.** `slow_down` means traffic grew too fast (even within limits), not "rate limit exceeded." Ordinary limit is `rate_limit_exceeded`. Billing codes are a stop-set — `insufficient_quota` with code `credit_balance_exhausted` or similar raise `RateLimitError` but retrying never succeeds. SDK example sets `max_retries=0` — the SDK retries 2× by default.
+- **2026-12-24 — Anthropic.** Model families are separate rows now (Opus 5 and Opus 4.x do not share a bucket; same for Sonnet). Added `ramp_limit_exceeded` to the 429 table. Self-set spend limit in the console returns HTTP 400, not 429.
+- **2026-12-24 — Shopify.** REST Admin is legacy as of October 1, 2024 — new public apps must use GraphQL since April 1, 2025. Added Advanced GraphQL restore rate (200 pts/sec). Sample `restoreRate: 100` corrected (earlier sample said 50).
+- **2026-12-24 — quota_exceeded.** `isQuotaWall()` reads only named quota codes (`enforced_spend_limit_reached`, `insufficient_quota`, `quota_exceeded`, `credit_balance_exhausted`, `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `organization_usage_limit_exceeded`). A 429 that simply omits `Retry-After` is not a quota wall — Stripe sends none on rate limits.
+
 ## APIs
 
 - [OpenAI](https://theceiling.dev/openai.html): 5,000–30,000 RPM by tier. 429 `rate_limit_exceeded` vs `slow_down` vs `insufficient_quota`. 503 `server_is_overloaded` + the 50%/15min ramp rule. Last verified 2026-12-24.
-- [Anthropic](https://theceiling.dev/anthropic.html): Spend-cap 429 plus TPM/RPM limits by tier. Last verified 2026-11-08.
+- [Anthropic](https://theceiling.dev/anthropic.html): Spend-cap 429 plus TPM/RPM limits by tier. Separate model-family rows; `ramp_limit_exceeded` added. Last verified 2026-12-24.
 - [Stripe](https://theceiling.dev/stripe.html): 100 RPS live / 25 RPS test, five rate axes, one lock timeout. No Retry-After — branch on Stripe-Rate-Limited-Reason. Last verified 2026-12-22.
 - [GitHub](https://theceiling.dev/github.html): 5,000/hr authenticated, 60/hr unauthenticated. GitHub App installations have higher limits — see GitHub docs. Last verified 2026-11-10.
 - [AWS S3](https://theceiling.dev/aws-s3.html): No fixed ceiling. 3,500 writes / 11,000 reads per partitioned prefix. 503 SlowDown has no Retry-After. Last verified 2026-12-24.
@@ -22,7 +34,7 @@ The archive is built for developers who hit a rate limit and need the number, th
 - [Firebase](https://theceiling.dev/firebase.html): Four products, four ceilings. Realtime Database allows 200,000 simultaneous connections — Spark caps at 100. Last verified 2026-12-06.
 - [Notion](https://theceiling.dev/notion.html): A fixed 180-request budget per 60-second window, not 3 requests per second. A 429 with reason `public_api_request_blocked` must not be retried. Last verified 2026-12-06.
 - [Airtable](https://theceiling.dev/airtable.html): Two stacked lanes — 5 requests/sec per base and 50 requests/sec per token across all bases. A 429 has no Retry-After header; the documented penalty is a fixed 30-second wait. Last verified 2026-12-06.
-- [Shopify](https://theceiling.dev/shopify.html): A 40-request bucket leaking at 2/sec, not a 2/sec ceiling. Retry-After is a float — `parseInt(0.5)` truncates to 0. REST and GraphQL have separate buckets. Last verified 2026-12-06.
+- [Shopify](https://theceiling.dev/shopify.html): A 40-request bucket leaking at 2/sec, not a 2/sec ceiling. Retry-After is a float — `parseInt(0.5)` truncates to 0. REST is legacy since April 2025 — new apps use GraphQL. Last verified 2026-12-24.
 - [Auth0](https://theceiling.dev/auth0.html): Burst and sustained limits stack. `X-RateLimit-Remaining` only reports the sustained bucket. Free Management API burst is 2 requests. Last verified 2026-12-08.
 - [AWS Lambda](https://theceiling.dev/aws-lambda.html): Limits concurrent executions, not RPM. Default 1,000 concurrency per region. A 10-second function at 1,000 concurrency handles 6,000 RPM. Async 429 retries for up to 6 hours; sync 429 returns immediately. Last verified 2026-12-08.
 - [MongoDB Atlas](https://theceiling.dev/mongodb-atlas.html): No account-wide limit. One token bucket per endpoint set and scope — Organization Settings capacity 10, Cluster Log Monitoring capacity 10,000. 429 returns `RATE_LIMITED_TOKEN_BUCKET` and the headers may be absent. Last verified 2026-12-08.
@@ -43,8 +55,73 @@ Each trap page leads with a distinction the primary docs bury — not a tier tab
 - [quota_exceeded](https://theceiling.dev/quota-exceeded.html): A quota wall clears on a billing boundary, not a clock. Anthropic `enforced_spend_limit_reached`, OpenAI `insufficient_quota`, Gemini `quota_exceeded` all return 429 with no useful Retry-After. The correct backoff is zero. Last verified 2026-12-24.
 - [Concurrency cap retries](https://theceiling.dev/concurrency-cap-retries.html): A concurrency cap counts requests in flight, not requests per second. Backoff makes it worse because retries keep holding the slots. The only fix is a semaphore sized at or below the cap. Last verified 2026-12-09.
 
+## Cross-API patterns
+
+Cross-provider patterns drawn from the pages above. Individual API pages carry the "Official SDK behavior" and "Where do I check my actual limit?" sections.
+
+### Retry-After header presence
+
+| API | Retry-After | Notes |
+|---|---|---|
+| OpenAI | Yes | On 429 and 503 |
+| Anthropic | Yes (rate limits) / No (spend cap) | `enforced_spend_limit_reached` omits the header |
+| Stripe | No | Branch on `Stripe-Rate-Limited-Reason` |
+| GitHub | Yes (secondary) / `x-ratelimit-reset` epoch (primary) | `retry-after` is seconds |
+| AWS S3 | No | 503 SlowDown — backoff only |
+| Twilio | Yes on 20429 | Other 429 codes: no header, do not retry |
+| Cloudflare | Yes, 429 only | IETF structured-field format |
+| Airtable | No | Fixed 30-second wait documented |
+| Shopify | Yes, float | `parseInt(0.5)` truncates to 0 — use `parseFloat` |
+| Notion | Yes | 180/60s fixed window; `public_api_request_blocked` must not be retried |
+| Pinecone | Not reliable | Missing means unknown, not zero |
+| Replicate | Not documented | Reset time in prose ("resets in ~30s") |
+| Hugging Face | IETF `RateLimit` / `RateLimit-Policy` | Not X-RateLimit-* |
+
+### Rate-limit header formats
+
+- **IETF structured-field format:** Cloudflare, Hugging Face. Headers `Ratelimit` (or `RateLimit`) and `Ratelimit-Policy` (or `RateLimit-Policy`). Parsed as `name;r=remaining;t=reset`.
+- **X-RateLimit-* (legacy):** GitHub, most others. `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`.
+- **Provider-specific:** Stripe `Stripe-Rate-Limited-Reason`, GitHub `x-ratelimit-resource`, Anthropic `anthropic-ratelimit-*`, Twilio `Twilio-Concurrent-Requests`, Shopify `X-Shopify-Shop-Api-Call-Limit`.
+
+### Fixed window vs rolling
+
+- **Fixed window:** Notion (180 requests per 60-second window).
+- **Rolling window / token bucket:** OpenAI, Anthropic, Stripe, GitHub, Cloudflare, Shopify, most others.
+
+### Concurrency limits (separate from rate)
+
+- **GitHub secondary:** 100 concurrent requests (shared REST + GraphQL).
+- **AWS Lambda:** 1,000 concurrent executions per region.
+- **Twilio REST:** 100 concurrent in-flight requests per account.
+- **Stripe:** 50 concurrent in-progress (plus per-endpoint concurrency).
+- **Auth0:** Burst limit (fraction-of-a-second requests).
+- **Supabase:** 60 direct connections (compute-based).
+- **Firebase Realtime Database:** 200,000 simultaneous connections (Spark caps at 100).
+
+### SDK retry behavior
+
+- **OpenAI SDK (Python, TypeScript):** retries 2× by default on connection errors, 429, and 5xx. Set `max_retries=0` to disable.
+- **Anthropic SDK (Python, TypeScript):** retries 2× by default. Same `max_retries=0` caveat. Keys on `error.type`, so spend-cap 429s are retried too.
+- **Stripe SDK (Python, Node, etc.):** retries lock-timeout 429s and network errors, not rate-limit 429s. Control with `max_network_retries`.
+- **GitHub Octokit:** no built-in retry — register `@octokit/plugin-throttling` + `@octokit/plugin-retry`.
+- **Twilio SDK:** `MaxRetry` config, default 0. Retries ALL 429 codes, including non-retryable Verify and 51202/60245.
+- **Cloudflare SDK:** retries with backoff, reads IETF `Ratelimit` headers.
+- **Shopify SDK (`@shopify/shopify-api`):** built-in retry with float Retry-After parsing.
+- **Supabase (postgrest-js, GoTrue):** no built-in retry.
+
+### Quota walls (do not retry)
+
+- **Anthropic:** `enforced_spend_limit_reached` — 429, no `Retry-After`, clears at 00:00 UTC on the 1st.
+- **OpenAI:** `insufficient_quota` with code `credit_balance_exhausted` / `organization_spend_limit_exceeded` / `project_spend_limit_exceeded` / `organization_usage_limit_exceeded` — 429, no useful `Retry-After`.
+- **Gemini:** `quota_exceeded` (vs `rate_limit_exceeded`) — 429, daily reset.
+
+### Permission errors (do not retry)
+
+- **GitHub:** 403 with no `retry-after`, no `x-ratelimit-remaining: 0`, and no rate-limit language in the body.
+
 ## Notes
 
 - Every page carries a visible `Last verified: YYYY-MM-DD` line. The date is the last time the number was checked against the primary source.
 - Every page carries a JSON-LD `FAQPage` with 8 questions: 4 surface + 4 differentiator.
 - The archive is free forever. No newsletter, no cookie banner, no tracking, no "premium" tag.
+- Corrections are published visibly, not silently edited. Every dated correction appears on the corresponding page's footer and a correction banner at the top of the page.
