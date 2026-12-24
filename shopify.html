@@ -5,27 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Shopify: 40-request bucket, not 2/sec</title>
-<meta name="description" content="Shopify's 2/sec is the leak rate, not the ceiling. The real limit is a 40-request bucket. Retry-After is a float. Verified December 6, 2026.">
+<meta name="description" content="Shopify's 2/sec is the leak rate, not the ceiling. The real limit is a 40-request bucket. Retry-After is a float. REST is legacy — GraphQL since April 2025. Verified December 24, 2026.">
 <link rel="canonical" href="https://theceiling.dev/shopify.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Shopify: 40-request bucket, not 2/sec">
-<meta property="og:description" content="2/sec is the leak rate, not the ceiling. 40-request bucket. Float Retry-After. Verified December 6, 2026.">
+<meta property="og:description" content="2/sec is the leak rate, not the ceiling. 40-request bucket. Float Retry-After. GraphQL since April 2025. Verified December 24, 2026.">
 <meta property="og:url" content="https://theceiling.dev/shopify.html">
 <link rel="stylesheet" href="assets/style.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  "dateModified": "2026-12-06",
+  "dateModified": "2026-12-24",
   "mainEntity": [
-    {"@type":"Question","name":"What is Shopify's API rate limit?","acceptedAnswer":{"@type":"Answer","text":"Shopify's REST Admin API uses a leaky bucket: 40 requests per app per store on Standard, leaking at 2 requests per second. You can spend all 40 in a single burst. Shopify Plus is 400 requests, leaking at 20/sec. The GraphQL Admin API is cost-based: 1,000 cost points per bucket on Standard, restoring at 100 points/sec."}},
+    {"@type":"Question","name":"What is Shopify's API rate limit?","acceptedAnswer":{"@type":"Answer","text":"Shopify's REST Admin API uses a leaky bucket: 40 requests per app per store on Standard, leaking at 2 requests per second. You can spend all 40 in a single burst. Shopify Plus is 400 requests, leaking at 20/sec. The GraphQL Admin API is cost-based: 1,000 cost points per bucket on Standard, restoring at 100 points/sec; Advanced 200/sec, Plus 1,000/sec, Enterprise 2,000/sec."}},
+    {"@type":"Question","name":"Is the Shopify REST Admin API deprecated?","acceptedAnswer":{"@type":"Answer","text":"Yes. The REST Admin API is a legacy API as of October 1, 2024. New public apps have had to use the GraphQL Admin API since April 1, 2025. The REST limits still apply to existing integrations, but new builds should target GraphQL — and the 100,000 offset 429 plus the float Retry-After are two reasons the migration is worth doing."}},
     {"@type":"Question","name":"Why is Shopify's limit 2/sec but the bucket 40?","acceptedAnswer":{"@type":"Answer","text":"The 2 requests per second is the leak rate — the sustained average — not a per-second ceiling. The bucket holds 40 requests. A script that sends 40 requests at once is within budget; it then has zero remaining for 20 seconds. A per-second limiter that paces to 2/sec never uses the burst and leaves 38 slots idle."}},
     {"@type":"Question","name":"What is the X-Shopify-Shop-Api-Call-Limit header?","acceptedAnswer":{"@type":"Answer","text":"It is the REST fuel gauge, in the format current/bucket. X-Shopify-Shop-Api-Call-Limit: 32/40 means 32 of 40 slots are in use. The count decreases over time at the leak rate — 39/40 becomes 19/40 after 10 seconds. It is the leading indicator that a 429 is about to fire."}},
     {"@type":"Question","name":"Why does Shopify's Retry-After header have a decimal?","acceptedAnswer":{"@type":"Answer","text":"Shopify returns Retry-After as a float, for example Retry-After: 2.0 or Retry-After: 0.5. Most retry libraries parse it with parseInt, which truncates 0.5 to 0. A zero-second wait retries immediately, into the same bucket, and 429s again. Use parseFloat and multiply by 1000."}},
     {"@type":"Question","name":"What is the 100,000 offset 429?","acceptedAnswer":{"@type":"Answer","text":"Separate from rate limiting: a REST GET whose page parameter produces an offset over 100,000 returns HTTP 429. For example, limit=250&page=401 is an offset of 100,250. This 429 is not a rate limit and retrying does not help — use cursor-based pagination instead. Page-based pagination was deprecated in API version 2019-07."}},
     {"@type":"Question","name":"What is Shopify's GraphQL cost limit?","acceptedAnswer":{"@type":"Answer","text":"The GraphQL Admin API is cost-based, not request-based. Standard gets 1,000 cost points per bucket restoring at 100/sec; Advanced 200/sec; Plus 1,000/sec; Enterprise 2,000/sec. A single query may not exceed 1,000 points regardless of plan. The bucket must hold the requested cost before execution, then is refunded the difference between requested and actual cost."}},
-    {"@type":"Question","name":"Why can one API be throttled and the other not?","acceptedAnswer":{"@type":"Answer","text":"REST and GraphQL have separate buckets per app per store. REST counts requests and GraphQL counts cost points. A store can be 429 on REST at 40/40 while its GraphQL bucket is full at 1,000/1,000. The buckets do not share capacity, and fixing one does not fix the other."}},
-    {"@type":"Question","name":"Is the Shopify REST Admin API deprecated?","acceptedAnswer":{"@type":"Answer","text":"Yes. The REST Admin API is a legacy API as of October 1, 2024. All apps and integrations should be built with the GraphQL Admin API. The REST limits still apply to existing integrations, but new builds should not target REST — and the 100,000 offset 429 plus the float Retry-After are two reasons the migration is worth doing."}}
+    {"@type":"Question","name":"Why can one API be throttled and the other not?","acceptedAnswer":{"@type":"Answer","text":"REST and GraphQL have separate buckets per app per store. REST counts requests and GraphQL counts cost points. A store can be 429 on REST at 40/40 while its GraphQL bucket is full at 1,000/1,000. The buckets do not share capacity, and fixing one does not fix the other."}}
   ]
 }
 </script>
@@ -35,15 +35,21 @@
 <main>
 <nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
 <article>
+
+<div class="correction-banner" style="background:var(--accent-soft);border-left:3px solid var(--accent);padding:.7rem 1rem;margin:0 0 1.5rem;font-size:.9rem;border-radius:0 4px 4px 0"><b style="color:var(--accent)">Corrected 2026-12-24:</b> REST Admin is legacy — new public apps must use GraphQL since April 1, 2025. Added the Advanced GraphQL rate (200 pts/sec) to the table. Sample <code>restoreRate: 50</code> was wrong — Standard is 100 pts/sec. Added source link. Earlier versions omitted the REST-legacy note and used an outdated sample value.</div>
+
 <h1>Shopify: 40-request bucket, not 2/sec</h1>
 
 <div class="hero">
   <div class="number">40 / 2</div>
-  <div class="scope">Bucket size / leak rate (REST, Standard) · Plus: 400 / 20 · GraphQL is cost-based</div>
-  <div class="verified">Last verified: <time datetime="2026-12-06">2026-12-06</time></div>
+  <div class="scope">Bucket size / leak rate (REST, Standard) · Plus: 400 / 20 · GraphQL is cost-based · REST is legacy since April 2025</div>
+  <div class="verified">Last verified: <time datetime="2026-12-24">2026-12-24</time></div>
 </div>
 
-<p class="lede">Every guide says Shopify's REST limit is "2 requests per second." That is the leak rate, not the ceiling. The real limit is a 40-request bucket that refills at 2 per second. You can spend all 40 in one burst — and then wait 20 seconds for the bucket to refill. A per-second limiter leaves 38 slots idle and still 429s when it bursts.</p>
+<p class="lede">Every guide says Shopify's REST limit is "2 requests per second." That is the leak rate, not the ceiling. The real limit is a 40-request bucket that refills at 2 per second. You can spend all 40 in one burst — and then wait 20 seconds for the bucket to refill. A per-second limiter leaves 38 slots idle and still 429s when it bursts. And as of April 2025, new public apps should not be using REST at all — GraphQL is the new surface.</p>
+
+<h2>REST is legacy. New apps use GraphQL.</h2>
+<p class="answer"><b>The REST Admin API was deprecated on October 1, 2024, and new public apps have had to use the GraphQL Admin API since April 1, 2025.</b> REST limits still apply to existing integrations, but new builds should target GraphQL. The limiting model is different — REST counts requests, GraphQL counts cost points. The migration is not a rename; it is a different bucket.</p>
 
 <h2>The leaky bucket, not a per-second counter</h2>
 <p class="answer">Shopify's REST Admin API uses a leaky bucket: a fixed-size bucket of requests that drains at a constant rate. Standard is 40 requests draining at 2 per second. Plus is 400 draining at 20 per second. A request consumes one slot regardless of response size. When the bucket is full, the request is 429 — no queueing, no partial success.</p>
@@ -87,8 +93,10 @@ await new Promise(r =&gt; setTimeout(r, wait + 250));</code></pre>
 <tr><td>What it counts</td><td>Requests</td><td>Cost points</td></tr>
 <tr><td>Standard bucket</td><td>40 requests</td><td>1,000 points</td></tr>
 <tr><td>Standard restore</td><td>2 / sec</td><td>100 points / sec</td></tr>
+<tr><td>Advanced restore</td><td>4 / sec</td><td>200 points / sec</td></tr>
 <tr><td>Plus bucket</td><td>400 requests</td><td>1,000 points (same)</td></tr>
 <tr><td>Plus restore</td><td>20 / sec</td><td>1,000 points / sec</td></tr>
+<tr><td>Enterprise restore</td><td>40 / sec</td><td>2,000 points / sec</td></tr>
 <tr><td>Signal</td><td><code>X-Shopify-Shop-Api-Call-Limit</code></td><td><code>extensions.cost.throttleStatus</code></td></tr>
 </tbody>
 </table>
@@ -103,7 +111,7 @@ await new Promise(r =&gt; setTimeout(r, wait + 250));</code></pre>
     "throttleStatus": {
       "maximumAvailable": 1000,
       "currentlyAvailable": 954,
-      "restoreRate": 50
+      "restoreRate": 100
     }
   }
 }</code></pre>
@@ -112,12 +120,21 @@ await new Promise(r =&gt; setTimeout(r, wait + 250));</code></pre>
 <h2>The 429 that is not a rate limit</h2>
 <p class="answer">A REST GET whose <code>page</code> parameter produces an offset over 100,000 returns HTTP 429. <code>limit=250&amp;page=401</code> is an offset of 100,250. This is not a rate limit — retrying does not help. Use cursor-based pagination. Page-based pagination was deprecated in API version 2019-07, but the offset cap still fires on old integrations.</p>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>The official <code>@shopify/shopify-api</code> Node library has built-in retry for 429s.</b> It parses Retry-After as a float (so the 0.5 trap is handled inside the SDK) and retries within the bucket's constraints. The SDK respects the bucket — do not stack your own retry loop on top of it. Disable with the <code>customShopifyApiClient</code> config if you need to control retry yourself. Version: <code>@shopify/shopify-api</code> v11+. Ruby and Python libraries have different retry behavior — check the version you use before assuming it matches Node.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Response header: <code>X-Shopify-Shop-Api-Call-Limit</code> (REST) or <code>extensions.cost.throttleStatus</code> (GraphQL).</b> Both report live bucket status on every response. There is no separate "check my quota" endpoint — the bucket is inline with every call. The Admin dashboard also surfaces per-app API usage under Settings → Apps → API access.</p>
+
 <h2>The one-sentence answer</h2>
-<p class="answer">Shopify's REST limit is a 40-request bucket leaking at 2/sec, not a 2/sec ceiling — burst all 40, read X-Shopify-Shop-Api-Call-Limit before the 429, and parse Retry-After as a float because 0.5 truncates to 0.</p>
+<p class="answer">Shopify's REST limit is a 40-request bucket leaking at 2/sec, not a 2/sec ceiling — burst all 40, read X-Shopify-Shop-Api-Call-Limit before the 429, and parse Retry-After as a float because 0.5 truncates to 0. But new apps should not be using REST — GraphQL has been the required surface since April 2025.</p>
 </article>
 <footer>
 <p><a href="index.html">← All APIs</a> · <a href="shopify/data.json">data.json</a></p>
-<p class="footer-note">Last verified 2026-12-06 · Every number dated · Every error shape verbatim</p>
+<p><b>Corrected 2026-12-24:</b> REST Admin is legacy — new public apps must use GraphQL since April 1, 2025. Added Advanced GraphQL rate (200/s). Fixed sample <code>restoreRate: 100</code>. Added source link.</p>
+<p>Source: <a href="https://shopify.dev/docs/api/usage/rate-limits">shopify.dev — rate limits</a> · <a href="https://shopify.dev/docs/api/admin-rest/usage/rate-limits">REST rate limits</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a></p>
+<p class="footer-note">Last verified 2026-12-24 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>
 <script src="assets/ceiling.js" defer></script>
