@@ -44,6 +44,8 @@
 
 <p class="lede">A Cloudflare 429 is not a throttle — it is a penalty box. Exceed 1,200 requests per 5 minutes and every API call is blocked for the next 5 minutes, including dashboard access. The dashboard draws from the same quota your automation just exhausted, so you cannot debug from the dashboard during the penalty window.</p>
 
+<p style="font-size:.9rem;padding:.6rem .8rem;background:var(--accent-soft);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;margin:0 0 1.5rem">Parent page: <a href="cloudflare.html" style="color:var(--accent);text-decoration:none;font-weight:600">Cloudflare rate limits</a> — the 1,200/5min and 200/sec per-IP limits that fire this penalty box. This page covers the penalty itself.</p>
+
 <h2>What a Cloudflare 429 actually does</h2>
 <p class="answer">Exceeding 1,200 requests per 5 minutes triggers a 5-minute penalty window. All API calls — REST, dashboard, API keys, API tokens — return HTTP 429. The penalty is not per-endpoint; it is account-wide for the user. Retrying extends it.</p>
 
@@ -99,6 +101,8 @@ function parseRatelimit(headers) {
 <p class="answer">A Cloudflare 429 is a 5-minute penalty box that blocks the API and the dashboard together — wait it out, do not retry, and parse the IETF Ratelimit header, not X-RateLimit-*.</p>
 </article>
 <footer>
+<p>Source: <a href="https://developers.cloudflare.com/fundamentals/api/reference/limits/">developers.cloudflare.com — API limits</a> · <a href="https://developers.cloudflare.com/waf/rate-limiting-rules/">WAF rate limiting rules</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
 <p><a href="index.html">← All APIs</a> · <a href="cloudflare.html">Cloudflare</a> · <a href="cloudflare-mitigation-timeout/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-05 · Every number dated · Every error shape verbatim</p>
 </footer>
