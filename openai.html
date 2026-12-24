@@ -4,21 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
-<title>OpenAI API Rate Limits — 5,000 RPM / 1M TPM on Build (verified 2026-11-04)</title>
-<meta name="description" content="OpenAI API rate limits by tier: 5K-30K RPM, 1M-180M TPM for Astra, Sol, Terra, Luna. 429 slow_down vs 503 server_is_overloaded. Verified 2026-11-04.">
+<title>OpenAI API Rate Limits — 5,000 RPM / 1M TPM on Build (verified 2026-12-24)</title>
+<meta name="description" content="OpenAI API rate limits by tier: 5K-30K RPM, 1M-180M TPM for Astra, Sol, Terra, Luna. 429 slow_down vs rate_limit_exceeded vs insufficient_quota. Verified 2026-12-24.">
 <link rel="canonical" href="https://theceiling.dev/openai.html">
 <link rel="stylesheet" href="assets/style.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  "dateModified": "2026-11-04",
+  "dateModified": "2026-12-24",
   "mainEntity": [
     {"@type":"Question","name":"What is OpenAI's API rate limit?","acceptedAnswer":{"@type":"Answer","text":"OpenAI rate limits are measured in requests per minute (RPM) and tokens per minute (TPM). The limits scale by usage tier. On the Build tier, Astra, Sol, and Terra models allow 5,000 RPM and 1,000,000 TPM, while Luna allows 5,000 RPM and 2,000,000 TPM."}},
     {"@type":"Question","name":"How do I qualify for higher OpenAI tiers?","acceptedAnswer":{"@type":"Answer","text":"Tiers are based on total credit purchases. Free is $0. Build requires $5, Launch requires $100, and Grow requires $500. As you move up tiers, both your monthly usage limit and your RPM/TPM limits increase."}},
-    {"@type":"Question","name":"What is the difference between 429 slow_down and 503 server_is_overloaded?","acceptedAnswer":{"@type":"Answer","text":"A 429 error with code slow_down means you have exceeded your rate limit. You should back off and retry. A 503 error with code server_is_overloaded means OpenAI's servers are temporarily overloaded. You should also retry with backoff, but the issue is on their end, not yours."}},
+    {"@type":"Question","name":"What is the difference between 429 slow_down and 503 server_is_overloaded?","acceptedAnswer":{"@type":"Answer","text":"A 429 with code rate_limit_exceeded means you hit the per-minute RPM/TPM limit; back off and retry. A 429 with code slow_down means traffic grew too quickly — even within your limits — and also wants backoff. A 429 with type insufficient_quota (e.g. code credit_balance_exhausted) is a billing wall — do not retry. A 503 with code server_is_overloaded means OpenAI's infrastructure is struggling; retry with backoff."}},
     {"@type":"Question","name":"Does OpenAI use fixed or rolling windows for rate limits?","acceptedAnswer":{"@type":"Answer","text":"OpenAI rate limits are generally evaluated over short rolling windows, not fixed one-minute clocks. This means your available budget replenishes continuously as older requests age out, rather than resetting abruptly at the top of the minute."}},
-    {"@type":"Question","name":"What is the ramp rate for OpenAI limits?","acceptedAnswer":{"@type":"Answer","text":"If you are approved for a rate limit above 1,000,000 TPM, OpenAI applies a ramp rate. You can increase your usage by no more than 50% every 15 minutes until you reach your new limit."}},
+    {"@type":"Question","name":"What is the ramp rate for OpenAI limits?","acceptedAnswer":{"@type":"Answer","text":"When actual traffic reaches about 1,000,000 input TPM (or 100 concurrent Live sessions), OpenAI applies a ramp rate: usage can increase by no more than 50% every 15 minutes until you reach your approved limit."}},
     {"@type":"Question","name":"Are TPM limits shared across models?","acceptedAnswer":{"@type":"Answer","text":"No. The TPM limits in the table apply per model family. Astra, Sol, and Terra share one limit, and Luna has a separate, higher limit because it is a smaller model. Sending requests to Luna does not consume your Astra/Sol/Terra budget."}},
     {"@type":"Question","name":"What happens when I hit the monthly usage limit?","acceptedAnswer":{"@type":"Answer","text":"If you hit your monthly usage limit (e.g., $500/month on the Build tier), your API access is paused for the rest of the billing cycle. You will receive an error until the month resets or you upgrade to a higher tier by purchasing more credits."}},
     {"@type":"Question","name":"Does OpenAI count cached tokens toward my TPM limit?","acceptedAnswer":{"@type":"Answer","text":"Cached prompt tokens are billed at a reduced rate, but they still count toward your TPM rate limit. The TPM calculation includes the total tokens processed, whether cached or not."}}
@@ -35,8 +35,8 @@
 
 <div class="hero">
   <div class="number">5K–30K RPM</div>
-  <div class="scope">1M–180M TPM by model and tier · 429 slow_down vs 503 overloaded</div>
-  <div class="verified">Last verified: <time datetime="2026-11-04">2026-11-04</time></div>
+  <div class="scope">1M–180M TPM by model and tier · 429 rate_limit_exceeded vs slow_down vs insufficient_quota</div>
+  <div class="verified">Last verified: <time datetime="2026-12-24">2026-12-24</time></div>
 </div>
 
 <p class="lede">OpenAI limits you on two axes at once: requests per minute (RPM) and tokens per minute (TPM). The RPM limit is rarely the one you hit first. A single request with a large prompt can consume 100,000 tokens, which means you exhaust the TPM budget long before the RPM budget. The monthly spend cap is a third, separate wall.</p>
@@ -71,15 +71,34 @@
 </table>
 </div>
 
-<h2>The two errors that look the same</h2>
-<p class="answer">OpenAI returns HTTP 429 for rate limits and HTTP 503 for server overloads. Both are retryable. The distinction is in the error code inside the JSON body: <code>slow_down</code> means your rate limit was exceeded; <code>server_is_overloaded</code> means OpenAI's infrastructure is struggling.</p>
-<pre><code>// Rate limit hit
+<h2>The three errors that look the same</h2>
+<p class="answer">OpenAI returns HTTP 429 for rate limits and HTTP 503 for server overloads. Both are retryable. The distinction is in the error code inside the JSON body: <code>rate_limit_exceeded</code> means you hit the per-minute RPM/TPM limit; <code>slow_down</code> means traffic grew too quickly — even within your limits — and also wants backoff; <code>insufficient_quota</code> (with a code like <code>credit_balance_exhausted</code>) is a billing wall and should NOT be retried; <code>server_is_overloaded</code> (503) means OpenAI's infrastructure is struggling. 503 responses may include <code>Retry-After</code>.</p>
+<pre><code>// Per-minute rate limit hit
 HTTP/1.1 429 Too Many Requests
 {
   "error": {
     "code": "rate_limit_exceeded",
     "message": "Rate limit reached for gpt-4o...",
     "type": "requests"
+  }
+}
+
+// Traffic grew too fast (even within limits)
+HTTP/1.1 429 Too Many Requests
+{
+  "error": {
+    "code": "slow_down",
+    "message": "Your request rate increased too quickly..."
+  }
+}
+
+// Billing wall — do not retry
+HTTP/1.1 429 Too Many Requests
+{
+  "error": {
+    "type": "insufficient_quota",
+    "code": "credit_balance_exhausted",
+    "message": "You exceeded your current quota..."
   }
 }
 
@@ -93,30 +112,44 @@ HTTP/1.1 503 Service Unavailable
 }</code></pre>
 
 <h2>The ramp rule above 1M TPM</h2>
-<p class="answer">If OpenAI approves a rate limit increase above 1,000,000 TPM, the higher limit is not available immediately. You must ramp up to it. The rule is strict: you can increase your usage by no more than 50% every 15 minutes until you reach the new ceiling. Trying to jump immediately to the new limit will return 429s.</p>
+<p class="answer">When your actual traffic reaches about 1,000,000 input TPM (or 100 concurrent Live sessions), OpenAI applies a ramp rate: you can increase your usage by no more than 50% every 15 minutes until you reach your approved limit. Trying to jump immediately will return 429s.</p>
 
 <h2>Retry logic for OpenAI</h2>
-<p class="answer">Read the <code>Retry-After</code> header if present. Otherwise, use exponential backoff with jitter. Do not retry a 429 immediately; the token budget needs time to replenish.</p>
-<pre><code>// Python — retry with backoff for 429s
+<p class="answer">Read the <code>Retry-After</code> header if present. Otherwise, use exponential backoff with jitter. Stop immediately on billing codes (<code>credit_balance_exhausted</code>, <code>organization_spend_limit_exceeded</code>, <code>project_spend_limit_exceeded</code>, <code>organization_usage_limit_exceeded</code>) — they raise <code>RateLimitError</code> too, but retrying them never succeeds. And set <code>max_retries=0</code> on the SDK client: the SDK retries twice by default, so outer attempts stack with the inner ones.</p>
+<pre><code>// Python — retry with backoff, stop on billing codes
 import time
 import random
 from openai import RateLimitError, APIStatusError
 
-def openai_call_with_retry(fn, max_retries=5):
+# Billing / quota codes raise RateLimitError too — but retrying them
+# burns quota and never succeeds. Stop on these.
+QUOTA_CODES = {
+    'credit_balance_exhausted',
+    'organization_spend_limit_exceeded',
+    'project_spend_limit_exceeded',
+    'organization_usage_limit_exceeded',
+}
+
+def openai_call_with_retry(fn, max_retries=3):
+    # NOTE: the OpenAI SDK retries 2x by default. Set max_retries=0 on
+    # the client to avoid nested retries (3 outer x 3 SDK = 9 attempts).
     for attempt in range(max_retries + 1):
         try:
             return fn()
         except RateLimitError as e:
+            body = getattr(e, 'body', {}) or {}
+            code = body.get('code') or (body.get('error') or {}).get('code')
+            if code in QUOTA_CODES:
+                # Billing wall — waiting will not help.
+                raise
             if attempt == max_retries:
                 raise
-            # Check Retry-After, otherwise use exponential backoff
             retry_after = e.response.headers.get('retry-after')
             delay = float(retry_after) if retry_after else (2 ** attempt)
-            # Add jitter
             delay += random.uniform(0, 1)
             time.sleep(delay)
         except APIStatusError as e:
-            # 503 server_overloaded — retry with backoff
+            # 503 server_is_overloaded — retry with backoff
             if e.status_code == 503 and attempt &lt; max_retries:
                 time.sleep((2 ** attempt) + random.uniform(0, 1))
                 continue
@@ -130,7 +163,7 @@ def openai_call_with_retry(fn, max_retries=5):
 </article>
 <footer>
 <p><a href="index.html">← All APIs</a> · <a href="openai/data.json">data.json</a></p>
-<p class="footer-note">Last verified 2026-11-04 · Every number dated · Every error shape verbatim</p>
+<p class="footer-note">Last verified 2026-12-24 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>
 <script src="assets/ceiling.js" defer></script>
