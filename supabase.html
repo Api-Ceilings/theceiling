@@ -7,7 +7,6 @@
 <title>Supabase Rate Limits — 60 direct connections, 6543 breaks prepared statements (verified 2026-12-04)</title>
 <meta name="description" content="Supabase has no single ceiling. 60 direct Postgres connections on free tier, 200 through the pooler. Port 6543 has no prepared statements. Three distinct failures. Verified 2026-12-04.">
 <link rel="canonical" href="https://theceiling.dev/supabase.html">
-<!-- Open Graph -->
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://theceiling.dev/supabase.html">
 <meta property="og:title" content="Supabase Rate Limits — 60 direct connections, 6543 breaks prepared statements">
@@ -16,7 +15,6 @@
 <meta property="og:image" content="https://theceiling.dev/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Supabase Rate Limits — 6543 breaks prepared statements">
 <meta name="twitter:description" content="Three services, three different failures. The pooler fix is non-obvious.">
@@ -155,6 +153,8 @@ li{margin:.35rem 0;font-size:.95rem}
 font-size:.8rem;color:var(--muted);line-height:1.7}
 .foot a{color:var(--muted)}
 .src{font-size:.8rem;color:var(--muted);margin:-.5rem 0 1.5rem}
+.trap-link{font-size:.9rem;padding:.6rem .8rem;background:var(--accent-soft);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;margin:0 0 1.5rem}
+.trap-link a{color:var(--accent);text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
@@ -209,6 +209,8 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <div class="note warn">
 <strong>The one that isn't a 429.</strong> The Postgres connection error looks like a bug in your code and behaves like a bug in your code, because it <em>is</em> a bug — you are opening direct connections from serverless functions that outnumber the slots. No retry, no backoff, and no library change fixes it. The fix is a connection string.
 </div>
+
+<div class="trap-link">Running serverless functions against port 5432? That is the <a href="supabase-prepared-statements.html">prepared-statements trap</a> — port 6543 is where session state goes to die. The pooler fix is one connection string change.</div>
 
 <h2>Direct connections scale with compute, not plan</h2>
 <p class="answer"><b>Supabase's direct connection limit is a property of the compute instance, not of the Free / Pro / Team tier.</b> The free tier runs on Micro and allows 60 direct connections with 200 through the pooler. Paid plans let you add compute, and the limits rise with the size — roughly in proportion to vCPU and memory, though the exact curve is set by Supabase and changes over time. Upgrading your plan alone does nothing; you have to add compute.</p>
@@ -331,6 +333,12 @@ async function withRetry(fn, { maxAttempts = 4 } = {}) {
   throw new Error('Supabase: retries exhausted');
 }</code></pre>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>The official <code>@supabase/supabase-js</code> and <code>supabase-py</code> clients have no built-in retry for Postgres connection errors or Auth 429s.</b> They delegate to the underlying PostgREST and GoTrue HTTP clients, which are bare — no retry, no backoff, no distinction between 429 and other errors. You write the retry loop yourself. The critical caveat: Postgres errors arrive as thrown exceptions, not HTTP responses — a loop that branches on <code>status === 429</code> misses them entirely. Version: supabase-js v2+, supabase-py v2+.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Dashboard: <code>supabase.com/dashboard → project → settings → database → connection pooling</code>.</b> Shows current compute size, direct connection limit, pooler limit. Auth limits: <code>Authentication → Rate Limits</code> in the dashboard — per-endpoint, editable per project. There is no API endpoint that returns live connection counts — check the dashboard or count your own pool. For real-time Postgres connections: <code>SELECT count(*) FROM pg_stat_activity;</code>.</p>
+
 <h2>One escape hatch</h2>
 <p class="answer"><b>Use the pooler for every application connection, and reserve direct connections for migrations and admin.</b> The pooler hostname on port 6543 is what serverless clients should point at; the direct connection on 5432 is for one-off scripts, <code>psql</code>, and schema changes. This is one decision — the connection string — that removes the Postgres failure mode entirely, and it is the only fix that scales with traffic without adding compute.</p>
 
@@ -339,8 +347,8 @@ async function withRetry(fn, { maxAttempts = 4 } = {}) {
 <div class="foot">
 <p><b>What this is.</b> A dated record of Supabase's published rate-limit model, connection limits, error shapes, and retry behaviour. Structural facts (three services, three failure shapes, the transaction pooler's limitations) are copied from Supabase's documentation on the date shown; per-compute connection counts and Auth default rate limits should be checked against the live tables. This page does not track you, does not ask for your email, and does not sell anything.</p>
 <p>Source: <a href="https://supabase.com/docs/guides/platform/compute-and-disk">compute and disk</a> · <a href="https://supabase.com/docs/guides/database/connecting-to-postgres">connecting to Postgres</a> · <a href="https://supabase.com/docs/guides/auth/rate-limits">Auth rate limits</a><br>
-Wrong or stale? <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
-<p><a href="index.html">← All APIs</a> · <a href="firestore.html">Firestore</a> · <a href="vercel.html">Vercel</a> · <a href="github.html">GitHub</a></p>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p><a href="index.html">← All APIs</a> · <a href="firestore.html">Firestore</a> · <a href="vercel.html">Vercel</a> · <a href="github.html">GitHub</a> · <a href="supabase-prepared-statements.html">6543 trap</a></p>
 </div>
 
 </div>
