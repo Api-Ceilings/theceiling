@@ -31,6 +31,9 @@
 <main>
 <nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
 <article>
+
+<div style="background:var(--accent-soft);border-left:3px solid var(--accent);padding:.7rem 1rem;margin:0 0 1.5rem;font-size:.9rem;border-radius:0 4px 4px 0"><b style="color:var(--accent)">Corrected 2026-12-24:</b> <code>slow_down</code> means traffic grew too fast (even within limits), not "rate limit exceeded." Ordinary limit is <code>rate_limit_exceeded</code>. Billing codes are a stop-set — retrying burns quota. SDK example sets <code>max_retries=0</code> because the SDK retries 2× by default. Ramp rule corrected to actual traffic reaching ~1M input TPM.</div>
+
 <h1>OpenAI: 5,000 RPM, but TPM is the real ceiling</h1>
 
 <div class="hero">
@@ -111,8 +114,22 @@ HTTP/1.1 503 Service Unavailable
   }
 }</code></pre>
 
+<div style="font-size:.9rem;padding:.6rem .8rem;background:var(--accent-soft);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;margin:0 0 1.5rem">Got <code>insufficient_quota</code> or <code>credit_balance_exhausted</code>? That is the <a href="quota-exceeded.html" style="color:var(--accent);text-decoration:none;font-weight:600">quota_exceeded trap</a> — a billing wall, not a rate limit. Retrying burns quota for days. Got concurrent requests stacking? That is the <a href="concurrency-cap-retries.html" style="color:var(--accent);text-decoration:none;font-weight:600">concurrency-cap trap</a>.</div>
+
 <h2>The ramp rule above 1M TPM</h2>
 <p class="answer">When your actual traffic reaches about 1,000,000 input TPM (or 100 concurrent Live sessions), OpenAI applies a ramp rate: you can increase your usage by no more than 50% every 15 minutes until you reach your approved limit. Trying to jump immediately will return 429s.</p>
+
+<h2>Headers worth reading before you are throttled</h2>
+<p class="answer"><b>Every OpenAI response carries remaining-request and remaining-token counts before you hit the wall.</b> <code>x-ratelimit-remaining-requests</code> tracks RPM headroom, <code>x-ratelimit-remaining-tokens</code> tracks TPM. 429 and 503 responses may include <code>retry-after</code> — honour it when present; fall back to exponential backoff with jitter when it isn't.</p>
+<ul>
+<li><code>x-ratelimit-limit-requests</code> — RPM ceiling for the project</li>
+<li><code>x-ratelimit-limit-tokens</code> — TPM ceiling for the project</li>
+<li><code>x-ratelimit-remaining-requests</code> — RPM remaining in the window</li>
+<li><code>x-ratelimit-remaining-tokens</code> — TPM remaining in the window</li>
+<li><code>x-ratelimit-reset-requests</code> — when the RPM budget replenishes</li>
+<li><code>x-ratelimit-reset-tokens</code> — when the TPM budget replenishes</li>
+<li><code>retry-after</code> — seconds to wait (on 429 and 503 when present)</li>
+</ul>
 
 <h2>Retry logic for OpenAI</h2>
 <p class="answer">Read the <code>Retry-After</code> header if present. Otherwise, use exponential backoff with jitter. Stop immediately on billing codes (<code>credit_balance_exhausted</code>, <code>organization_spend_limit_exceeded</code>, <code>project_spend_limit_exceeded</code>, <code>organization_usage_limit_exceeded</code>) — they raise <code>RateLimitError</code> too, but retrying them never succeeds. And set <code>max_retries=0</code> on the SDK client: the SDK retries twice by default, so outer attempts stack with the inner ones.</p>
@@ -155,6 +172,12 @@ def openai_call_with_retry(fn, max_retries=3):
                 continue
             raise</code></pre>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>The official OpenAI SDKs (Python <code>openai</code> v1+, TypeScript <code>openai</code> v4+) retry connection errors, 429 rate limits, and 5xx twice by default.</b> They do not distinguish billing quota codes from rate limits — <code>insufficient_quota</code> raises <code>RateLimitError</code> and gets retried inside the SDK. Set <code>max_retries=0</code> on the client and implement your own stop-on-billing-code check (the code block above does this). The SDK honours <code>retry-after</code> when present, capped at a per-attempt ceiling. Disable with <code>max_retries=0</code> or <code>timeout</code> tuning on the client constructor. Version: openai-python v1.0+, openai-node v4.0+.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Dashboard: <code>platform.openai.com → Settings → Limits</code> (or Organization → Limits).</b> The dashboard shows the tier, the current RPM/TPM per model, the monthly spend, and the credit balance. Headers on every response (<code>x-ratelimit-*</code>) give live remaining counts. There is no dedicated "check my limit" endpoint — the dashboard is the authoritative surface. For organizations, the Limits page shows per-project overrides. Usage API: <code>GET /v1/organization/usage/completions</code> for historical data, not live quota.</p>
+
 <h2>The escape hatch</h2>
 <p class="answer">If you are consistently hitting the TPM limit, do not just ask for a higher tier. Reduce your token usage first: use smaller models for simple tasks, reduce prompt sizes, or enable caching. The TPM ceiling is proportional to your spend, but the cost of hitting it is much higher than the cost of optimizing for it.</p>
 
@@ -162,7 +185,9 @@ def openai_call_with_retry(fn, max_retries=3):
 <p class="answer">OpenAI's RPM limit looks generous, but TPM is the real ceiling — a single large request can consume your entire minute's budget, and the 503 overload error requires the same backoff as a 429.</p>
 </article>
 <footer>
-<p><a href="index.html">← All APIs</a> · <a href="openai/data.json">data.json</a></p>
+<p>Source: <a href="https://platform.openai.com/docs/guides/rate-limits">platform.openai.com — rate limits</a> · <a href="https://platform.openai.com/docs/guides/error-codes">error codes</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p><a href="index.html">← All APIs</a> · <a href="openai/data.json">data.json</a> · <a href="quota-exceeded.html">quota_exceeded trap</a> · <a href="concurrency-cap-retries.html">concurrency trap</a></p>
 <p class="footer-note">Last verified 2026-12-24 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>
