@@ -35,6 +35,9 @@
 <main>
 <nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
 <article>
+
+<div style="background:var(--accent-soft);border-left:3px solid var(--accent);padding:.7rem 1rem;margin:0 0 1.5rem;font-size:.9rem;border-radius:0 4px 4px 0"><b style="color:var(--accent)">Corrected 2026-12-24:</b> <code>isQuotaWall()</code> now reads only named quota codes (<code>enforced_spend_limit_reached</code>, <code>insufficient_quota</code>, <code>quota_exceeded</code>, <code>credit_balance_exhausted</code>, <code>organization_spend_limit_exceeded</code>, <code>project_spend_limit_exceeded</code>, <code>organization_usage_limit_exceeded</code>). A 429 that simply omits <code>Retry-After</code> is <b>not</b> a quota wall — Stripe sends none on rate limits. Earlier versions returned <code>true</code> for any 429 without a recognised quota code.</div>
+
 <h1>quota_exceeded: waiting is the bug</h1>
 
 <div class="hero">
@@ -44,6 +47,8 @@
 </div>
 
 <p class="lede">A <code>quota_exceeded</code> 429 is the same status code as a rate limit and the opposite failure. A rate limit clears in seconds and tells you when. A quota wall clears on a billing boundary — a credit top-up, a limit raise, a monthly or daily reset. A retry wrapper that reads only the status code will treat both as "wait and try again," and one of those waits is measured in days.</p>
+
+<p style="font-size:.9rem;padding:.6rem .8rem;background:var(--accent-soft);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;margin:0 0 1.5rem">Parent pages: <a href="openai.html" style="color:var(--accent);text-decoration:none;font-weight:600">OpenAI</a> · <a href="anthropic.html" style="color:var(--accent);text-decoration:none;font-weight:600">Anthropic</a> — both have spend-cap 429s with named quota codes this trap reads. Also fires for Gemini <code>quota_exceeded</code>.</p>
 
 <h2>The one distinction that matters</h2>
 <p class="answer">A rate limit is a ceiling on how fast you can go. A quota is a wall on whether you can go at all. Both return HTTP 429. The status code cannot tell you which one you hit — the error code in the body can. <code>rate_limit_exceeded</code> is retryable with backoff. <code>quota_exceeded</code> is not retryable at any interval shorter than the reset event.</p>
@@ -159,7 +164,9 @@ async function callWithRetry(fn, attempt = 0) {
 <p class="answer">A quota_exceeded 429 is not a rate limit — it clears on a billing boundary, not a clock, so the correct backoff is zero and the correct action is to stop and restore capacity, not to retry.</p>
 </article>
 <footer>
-<p><a href="index.html">← All APIs</a> · <a href="quota-exceeded/data.json">data.json</a></p>
+<p>Sources: <a href="https://platform.openai.com/docs/guides/rate-limits">OpenAI rate limits</a> · <a href="https://platform.claude.com/docs/en/api/rate-limits">Anthropic rate limits</a> · <a href="https://ai.google.dev/gemini-api/docs/rate-limits">Gemini rate limits</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p><a href="index.html">← All APIs</a> · <a href="openai.html">OpenAI</a> · <a href="anthropic.html">Anthropic</a> · <a href="quota-exceeded/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-24 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>
