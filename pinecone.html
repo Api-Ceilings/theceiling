@@ -113,7 +113,7 @@ async function pineconeCall(fn, attempt = 0) {
     const is429 = status === 429;
     const isGrpcExhausted = status === 8 || status === 'RESOURCE_EXHAUSTED';
 
-    if (!is429 && !isGrpcExhausted) throw err;
+    if (!is429 &amp;&amp; !isGrpcExhausted) throw err;
     if (attempt >= 3) throw err;
 
     const msg = String(err?.message || '');
@@ -122,17 +122,23 @@ async function pineconeCall(fn, attempt = 0) {
     else if (/index/i.test(msg)) console.warn('per-index limit', msg);
 
     const ra = err?.headers?.['retry-after'];
-    const seconds = ra && !isNaN(Number(ra)) && Number(ra) > 0
+    const seconds = ra &amp;&amp; !isNaN(Number(ra)) &amp;&amp; Number(ra) > 0
       ? Number(ra)
       : Math.min(2 ** attempt, 30);  // treat missing as unknown, not zero
 
-    await new Promise(r => setTimeout(r, seconds * 1000 + Math.random() * 500));
+    await new Promise(r =&gt; setTimeout(r, seconds * 1000 + Math.random() * 500));
     return pineconeCall(fn, attempt + 1);
   }
 }</code></pre>
 
 <h2>The monthly limits are separate from the per-second limits</h2>
 <p class="answer">Starter plan allows 1,000,000 read units per month per organization and 2,000,000 write units per month per organization. Builder allows 2,000,000 and 5,000,000. Standard and Enterprise are unlimited on read and write units. Reaching a monthly usage limit returns the same <code>429 - TOO_MANY_REQUESTS</code> with a message that says the monthly limit was reached and names the plan — the fix is an upgrade, not a retry.</p>
+
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>The official Pinecone SDKs (pinecone-python, pinecone-node, pinecone-go) have built-in retry for 429.</b> The Python SDK retries 429 with decorrelated jitter for up to 3 retries on REST and 5 on gRPC, honouring <code>Retry-After</code> when it parses as seconds (HTTP-date form ignored). The Go SDK retries 429 on every REST request and reads <code>Retry-After</code> when present — falling back to computed exponential backoff when absent. The Node SDK has equivalent retry. Critical: the Python SDK's configurable <code>RetryConfig</code> does not reach data-plane REST — only control plane and gRPC. Data-plane REST uses built-in defaults. Version: pinecone-python v5+, pinecone-node v3+, pinecone-go v1+.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Dashboard: <code>app.pinecone.io → Usage</code>.</b> Shows read units and write units per index, per namespace, per month. The per-second rate limits are not shown live — they are the defaults documented above. Response headers carry <code>X-Pinecone-*</code> debug info; the per-second rate-limit headers are not standard. There is no "remaining RU/s" endpoint — the message on the 429 is the only signal. For monthly usage: the Usage page. For Dedicated Read Nodes (which bypass per-second limits): Console → Indexes → DRU configuration.</p>
 
 <h2>The escape hatch</h2>
 <p class="answer">For per-second limits: raise both the namespace and index limits in the same Support request. For high-throughput reads: Dedicated Read Nodes are not subject to per-second read limits. For monthly limits: upgrade the plan. For the data plane specifically: cache query results where the embedding is stable, and batch reads instead of issuing many small queries — the 100 QPS namespace ceiling fires before the 2,000 RU/s ceiling.</p>
@@ -141,6 +147,8 @@ async function pineconeCall(fn, attempt = 0) {
 <p class="answer">Pinecone enforces query read units per namespace and per index separately at 2,000 RU/s each, so raising one without the other changes nothing — and the data plane's 429 carries no reliable Retry-After, so a retry wrapper has to treat a missing header as unknown rather than zero.</p>
 </article>
 <footer>
+<p>Source: <a href="https://docs.pinecone.io/guides/manage-data/manage-indexes">docs.pinecone.io — index limits</a> · <a href="https://docs.pinecone.io/reference/api/rate-limits">rate limits</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
 <p><a href="index.html">← All APIs</a> · <a href="pinecone/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-12 · Every number dated · Every error shape verbatim</p>
 </footer>
