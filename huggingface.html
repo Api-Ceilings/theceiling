@@ -117,6 +117,12 @@ async function hfCall(fn, attempt = 0) {
 <h2>Undocumented action limits</h2>
 <p class="answer">Beyond the three buckets, Hugging Face enforces limits on specific actions — repo creation, repo commits, discussions and comments, moderation actions. The docs state these are not currently documented because they change over time more often. A script that hits a 429 creating repos is hitting a limit that has no published number and no published header bucket.</p>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>Since <code>huggingface_hub</code> 1.2.0 the Python SDK parses the <code>RateLimit</code> header on a 429 and waits the exact <code>t=</code> seconds until reset before retrying.</b> This applies to file downloads (Resolvers), uploads, and paginated Hub API calls like <code>list_models</code>. <code>max_retries</code> defaults to 5 and <code>base_wait_time</code> defaults to 1 second. <code>parse_ratelimit_headers</code> takes precedence over <code>Retry-After</code> when both are present. For JavaScript, <code>@huggingface/hub</code> has equivalent retry — check the version. The Python SDK's built-in retry is the reference implementation; a custom wrapper that ignores the structured header will mis-wait. Version: huggingface_hub v1.2.0+.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Dashboard: <code>huggingface.co/settings/billing</code> → Rate limits.</b> Shows three gauge bars — one per bucket (API, Resolvers, Pages) — that turn red in real time when you exceed one. Response headers on every call (<code>RateLimit</code>, <code>RateLimit-Policy</code>) give the live remaining count and seconds to reset before the 429 fires. The bucket name in the header (<code>"api"</code>, <code>"resolvers"</code>, <code>"pages"</code>) tells you which limit you are reading. There is no separate "check my quota" endpoint — the Billing page and the headers are the authoritative surfaces.</p>
+
 <h2>The escape hatch</h2>
 <p class="answer">Pass an <code>HF_TOKEN</code> — the docs name this as the number one cause of unexpected 429s. Spread requests over longer periods. Replace Hub API calls with Resolver calls wherever possible. Upgrade to PRO, Team, or Enterprise. For organization members hitting their individual limit, the per-member design means the fix is not "give the org more budget" — it is "give the heavy user a higher seat".</p>
 
@@ -124,6 +130,8 @@ async function hfCall(fn, attempt = 0) {
 <p class="answer">Hugging Face enforces three separate buckets over 5-minute windows — 500 API calls, 3,000 Resolver calls, and 100 Page calls per IP for anonymous users — with IETF <code>RateLimit</code> headers instead of <code>X-RateLimit-*</code> or <code>Retry-After</code>, and the API bucket is the smallest one every script calls.</p>
 </article>
 <footer>
+<p>Source: <a href="https://huggingface.co/docs/hub/rate-limits">huggingface.co — rate limits</a> · <a href="https://huggingface.co/docs/huggingface_hub/package_reference/utilities">huggingface_hub — parse_ratelimit_headers</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
 <p><a href="index.html">← All APIs</a> · <a href="huggingface/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-14 · Every number dated · Every error shape verbatim</p>
 </footer>
