@@ -35,6 +35,9 @@
 <main>
 <nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a><span class="sep">·</span><a href="github.html">GitHub</a></nav>
 <article>
+
+<div style="background:var(--accent-soft);border-left:3px solid var(--accent);padding:.7rem 1rem;margin:0 0 1.5rem;font-size:.9rem;border-radius:0 4px 4px 0"><b style="color:var(--accent)">Corrected 2026-12-24:</b> Published secondary limits added: 900 REST points/min, 2,000 GraphQL points/min, 100 concurrent, 80 content-generating requests/min, 500 content-generating requests/hr. Earlier versions said "no published number" and cited 15,000/hr as universal (it is Enterprise Cloud only). Reset is <code>x-ratelimit-reset</code>, not "top of the hour."</div>
+
 <h1>GitHub secondary rate limit: 900 REST points/min, not the 5,000/hr primary</h1>
 
 <div class="hero">
@@ -114,6 +117,8 @@ await new Promise(r =&gt; setTimeout(r, wait + Math.random() * 1000));</code></p
 <p class="answer">A GitHub secondary rate limit is a separate budget — 900 REST points/min, 2,000 GraphQL points/min, 100 concurrent, 80 content/min — not the primary 5,000/hr, and the fix is to reduce the dimension you exceeded, not just back off.</p>
 </article>
 <footer>
+<p>Source: <a href="https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api">docs.github.com — REST rate limits</a> · <a href="https://docs.github.com/en/graphql/overview/rate-limits-and-node-limits-for-the-graphql-api">GraphQL rate limits</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
 <p><a href="index.html">← All APIs</a> · <a href="github.html">GitHub primary</a> · <a href="github-secondary-rate-limit/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-24 · Every number dated · Every error shape verbatim</p>
 </footer>
