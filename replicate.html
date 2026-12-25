@@ -107,6 +107,12 @@ async function replicateCall(fn, attempt = 0) {
 <h2>Polling spends the other budget</h2>
 <p class="answer">Polling a prediction hits the 3,000-per-minute bucket, not the 600-per-minute bucket. A batch job that submits 600 predictions and then polls each of them once per second spends 36,000 polling requests per minute — twelve times the polling ceiling — while the create rate looks completely healthy. Webhooks remove the polling entirely.</p>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>The official <code>replicate</code> SDKs (replicate-python, replicate-js) have built-in retry for 429 with exponential backoff.</b> They default to 5 retries with a 1-second base delay. The SDK reads the reset hint from the body when present and uses exponential backoff otherwise — but because the hint is prose, the SDK's fallback is the reliable path, not the parsed value. Critical: the SDK does not distinguish the low-credit 6/min throttle from a per-model queue limit — both surface as the same 429 and both get retried. Version: replicate-python v0.30+, replicate-js v0.34+.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Dashboard: <code>replicate.com/account/billing</code>.</b> Shows the current credit balance, the auto-reload threshold, and the rate-limit tier (low-credit vs standard). The published per-minute limits are not shown live. Response headers carry <code>x-ratelimit-*</code> on some endpoints but the reset is in the 429 body. There is no dedicated "check my quota" endpoint — the account billing page is the authoritative surface for the low-credit tier, and the 429 body is the authoritative surface for per-model queue state.</p>
+
 <h2>The escape hatch</h2>
 <p class="answer">For the published limits: contact Replicate support, which the docs name as the path to higher limits. For low-credit throttling: set credit auto-reload above $20, or add a payment method. For per-model queues: use a different version or provider for that model, or batch fewer concurrent requests against it. For polling: switch to webhooks with <code>webhook_events_filter</code> set to <code>start</code> and <code>completed</code>.</p>
 
@@ -114,6 +120,8 @@ async function replicateCall(fn, attempt = 0) {
 <p class="answer">Replicate's 429 puts the reset time in a sentence inside the response body rather than in a header — and the real ceiling is often the low-credit throttle at 6 per minute or a per-model queue, neither of which appears in the published table.</p>
 </article>
 <footer>
+<p>Source: <a href="https://replicate.com/docs/topics/predictions/rate-limits">replicate.com — rate limits</a> · <a href="https://replicate.com/docs/reference/http">HTTP reference</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
 <p><a href="index.html">← All APIs</a> · <a href="replicate/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-12 · Every number dated · Every error shape verbatim</p>
 </footer>
