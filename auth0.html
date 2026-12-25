@@ -45,6 +45,8 @@
 
 <p class="lede">Auth0 enforces two rate limits at the same time: a <strong>burst</strong> limit and a <strong>sustained</strong> limit. Both use a token bucket. The <code>X-RateLimit-Remaining</code> header only reports the sustained bucket. Your script can see 993 requests remaining and still get a 429 because it emptied the burst bucket in a fraction of a second. On the Free plan, the Management API burst limit is 2 requests.</p>
 
+<p style="font-size:.9rem;padding:.6rem .8rem;background:var(--accent-soft);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;margin:0 0 1.5rem">The burst bucket is a concurrency cap in disguise — a fixed slice of in-flight slots refilled per second. The retry pattern is the <a href="concurrency-cap-retries.html" style="color:var(--accent);text-decoration:none;font-weight:600">concurrency-cap trap</a>, not a rate-limit backoff. Add a fixed delay, do not double the wait.</p>
+
 <h2>Two buckets, one header</h2>
 <p class="answer">Auth0 divides rate limits into two concepts. The burst limit is the maximum number of rapid requests you can make in a fraction of a second. The sustained limit is your total allowance over a minute. The headers on successful responses track the sustained bucket only. The burst bucket refills too quickly for HTTP headers to report.</p>
 <div class="table-wrap">
@@ -105,11 +107,19 @@ await new Promise(r =&gt; setTimeout(r, Number(retry) * 1000));</code></pre>
 </table>
 </div>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>The <code>auth0</code> Node SDK (v4+) and the Go <code>go-auth0</code> SDK raise a typed <code>RateLimitError</code> on 429.</b> Neither SDK retries automatically — the 429 surfaces to your code, which is what you want, because the right retry for a burst-limit 429 is a small fixed delay (100–200ms), not the SDK's generic backoff. The SDK's <code>retry</code> option (when enabled) does retry 429s, but uses exponential backoff that is wrong for a burst bucket. Disable SDK retry and add a fixed 100–200ms delay between calls. Version: node-auth0 v4+, go-auth0 v1+. Python auth0-python has no built-in retry — handle 429 yourself.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Dashboard: <code>manage.auth0.com → Tenant Settings → Advanced → Rate Limit Settings</code>.</b> Shows the current tenant's burst and sustained limits. Per-endpoint limits: <code>manage.auth0.com → APIs → Auth0 Management API → Rate Limit</code> shows the effective limits for that API. Response headers (<code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>, <code>X-RateLimit-Reset</code>) give the sustained bucket only. The burst bucket has no header — the only signal is the 429 itself.</p>
+
 <h2>The one-sentence answer</h2>
 <p class="answer">Auth0's rate limit is two limits at once — a burst bucket and a sustained bucket — and <code>X-RateLimit-Remaining</code> only reports the sustained one, so the 429 arrives with 993 requests "remaining" because the burst bucket is already empty.</p>
 </article>
 <footer>
-<p><a href="index.html">← All APIs</a> · <a href="auth0/data.json">data.json</a></p>
+<p>Source: <a href="https://auth0.com/docs/troubleshoot/customer-support/operational-policies/rate-limit-policy">auth0.com — rate limit policy</a> · <a href="https://auth0.com/docs/troubleshoot/customer-support/operational-policies/rate-limit-policy/management-api-endpoint-rate-limits">Management API rate limits</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p><a href="index.html">← All APIs</a> · <a href="auth0/data.json">data.json</a> · <a href="concurrency-cap-retries.html">concurrency trap</a></p>
 <p class="footer-note">Last verified 2026-12-08 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>
