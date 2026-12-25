@@ -120,10 +120,18 @@ async function airtableCall(fn, attempt = 0) {
 <h2>The 5xx errors are different</h2>
 <p class="answer">429 is a rate limit and requires the 30-second wait. 502 means Airtable's servers are restarting and requests are safe to retry. 503 means the server could not process the request in time — retry with backoff. Treating 429 like a 5xx — or a 5xx like a 429 — produces the wrong delay in both directions.</p>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>The official <code>airtable</code> JavaScript client handles the 30-second 429 wait automatically.</b> It reads the 429, waits the documented penalty, and retries. Do not stack a second retry loop on top — the SDK already absorbed the retry and an outer wrapper doubles the wait. For Python, the popular <code>pyairtable</code> package exposes <code>429</code> handling through its own retry config — check the version you have. Version: airtable (npm) v0.12+, pyairtable v2+.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Dashboard: <code>airtable.com → Account → API</code>.</b> The API usage page shows monthly call consumption per workspace and which limit you are approaching. Response headers on every call carry <code>X-RateLimit-Limit</code> / <code>X-RateLimit-Remaining</code> on most endpoints — read them before the 429 fires. The per-base and per-token counters are not exposed as separate dashboards; the API usage page is the closest view. Token-specific usage: <code>airtable.com/create/tokens</code> shows each token's activity.</p>
+
 <h2>The one-sentence answer</h2>
 <p class="answer">Airtable's 429 has no Retry-After header — wait the full 30 seconds, and check both the 5/sec per-base lane and the 50/sec per-token lane, because a job fanning out across bases saturates the token lane first.</p>
 </article>
 <footer>
+<p>Source: <a href="https://airtable.com/developers/web/api/rate-limits">airtable.com/developers — rate limits</a> · <a href="https://airtable.com/developers/web/api/errors">errors</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
 <p><a href="index.html">← All APIs</a> · <a href="airtable/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-06 · Every number dated · Every error shape verbatim</p>
 </footer>
