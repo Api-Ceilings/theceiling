@@ -103,7 +103,7 @@ async function mapboxCall(url, fn, attempt = 0) {
     return await fn(url);
   } catch (err) {
     // 403 on places-permanent is permission, not rate limit
-    if (url.includes('/places-permanent/') && err?.status === 403) {
+    if (url.includes('/places-permanent/') &amp;&amp; err?.status === 403) {
       throw new Error(
         'Permanent geocoding requires written approval from Mapbox. ' +
         'See https://docs.mapbox.com/api/search/geocoding/#permanent-geocoding-requests'
@@ -115,7 +115,7 @@ async function mapboxCall(url, fn, attempt = 0) {
     // If you are caching temporary geocoding, the retry is the wrong move
     // even if it works — the cached data is a terms violation.
     const wait = Number(err?.headers?.['retry-after']) || 60;
-    await new Promise(r => setTimeout(r, wait * 1000 + Math.random() * 1000));
+    await new Promise(r =&gt; setTimeout(r, wait * 1000 + Math.random() * 1000));
     return mapboxCall(url, fn, attempt + 1);
   }
 }</code></pre>
@@ -126,6 +126,12 @@ async function mapboxCall(url, fn, attempt = 0) {
 <h2>The other Mapbox traps worth knowing</h2>
 <p class="answer">Tiles and geocoding do not share a rate budget — a token that is 429 on geocoding can still render tiles. Static image requests are billed per image and rate-limited separately. Directions has its own account-wide limit that differs from the per-token limit. The <code>RateLimit-Limit</code> header is endpoint-specific and does not reflect account-wide usage, because the counters are per endpoint. A single dashboard number does not exist.</p>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>The official Mapbox SDKs (mapbox-sdk-js, mapbox-sdk-py, Mapbox Maps SDK for iOS/Android) do not have built-in rate-limit retry.</b> A 429 surfaces as an error to your code. The SDKs handle authentication, request encoding, and the endpoint paths — they do not implement backoff. You write the retry loop yourself. Version: mapbox-sdk-js v3+, mapbox-sdk-py v0.12+. For Mapbox GL JS (the browser map library), rate limiting is handled by the tile server and the SDK surfaces <code>map.on('error')</code> — not retried automatically.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Header: <code>RateLimit-Limit</code> and <code>RateLimit-Remaining</code> on every successful response from the endpoint you use.</b> This is the authoritative source — Mapbox does not publish a single number because it varies by plan, endpoint, and account age. Dashboard: <code>account.mapbox.com → Statistics</code> shows request counts per endpoint per day (not live quota). Token usage: <code>account.mapbox.com/access-tokens</code> shows per-token activity but not live rate limits. There is no "check my quota" endpoint — read the response headers.</p>
+
 <h2>The escape hatch</h2>
 <p class="answer">For caching: request permanent geocoding approval from Mapbox. For raw request volume: read <code>RateLimit-Limit</code> from a successful response on the endpoint you use, and pace below it. For storage: use a geocoder whose terms permit it. For tile throttling: consult the tiles-specific rate limit separately — it is not the same number as geocoding.</p>
 
@@ -133,6 +139,8 @@ async function mapboxCall(url, fn, attempt = 0) {
 <p class="answer">Mapbox geocoding has two endpoints with opposite caching rules — the default forbids it, the permanent one needs approval — so the fix for a geocoding 429 is not to cache, and the legal cache path returns 403 until Mapbox approves the account.</p>
 </article>
 <footer>
+<p>Source: <a href="https://docs.mapbox.com/api/search/geocoding/">docs.mapbox.com — geocoding</a> · <a href="https://docs.mapbox.com/help/dive-deeper/rate-limit-restrictions/">rate limit restrictions</a><br>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
 <p><a href="index.html">← All APIs</a> · <a href="mapbox/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-10 · Every number dated · Every error shape verbatim</p>
 </footer>
