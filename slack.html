@@ -105,10 +105,10 @@
 </script>
 <style>
 @media (prefers-color-scheme: light) {
-  :root{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#8a4b1f;--bg:#fff}
+  :root{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#8a4b1f;--bg:#fff;--accent-soft:rgba(138,75,31,.08);--code-bg:#f5f5f4}
 }
 @media (prefers-color-scheme: dark) {
-  :root{--ink:#f5f5f4;--muted:#a3a3a3;--rule:#262626;--accent:#f59e0b;--bg:#0a0a0a}
+  :root{--ink:#f5f5f4;--muted:#a3a3a3;--rule:#262626;--accent:#f59e0b;--bg:#0a0a0a;--accent-soft:rgba(245,158,11,.1);--code-bg:#1c1c1c}
 }
 *{box-sizing:border-box}
 body{margin:0;padding:2.5rem 1.25rem 5rem;background:var(--bg);color:var(--ink);
@@ -155,6 +155,8 @@ li{margin:.35rem 0;font-size:.95rem}
 font-size:.8rem;color:var(--muted);line-height:1.7}
 .foot a{color:var(--muted)}
 .src{font-size:.8rem;color:var(--muted);margin:-.5rem 0 1.5rem}
+.trap-link{font-size:.9rem;padding:.6rem .8rem;background:var(--accent-soft);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;margin:0 0 1.5rem}
+.trap-link a{color:var(--accent);text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
@@ -184,6 +186,8 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <tr><td>429 (posting)</td><td>This channel</td><td>~1 message/sec per channel exceeded</td><td>Space messages out. Bursts risk permanent disable.</td></tr>
 </tbody>
 </table>
+
+<div class="trap-link">Hitting a concurrency-style wall on message posting or seeing retries that keep the slot occupied? See the <a href="concurrency-cap-retries.html">concurrency-cap trap</a> — lower parallelism instead of longer waits.</div>
 
 <h2>Web API tiers</h2>
 <p class="answer"><b>Slack Web API methods are grouped into four tiers, measured in requests per minute per method per workspace per app.</b> Tier 1 allows 1 or more, Tier 2 allows 20 or more, Tier 3 allows 50 or more, and Tier 4 allows 100 or more. The published tier applies <em>only when you use cursored pagination</em> — a full unpaginated fetch gets a stricter limit.</p>
@@ -252,14 +256,21 @@ def slack_call(client, method, token, params=None):
 
     raise RuntimeError(f"{method}: retries exhausted")</code></pre>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>The official Slack SDKs honour <code>Retry-After</code> and retry 429s by default.</b> <code>@slack/web-api</code> (Node) and the Python Slack SDK both read the <code>Retry-After</code> header and wait the stated seconds before retrying. Bolt frameworks (Bolt for JavaScript, Bolt for Python) inherit the same behaviour through the underlying Web API client. You can disable automatic retries by setting the client’s retry configuration (or by catching the error yourself). Version reference: <code>@slack/web-api</code> v7+, Python Slack SDK v3+. Always check the exact version you ship — retry defaults can change between major releases.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>Dashboard: <code>api.slack.com/apps</code> → your app → App Home / Rate Limits (or the distribution settings that determine Marketplace vs unlisted status).</b> There is no single live “remaining requests” counter for every method. Response headers on every Web API call carry <code>Retry-After</code> only when you are already limited. The authoritative surfaces are the tier tables in the docs and the distribution status of your app (Marketplace-approved vs unlisted vs internal). For Events API delivery limits (30,000 per hour per workspace), watch for the <code>app_rate_limited</code> event on your events endpoint.</p>
+
 <h2>One escape hatch</h2>
 <p class="answer"><b>No retry strategy can make bulk <code>conversations.history</code> practical under the 2025 limit, because 15 messages per call at 1 call per minute is a hard ceiling.</b> The durable options are three: switch to Events API subscriptions so messages arrive as they happen instead of being polled; scope the read to a single thread with <code>conversations.replies</code> and a tight time window; or apply for Marketplace approval if the app genuinely needs history access.</p>
 
 <div class="foot">
 <p><b>What this is.</b> A dated record of Slack's published Web API rate-limit tiers, error shapes, and retry behaviour. Numbers are copied verbatim from Slack's own documentation on the date shown. This page does not track you, does not ask for your email, and does not sell anything.</p>
+<p><b>What changed since last verification:</b> No material number changes. Structure updated 2026-12-29 with SDK behaviour, “where to check”, trap cross-link, and standardised correction route.</p>
 <p>Source: <a href="https://docs.slack.dev/apis/web-api/rate-limits">docs.slack.dev — rate limits</a> · <a href="https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps">2025 non-Marketplace change</a><br>
-Wrong or stale? <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
-<p><a href="index.html">← All APIs</a> · <a href="stripe.html">Stripe</a> · <a href="github.html">GitHub</a></p>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p><a href="index.html">← All APIs</a> · <a href="concurrency-cap-retries.html">concurrency trap</a> · <a href="stripe.html">Stripe</a> · <a href="github.html">GitHub</a></p>
 </div>
 
 </div>
