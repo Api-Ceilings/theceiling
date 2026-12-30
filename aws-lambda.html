@@ -130,9 +130,10 @@ async function invokeWithBackoff(lambda, params, attempt = 0) {
 <p class="answer">Lambda limits concurrent executions, not requests per second — 1,000 by default, scaling at 1,000 environments per 10 seconds per function — so a 10-second function handles 6,000 RPM, and an asynchronous 429 retries itself for up to 6 hours.</p>
 </article>
 <footer>
+<p><b>What this is.</b> A dated record of AWS Lambda's published concurrency limits, error shapes, and retry behaviour. Numbers are copied verbatim from AWS's own documentation on the date shown. This page does not track you, does not ask for your email, and does not sell anything.</p>
 <p>Source: <a href="https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html">docs.aws.amazon.com — Lambda limits</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html">concurrency</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/invocation-async.html">async retry</a><br>
 Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
-<p><a href="index.html">← All APIs</a> · <a href="aws-lambda/data.json">data.json</a> · <a href="concurrency-cap-retries.html">concurrency trap</a></p>
+<p><a href="index.html">← All APIs</a> · <a href="aws-lambda/data.json">data.json</a> · <a href="concurrency-cap-retries.html">concurrency trap</a> · <a href="openai.html">OpenAI</a> · <a href="anthropic.html">Anthropic</a> · <a href="stripe.html">Stripe</a> · <a href="github.html">GitHub</a> · <a href="aws-s3.html">AWS S3</a> · <a href="twilio.html">Twilio</a> · <a href="slack.html">Slack</a></p>
 <p class="footer-note">Last verified 2026-12-08 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>
