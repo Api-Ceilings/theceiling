@@ -1,26 +1,52 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
-<title>SendGrid API Rate Limits — 10,000 req/sec mail send, IP warm-up is the real ceiling (verified 2026-11-12)</title>
-<meta name="description" content="SendGrid API rate limits: no published numeric table, per-endpoint 429s with X-RateLimit headers. The real ceiling is IP warm-up. Verified 2026-11-12.">
+<title>SendGrid API Rate Limits — 10,000 req/sec, IP warm-up limits explained (verified 2026-12-30)</title>
+<meta name="description" content="SendGrid API rate limits explained: endpoint-specific 429 responses, X-RateLimit headers, the 10,000 requests/sec Mail Send limit, and automated IP warm-up.">
 <link rel="canonical" href="https://theceiling.dev/sendgrid.html">
 <link rel="stylesheet" href="assets/style.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "SendGrid API Rate Limits",
+  "description": "A dated reference to SendGrid API rate-limit headers, 429 responses, Mail Send limits, and IP warm-up.",
+  "datePublished": "2026-11-12",
+  "dateModified": "2026-12-30",
+  "mainEntityOfPage": "https://theceiling.dev/sendgrid.html",
+  "author": {
+    "@type": "Organization",
+    "name": "The Ceiling"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "The Ceiling"
+  },
+  "citation": [
+    "https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/rate-limits",
+    "https://www.twilio.com/docs/sendgrid/for-developers/sending-email/v3-mail-send-faq",
+    "https://www.twilio.com/docs/sendgrid/concepts/reputation/warm-up-ip-addresses"
+  ]
+}
+</script>
+
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  "dateModified": "2026-11-12",
+  "dateModified": "2026-12-30",
   "mainEntity": [
     {
       "@type": "Question",
       "name": "What is the SendGrid API rate limit?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "SendGrid does not publish a per-endpoint or per-account numeric rate-limit table. Its documentation states that each Web API endpoint permits a fixed number of requests per refresh period, and that every response carries X-RateLimit-Limit, X-RateLimit-Remaining, and X-RateLimit-Reset headers. The one published numeric exception is the v3 Mail Send endpoint: up to 10,000 requests per second, up to 1,000 recipients per email, and a 30 MB total message size.",
-        "dateModified": "2026-11-12"
+        "text": "SendGrid documents a fixed request quota for each Web API endpoint per refresh period. The exact quota is not published as a complete endpoint-by-endpoint table. The v3 Mail Send endpoint permits up to 10,000 requests per second. Responses include X-RateLimit-Limit, X-RateLimit-Remaining, and X-RateLimit-Reset headers."
       }
     },
     {
@@ -28,17 +54,15 @@
       "name": "Why does SendGrid return HTTP 429?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "SendGrid returns 429 when the fixed quota for that specific endpoint is exhausted for the current refresh period. The response body contains an errors array with the message 'too many requests', and the headers carry the limit, remaining count, and reset timestamp. You cannot make further requests against that endpoint until the reset time passes. Other endpoints with separate quotas may still be available.",
-        "dateModified": "2026-11-12"
+        "text": "A 429 response means the request quota for that endpoint has been exceeded for the current refresh period. Wait until the X-RateLimit-Reset time before retrying."
       }
     },
     {
       "@type": "Question",
-      "name": "What are SendGrid's three rate-limit headers?",
+      "name": "What do the SendGrid rate-limit headers mean?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "X-RateLimit-Limit is the total requests permitted in the current refresh period. X-RateLimit-Remaining is how many requests are left. X-RateLimit-Reset is the time the period resets, expressed as epoch seconds, not as a duration. Reading Reset as a number of seconds to wait is the most common retry bug: 1392815263 is a timestamp, not a 1.39-billion-second sleep.",
-        "dateModified": "2026-11-12"
+        "text": "X-RateLimit-Limit is the request limit for the current refresh period. X-RateLimit-Remaining is the number of requests remaining. X-RateLimit-Reset is the reset time expressed as an epoch timestamp, not a duration."
       }
     },
     {
@@ -46,17 +70,15 @@
       "name": "What is the SendGrid v3 Mail Send rate limit?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The v3 Mail Send endpoint accepts up to 10,000 requests per second. Each request may include up to 1,000 recipients across the to, cc, and bcc parameters in the personalizations array. The total email size, including attachments, must be under 30 MB. Exceeding the recipient count returns a 400 validation error; exceeding 30 MB returns 413; exceeding the request rate returns 429.",
-        "dateModified": "2026-11-12"
+        "text": "The v3 Mail Send endpoint permits up to 10,000 requests per second. Each email may include up to 1,000 recipients."
       }
     },
     {
       "@type": "Question",
-      "name": "Why am I rate limited when the docs say 10,000 requests per second?",
+      "name": "How does SendGrid IP warm-up work?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Because the API ceiling is not the ceiling that stops most senders. A new dedicated IP has a daily sending volume that ISPs will accept while reputation is built. SendGrid's warm-up guide starts at 50 emails on day 1, 100 on day 2, and 500 on day 3. A workload that tries to send 100,000 emails on day 1 is limited by IP reputation and daily volume, not by the 10,000 requests per second API quota.",
-        "dateModified": "2026-11-12"
+        "text": "SendGrid offers automated IP warm-up, which gradually increases the hourly sending limit for a dedicated IP. A separate generic manual warm-up schedule provides recommended daily volumes. These are different schedules and should not be treated as interchangeable."
       }
     },
     {
@@ -64,31 +86,21 @@
       "name": "How long does SendGrid IP warm-up take?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "SendGrid's official guide says warming up an IP can last up to 60 days, the majority of clients finish within 30 days, and some complete it in as little as 1 to 2 weeks. A 4 to 6 week window is a common planning assumption. Reputation systems typically store 30 days of data, so an IP that goes 30 days without sending must be warmed up again.",
-        "dateModified": "2026-11-12"
+        "text": "Twilio SendGrid says warm-up can last up to 60 days. Most clients complete it within 30 days, and some complete it in one to two weeks. An IP that has not sent email for more than 30 days should be warmed up again."
       }
     },
     {
       "@type": "Question",
-      "name": "Does SendGrid publish per-endpoint numeric rate limits?",
+      "name": "Where can I check my actual SendGrid rate limit?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. SendGrid's official rate-limit page documents the header mechanism and the 429 response but publishes no per-endpoint or per-account numeric limit table. Third-party trackers report figures such as 600 requests per minute globally, 6 per minute for the Email Activity API, and 7 per second for Email Address Validation, but those numbers are not in SendGrid's published rate-limit documentation and should be treated as observed behaviour, not a contract.",
-        "dateModified": "2026-11-12"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What is the difference between a SendGrid 429 and a 413?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "A 429 means the endpoint's request quota is exhausted and you must wait until X-RateLimit-Reset before retrying. A 413 means the total email payload, including attachments, exceeded 30 MB, and retrying the same payload will fail forever. A 400 with recipient errors means you exceeded 1,000 recipients in one email; the fix is splitting recipients across personalizations, not backing off.",
-        "dateModified": "2026-11-12"
+        "text": "Inspect the X-RateLimit headers returned by the endpoint you are calling. For automated IP warm-up status, use the IP Addresses area in the SendGrid application or the IP warm-up API."
       }
     }
   ]
 }
 </script>
+
 <style>
 @media (prefers-color-scheme: light) {
   :root{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#8a4b1f;--bg:#fff}
@@ -143,6 +155,7 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 .src{font-size:.8rem;color:var(--muted);margin:-.5rem 0 1.5rem}
 </style>
 </head>
+
 <body>
 <div class="accent-bar"></div>
 <div class="wrap">
@@ -152,77 +165,80 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <h1>SendGrid API Rate Limits</h1>
 
 <div class="hero">
-  <div class="big">10,000<span>·</span>1,000<span>·</span>50</div>
-  <div class="model">v3 Mail Send req/sec · recipients per email · emails on warm-up day 1</div>
-  <div class="stamp">Last verified: <b>2026-11-12</b></div>
+  <div class="big">10,000<span>·</span>1,000<span>·</span>20</div>
+  <div class="model">v3 Mail Send req/sec · recipients per email · automated warm-up hourly limit at age 0</div>
+  <div class="stamp">Last verified: <b>2026-12-30</b></div>
 </div>
 
-<p class="lede">SendGrid is the only API on this site that publishes no numeric limit table at all. The API ceiling is 10,000 requests per second — but the ceiling that stops most senders is the daily volume a new IP is allowed to send while ISPs build reputation.</p>
+<p class="lede">SendGrid does not publish a complete numeric rate-limit table for every API endpoint. The v3 Mail Send endpoint allows up to 10,000 requests per second, but that is not the same thing as your account's sending capacity or a dedicated IP's warm-up limit.</p>
 
 <h2>Which 429 do you have?</h2>
-<p class="answer"><b>SendGrid returns 429 when the fixed quota for that specific endpoint is exhausted for the current refresh period.</b> The response carries <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining: 0</code>, and an epoch-seconds <code>X-RateLimit-Reset</code>. A 413 is a payload over 30 MB and will never succeed on retry. A 400 with recipient errors means more than 1,000 recipients in one email — split the personalizations, do not back off.</p>
+<p class="answer"><b>A SendGrid 429 means the quota for the specific endpoint has been exhausted for the current refresh period.</b> The response includes <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>, and <code>X-RateLimit-Reset</code>. A 429 is a rate-limit response; it is not proof that your dedicated IP has reached its warm-up allowance.</p>
+
 <table>
 <thead><tr><th>Status</th><th>Meaning</th><th>What to do</th></tr></thead>
 <tbody>
-<tr><td>429</td><td>Endpoint quota exhausted for this refresh period</td><td>Wait until <code>X-RateLimit-Reset</code> (epoch seconds)</td></tr>
-<tr><td>429 with <code>Retry-After</code></td><td>Some connectors and edge layers add it</td><td>Honour <code>Retry-After</code> first if present</td></tr>
-<tr><td>413</td><td>Total email size over 30 MB</td><td>Split attachments or send a link</td></tr>
-<tr><td>400 recipient error</td><td>More than 1,000 recipients in one request</td><td>Split across <code>personalizations</code></td></tr>
-<tr><td>401 / 403</td><td>API key missing scope</td><td>Do not retry; fix the key</td></tr>
+<tr><td>429</td><td>Endpoint request quota exhausted</td><td>Wait until <code>X-RateLimit-Reset</code></td></tr>
+<tr><td>413</td><td>Payload too large</td><td>Reduce message or attachment size</td></tr>
+<tr><td>400</td><td>Invalid request or validation error</td><td>Correct the request; do not blindly retry</td></tr>
+<tr><td>401</td><td>Authentication failed</td><td>Check the API key</td></tr>
+<tr><td>403</td><td>Access or permission denied</td><td>Check key permissions and account access</td></tr>
 </tbody>
 </table>
 
 <div class="note warn">
-<strong>The one that never clears.</strong> A 413 will fail identically on every retry because the payload is too large, not because the rate is too high. A retry loop that treats every 4xx as transient converts a one-line attachment fix into an infinite loop. Check the status code before you check the rate-limit headers.
+<strong>Do not retry every 4xx.</strong> A 400, 401, 403, or 413 generally needs a request, credential, permission, or payload correction. Retrying the same request does not fix those problems.
 </div>
 
 <h2>What SendGrid actually publishes</h2>
-<p class="answer"><b>SendGrid publishes no per-endpoint or per-account numeric rate-limit table.</b> The official page documents the header mechanism, the 429 response, and the fact that each endpoint has a fixed quota per refresh period — but not what the quota is. The one official numeric exception is v3 Mail Send: up to 10,000 requests per second, up to 1,000 recipients per email, and a 30 MB total message size. Everything else must be read from the headers at runtime.</p>
+<p class="answer"><b>SendGrid documents endpoint-specific quotas but does not provide a complete public table of numeric limits for every endpoint.</b> Its rate-limit documentation explains the response headers and the 429 behaviour. The v3 Mail Send FAQ separately states a maximum of 10,000 requests per second and up to 1,000 recipients per email.</p>
+
 <table>
-<thead><tr><th>Scope</th><th class="num">Limit</th><th>Source status</th></tr></thead>
+<thead><tr><th>Scope</th><th class="num">Limit / behaviour</th><th>Source status</th></tr></thead>
 <tbody>
-<tr><td>v3 Mail Send requests</td><td class="num">10,000 /sec</td><td>Official v3 Mail Send FAQ</td></tr>
-<tr><td>Recipients per email</td><td class="num">1,000</td><td>Official v3 Mail Send FAQ</td></tr>
-<tr><td>Total message size</td><td class="num">&lt; 30 MB</td><td>Official v3 Mail Send limits</td></tr>
-<tr><td>Other endpoints</td><td class="num">Fixed per refresh period</td><td>Official page — number not published</td></tr>
-<tr><td>Reported global rate</td><td class="num">~600 /min</td><td>Third-party trackers, not official</td></tr>
-<tr><td>Email Activity API</td><td class="num">6 /min</td><td>Reported after 2025-12-09 change</td></tr>
-<tr><td>Email Address Validation</td><td class="num">7 /sec</td><td>Reported, not official</td></tr>
+<tr><td>Web API endpoints</td><td class="num">Fixed quota per refresh period</td><td>Official; endpoint values not comprehensively published</td></tr>
+<tr><td>v3 Mail Send requests</td><td class="num">10,000 /sec</td><td>Official FAQ</td></tr>
+<tr><td>Recipients per email</td><td class="num">1,000</td><td>Official FAQ</td></tr>
+<tr><td>Rate-limit headers</td><td class="num">3 headers</td><td>Official rate-limit documentation</td></tr>
 </tbody>
 </table>
 
-<p class="src">Official source: <a href="https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/rate-limits">Twilio SendGrid — Rate Limits</a>, checked 2026-11-12. The third-party figures are included because they are widely cited, but they are labelled as reported behaviour, not as a published contract.</p>
+<p class="src">Official sources: <a href="https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/rate-limits">Rate Limits</a> · <a href="https://www.twilio.com/docs/sendgrid/for-developers/sending-email/v3-mail-send-faq">v3 Mail Send FAQ</a>.</p>
 
 <h2>The real ceiling — IP warm-up</h2>
-<p class="answer"><b>The API's 10,000 requests per second is not the limit that stops most senders. The limit that stops them is the daily volume a new dedicated IP is allowed to send while ISPs build reputation.</b> SendGrid's guide starts at 50 emails on day 1, 100 on day 2, and 500 on day 3. Warming can last up to 60 days, most clients finish in 30, and some finish in 1–2 weeks. A dedicated IP is only recommended above 50,000 emails per month.</p>
+<p class="answer"><b>API request rate and IP warm-up are different limits.</b> SendGrid's automated IP warm-up gradually increases the hourly volume allowed through a dedicated IP. Its separate generic manual warm-up guide gives recommended daily volumes. Do not mix the hourly automated schedule with the daily manual schedule.</p>
+
+<p>For automated warm-up, SendGrid publishes the following early hourly limits:</p>
+
 <table>
-<thead><tr><th>Day</th><th class="num">Daily volume</th><th>Day</th><th class="num">Daily volume</th></tr></thead>
+<thead><tr><th>Warm-up age</th><th class="num">Hourly email limit</th><th>Warm-up age</th><th class="num">Hourly email limit</th></tr></thead>
 <tbody>
-<tr><td>1</td><td class="num">50</td><td>10</td><td class="num">100,000</td></tr>
-<tr><td>2</td><td class="num">100</td><td>11</td><td class="num">150,000</td></tr>
-<tr><td>3</td><td class="num">500</td><td>12</td><td class="num">250,000</td></tr>
-<tr><td>4</td><td class="num">1,000</td><td>13</td><td class="num">400,000</td></tr>
-<tr><td>5</td><td class="num">5,000</td><td>14</td><td class="num">600,000</td></tr>
-<tr><td>6</td><td class="num">10,000</td><td>15</td><td class="num">1,000,000</td></tr>
-<tr><td>7</td><td class="num">20,000</td><td>16</td><td class="num">2,000,000</td></tr>
-<tr><td>8</td><td class="num">40,000</td><td>17</td><td class="num">4,000,000</td></tr>
-<tr><td>9</td><td class="num">70,000</td><td>18+</td><td class="num">Double daily</td></tr>
+<tr><td>Day 0</td><td class="num">20</td><td>Day 7</td><td class="num">211</td></tr>
+<tr><td>Day 1</td><td class="num">28</td><td>Day 8</td><td class="num">295</td></tr>
+<tr><td>Day 2</td><td class="num">39</td><td>Day 9</td><td class="num">413</td></tr>
+<tr><td>Day 3</td><td class="num">55</td><td>Day 10</td><td class="num">579</td></tr>
+<tr><td>Day 4</td><td class="num">77</td><td>Day 11</td><td class="num">810</td></tr>
+<tr><td>Day 5</td><td class="num">108</td><td>Day 12</td><td class="num">1,000</td></tr>
+<tr><td>Day 6</td><td class="num">151</td><td>Day 13</td><td class="num">1,587</td></tr>
 </tbody>
 </table>
 
+<p class="src">This is the automated hourly schedule, not a daily sending recommendation. The complete schedule continues beyond day 13. See <a href="https://www.twilio.com/docs/sendgrid/concepts/reputation/warm-up-ip-addresses">SendGrid's IP warm-up documentation</a> for the current schedule and implementation details.</p>
+
 <div class="note">
-<strong>The 30-day rule.</strong> Most reputation systems only store 30 days of data. An IP that goes 30 days without sending must be warmed up again. This is why a "seasonal" sending pattern is more expensive than a steady one: the second season starts from cold, not from where the first season ended.
+<strong>Manual warm-up is a different schedule.</strong> SendGrid also provides a generic manual IP warm-up guide with daily-volume recommendations. That schedule is a planning guide, not the automated hourly throttle. Actual warm-up should account for list quality, engagement, complaints, and deliverability results.
 </div>
 
 <ul>
-<li><b>Shared IP</b> — no individual warm-up; the shared pool's reputation is the constraint.</li>
-<li><b>Dedicated IP</b> — recommended above 50,000 emails/month; Pro and Premier plans can add up to 3 IPs.</li>
-<li><b>Warm-up duration</b> — up to 60 days officially; majority within 30; some in 1–2 weeks. A 4–6 week window is a common planning assumption.</li>
-<li><b>Separate streams</b> — SendGrid recommends at least two dedicated IPs: one for marketing, one for transactional.</li>
+<li><b>Automated warm-up</b> — SendGrid applies hourly sending limits that increase with warm-up age.</li>
+<li><b>Manual warm-up</b> — you control the sending volume and increase it gradually using the recommended daily schedule as guidance.</li>
+<li><b>Warm-up duration</b> — SendGrid says warm-up can last up to 60 days; most clients finish within 30 days, and some finish in 1–2 weeks.</li>
+<li><b>Inactive IPs</b> — if an IP has not sent email for more than 30 days, SendGrid says to warm it up again.</li>
 </ul>
 
 <h2>What a 429 actually returns</h2>
-<p class="answer"><b>A SendGrid 429 returns an <code>errors</code> array with the message "too many requests" and the three rate-limit headers.</b> <code>X-RateLimit-Reset</code> is epoch seconds — an absolute timestamp, not a duration. The most common retry bug is treating 1392815263 as "wait 1,392,815,263 seconds" instead of "wait until that date." Read it as <code>reset - now</code>, not as the number itself.</p>
+<p class="answer"><b>The documented 429 response contains an <code>errors</code> array and the three rate-limit headers.</b> Most importantly, <code>X-RateLimit-Reset</code> is an absolute epoch timestamp, not a number of seconds to wait. Calculate the difference between that timestamp and the current time.</p>
+
 <pre><code>HTTP/1.1 429 TOO MANY REQUESTS
 Content-Type: application/json
 X-RateLimit-Limit: 150
@@ -238,38 +254,74 @@ X-RateLimit-Reset: 1392815263
   ]
 }</code></pre>
 
+<p class="src">The response shape above follows the example in <a href="https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/rate-limits">SendGrid's official rate-limit documentation</a>.</p>
+
 <h2>Retry logic that respects the reset timestamp</h2>
-<p class="answer"><b>The correct retry waits until <code>X-RateLimit-Reset</code> as an absolute epoch time, not for a fixed backoff.</b> If <code>Retry-After</code> is present, honour it first. If neither header exists, fall back to capped exponential backoff. For v3 Mail Send, batch up to 1,000 recipients per request through <code>personalizations</code> before retrying — a queue with a fixed worker count is the structural fix, because retrying alone does not raise the endpoint quota.</p>
-<pre><code>import time, httpx
+<p class="answer"><b>Wait until the reset timestamp before retrying.</b> The code below uses the documented <code>X-RateLimit-Reset</code> header. It does not assume that every SendGrid SDK automatically retries 429 responses; SDK retry behaviour can differ by language, package, and version.</p>
 
-def sendgrid_call(method, url, headers, max_retries=5, **kw):
-    for attempt in range(max_retries):
-        r = httpx.request(method, url, headers=headers, timeout=60, **kw)
+<pre><code>import time
+import httpx
 
-        if r.status_code != 429:
-            r.raise_for_status()
-            return r.json()
 
-        retry_after = r.headers.get("retry-after")
-        reset = r.headers.get("x-ratelimit-reset")
+def sendgrid_call(method, url, headers, max_retries=5, **kwargs):
+    for attempt in range(max_retries + 1):
+        response = httpx.request(
+            method,
+            url,
+            headers=headers,
+            timeout=60,
+            **kwargs
+        )
 
-        if retry_after:
-            time.sleep(float(retry_after))
-        elif reset:
-            wait = max(int(reset) - int(time.time()), 0)
-            time.sleep(min(wait, 3600))
+        if response.status_code != 429:
+            response.raise_for_status()
+            return response.json() if response.content else None
+
+        if attempt == max_retries:
+            break
+
+        reset = response.headers.get("x-ratelimit-reset")
+
+        if reset:
+            try:
+                wait = int(reset) - int(time.time())
+                time.sleep(max(1, min(wait, 3600)))
+            except ValueError:
+                time.sleep(min(60, 2 ** attempt))
         else:
             time.sleep(min(60, 2 ** attempt))
 
-    raise RuntimeError("retries exhausted")</code></pre>
+    raise RuntimeError("SendGrid rate-limit retries exhausted")</code></pre>
+
+<div class="note">
+<strong>SDK check.</strong> Before relying on automatic retries, inspect the documentation and configuration for the exact SendGrid SDK and version installed in your application. Confirm whether it retries 429 responses, how it calculates the delay, and whether it respects the reset header. Do not assume that behaviour from the fact that an official SDK is being used.
+</div>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>For API request quotas, inspect the headers returned by the exact endpoint you are calling.</b> The response headers are the practical source for the current refresh period's limit, remaining requests, and reset time.</p>
+
+<ul>
+<li><b>Endpoint request quota:</b> inspect <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>, and <code>X-RateLimit-Reset</code> in the API response.</li>
+<li><b>Automated IP warm-up:</b> check the IP Addresses area in the SendGrid application. IPs in warm-up are identified there.</li>
+<li><b>Warm-up status through API:</b> use the <a href="https://www.twilio.com/docs/sendgrid/api-reference/ip-warmup/retrieve-the-warmup-status-for-a-specific-ip-address">Retrieve the warm-up status</a> endpoint.</li>
+<li><b>Warm-up configuration:</b> see the official <a href="https://www.twilio.com/docs/sendgrid/concepts/reputation/warm-up-ip-addresses">IP warm-up guide</a>.</li>
+</ul>
 
 <h2>One escape hatch</h2>
-<p class="answer"><b>The durable fix is to treat the API as a queue, not as a synchronous call.</b> Batch recipients through <code>personalizations</code> up to 1,000 per request, separate marketing and transactional traffic onto different IPs, and plan capacity against the warm-up schedule rather than the 10,000 requests per second ceiling. If you need more than the warm-up allows, the answer is more IPs and more days — not a support ticket for a higher API limit.</p>
+<p class="answer"><b>Build a queue with controlled concurrency instead of sending an unlimited burst of synchronous requests.</b> Track 429 responses, pause until the reset time, and avoid retrying permanent 4xx errors. For dedicated IPs, plan marketing volume around the warm-up process and monitor deliverability rather than treating the Mail Send API request ceiling as an email-volume guarantee.</p>
 
 <div class="foot">
-<p><b>What this is.</b> A dated record of SendGrid's published rate-limit mechanism, the v3 Mail Send limits, and the IP warm-up schedule. Numbers are copied verbatim from SendGrid's own documentation on the date shown. Third-party figures are labelled as reported, not published. This page does not track you, does not ask for your email, and does not sell anything.</p>
-<p>Source: <a href="https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/rate-limits">Rate Limits</a> · <a href="https://www.twilio.com/docs/sendgrid/for-developers/sending-email/v3-mail-send-faq">v3 Mail Send FAQ</a> · <a href="https://resources.sendgrid.com/content/dam/sendgrid/legacy/pdfs/How_to_Warm_Up_an_IP_Guide.pdf">How To Warm Up an IP</a><br>
+<p><b>What this is.</b> A dated record of SendGrid's published rate-limit mechanism, v3 Mail Send request limit, and IP warm-up behaviour. Official limits and schedules are distinguished from general planning guidance. This page does not track you, does not ask for your email, and does not sell anything.</p>
+
+<p><b>What changed.</b> 2026-12-30 — clarified the difference between endpoint request quotas, automated hourly IP warm-up, and generic manual daily warm-up guidance. Added SDK retry caveat and directions for checking actual limits.</p>
+
+<p>Sources:
+<a href="https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/rate-limits">Rate Limits</a> ·
+<a href="https://www.twilio.com/docs/sendgrid/for-developers/sending-email/v3-mail-send-faq">v3 Mail Send FAQ</a> ·
+<a href="https://www.twilio.com/docs/sendgrid/concepts/reputation/warm-up-ip-addresses">Warm up an IP address</a> ·
+<a href="https://www.twilio.com/docs/sendgrid/api-reference/ip-warmup/retrieve-the-warmup-status-for-a-specific-ip-address">Retrieve warm-up status</a><br>
 Wrong or stale? <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+
 <p><a href="index.html">← All APIs</a> · <a href="openai.html">OpenAI</a> · <a href="anthropic.html">Anthropic</a> · <a href="stripe.html">Stripe</a> · <a href="github.html">GitHub</a> · <a href="aws-s3.html">AWS S3</a> · <a href="twilio.html">Twilio</a> · <a href="slack.html">Slack</a> · <a href="discord.html">Discord</a></p>
 </div>
 
