@@ -117,9 +117,10 @@ await new Promise(r =&gt; setTimeout(r, Number(retry) * 1000));</code></pre>
 <p class="answer">Auth0's rate limit is two limits at once — a burst bucket and a sustained bucket — and <code>X-RateLimit-Remaining</code> only reports the sustained one, so the 429 arrives with 993 requests "remaining" because the burst bucket is already empty.</p>
 </article>
 <footer>
+<p><b>What this is.</b> A dated record of Auth0's published API rate limits, error shapes, and retry behaviour. Numbers are copied verbatim from Auth0's own documentation on the date shown. This page does not track you, does not ask for your email, and does not sell anything.</p>
 <p>Source: <a href="https://auth0.com/docs/troubleshoot/customer-support/operational-policies/rate-limit-policy">auth0.com — rate limit policy</a> · <a href="https://auth0.com/docs/troubleshoot/customer-support/operational-policies/rate-limit-policy/management-api-endpoint-rate-limits">Management API rate limits</a><br>
 Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
-<p><a href="index.html">← All APIs</a> · <a href="auth0/data.json">data.json</a> · <a href="concurrency-cap-retries.html">concurrency trap</a></p>
+<p><a href="index.html">← All APIs</a> · <a href="auth0/data.json">data.json</a> · <a href="concurrency-cap-retries.html">concurrency trap</a> · <a href="openai.html">OpenAI</a> · <a href="anthropic.html">Anthropic</a> · <a href="stripe.html">Stripe</a> · <a href="github.html">GitHub</a> · <a href="aws-s3.html">AWS S3</a> · <a href="twilio.html">Twilio</a> · <a href="slack.html">Slack</a></p>
 <p class="footer-note">Last verified 2026-12-08 · Every number dated · Every error shape verbatim</p>
 </footer>
 </main>
