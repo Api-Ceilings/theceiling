@@ -2,11 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Discord API Rate Limits — 50 req/sec global, 10K invalid req/10min ban (verified 2026-11-11)</title>
 <meta name="description" content="Discord API rate limits: 50 req/sec global, bucket sizes unpublished. 10K invalid requests per 10 min triggers a Cloudflare IP ban. Verified 2026-11-11.">
 <link rel="canonical" href="https://theceiling.dev/discord.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Discord API Rate Limits — 50 req/sec global, 10K invalid req/10min ban">
+<meta property="og:description" content="50 req/sec global. Bucket sizes unpublished. 10K invalid requests per 10 min triggers a Cloudflare IP ban. Verified 2026-11-11.">
+<meta property="og:url" content="https://theceiling.dev/discord.html">
 <link rel="stylesheet" href="assets/style.css">
 <script type="application/ld+json">
 {
@@ -89,78 +93,25 @@
   ]
 }
 </script>
-<style>
-@media (prefers-color-scheme: light) {
-  :root{--ink:#111;--muted:#666;--rule:#e5e5e5;--accent:#8a4b1f;--bg:#fff}
-}
-@media (prefers-color-scheme: dark) {
-  :root{--ink:#f5f5f4;--muted:#a3a3a3;--rule:#262626;--accent:#f59e0b;--bg:#0a0a0a}
-}
-*{box-sizing:border-box}
-body{margin:0;padding:2.5rem 1.25rem 5rem;background:var(--bg);color:var(--ink);
-font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
--webkit-text-size-adjust:100%}
-.wrap{max-width:760px;margin:0 auto}
-nav{font-size:.82rem;color:var(--muted);margin-bottom:2.5rem}
-nav a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--rule)}
-nav a:hover{color:var(--ink)}
-h1{font-size:1.9rem;line-height:1.2;margin:0 0 .4rem;letter-spacing:-.02em}
-.hero{border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);padding:1.6rem 0 1.4rem;margin:1.75rem 0}
-.big{font-size:2.4rem;font-weight:700;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
-.big span{color:var(--muted);font-weight:400;font-size:1.5rem;padding:0 .2rem}
-.model{font-size:.9rem;color:var(--muted);margin-top:.5rem}
-.stamp{font-size:.82rem;color:var(--muted);margin-top:1rem}
-.stamp b{color:var(--ink);font-variant-numeric:tabular-nums}
-.lede{font-size:1.15rem;font-weight:500;margin:0 0 2rem;line-height:1.5}
-h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);
-margin:2.75rem 0 .9rem;font-weight:600}
-.answer{font-size:.98rem;line-height:1.6;color:var(--ink);margin:0 0 1.25rem;
-padding:.85rem 1rem;background:var(--accent-soft);border-left:2px solid var(--accent);
-border-radius:0 4px 4px 0}
-.answer b{color:var(--ink);font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:.9rem;margin:0 0 1.5rem;
-font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:.55rem .5rem;border-bottom:1px solid var(--rule)}
-th{font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-td.num,th.num{text-align:right}
-tr:last-child td{border-bottom:none}
-code{font:.875em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-background:var(--code-bg);padding:.1em .35em;border-radius:3px}
-pre{background:var(--code-bg);border:1px solid var(--rule);border-radius:6px;padding:1rem;
-overflow-x:auto;font:.8rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-margin:0 0 1.5rem}
-pre code{background:none;padding:0;font-size:inherit}
-.note{border-left:2px solid var(--accent);padding:.15rem 0 .15rem 1rem;margin:1.5rem 0;
-font-size:.95rem}
-.note strong{color:var(--accent)}
-.warn{border-left:2px solid #b3261e}
-.warn strong{color:#b3261e}
-ul{padding-left:1.15rem;margin:0 0 1.5rem}
-li{margin:.35rem 0;font-size:.95rem}
-.foot{margin-top:3.5rem;padding-top:1.25rem;border-top:1px solid var(--rule);
-font-size:.8rem;color:var(--muted);line-height:1.7}
-.foot a{color:var(--muted)}
-.src{font-size:.8rem;color:var(--muted);margin:-.5rem 0 1.5rem}
-</style>
 </head>
 <body>
 <div class="accent-bar"></div>
-<div class="wrap">
-
-<nav><a href="index.html">The Ceiling</a> / Discord</nav>
-
+<main>
+<nav><a href="index.html">The Ceiling</a><span class="sep">·</span><a href="index.html#all">All APIs</a></nav>
+<article>
 <h1>Discord API Rate Limits</h1>
 
 <div class="hero">
-  <div class="big">50<span>·</span>10,000<span>·</span>?</div>
-  <div class="model">global req/sec · invalid requests per 10 min before ban · per-route bucket sizes (unpublished)</div>
-  <div class="stamp">Last verified: <b>2026-11-11</b></div>
+  <div class="number">50 · 10,000 · ?</div>
+  <div class="scope">global req/sec · invalid requests per 10 min before ban · per-route bucket sizes (unpublished)</div>
+  <div class="verified">Last verified: <time datetime="2026-11-11">2026-11-11</time></div>
 </div>
 
 <p class="lede">Discord is the first API on this site where <b>the retry is the failure</b>. A <code>429</code> counts as an invalid request, and 10,000 of them in 10 minutes gets your IP banned by Cloudflare — after which every call returns an HTML error page instead of JSON.</p>
 
 <h2>Three failure modes, three different fixes</h2>
 <p class="answer"><b>Discord returns three different 429s distinguished by the <code>X-RateLimit-Scope</code> header, and only two of them count toward the ban threshold.</b> <code>user</code> means one route bucket is exhausted — pause that bucket only. <code>global</code> means the 50 req/sec global limit was hit — pause everything. <code>shared</code> means contention on a resource other apps also hit, and shared 429s are the only ones exempt from the 10,000-invalid-request ban count.</p>
+<div class="table-wrap">
 <table>
 <thead><tr><th>Signal</th><th>Scope</th><th>What you must pause</th><th>Costs ban budget?</th></tr></thead>
 <tbody>
@@ -171,13 +122,13 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <tr><td>Cloudflare HTML, "error 1015"</td><td>Your IP</td><td>Everything, until the ban lapses</td><td>Already banned</td></tr>
 </tbody>
 </table>
-
-<div class="note warn">
-<strong>The inversion.</strong> Seven pages on this site teach "on 429, wait and retry." On Discord that advice manufactures the ban. A tight retry loop on exhausted buckets generates 429s at machine speed, every one of which is an invalid request. 10,000 in 10 minutes — a sustained 16 to 17 requests per second — and Cloudflare bans the IP. A dead token retried overnight does the same thing with 401s.
 </div>
+
+<p style="font-size:.95rem;padding:.85rem 1rem;background:var(--accent-soft);border-left:2px solid #b3261e;border-radius:0 4px 4px 0;margin:0 0 1.5rem"><strong style="color:#b3261e">The inversion.</strong> Seven pages on this site teach "on 429, wait and retry." On Discord that advice manufactures the ban. A tight retry loop on exhausted buckets generates 429s at machine speed, every one of which is an invalid request. 10,000 in 10 minutes — a sustained 16 to 17 requests per second — and Cloudflare bans the IP. A dead token retried overnight does the same thing with 401s.</p>
 
 <h2>The ban arithmetic</h2>
 <p class="answer"><b>Discord counts every 401, 403, and 429 response as an invalid request, and bans the IP at 10,000 within 10 minutes.</b> That threshold is reached at roughly 16–17 sustained requests per second — well under the 50 req/sec global limit, which is why the ban arrives before you think you are anywhere near a ceiling. The ban lasts about 10 minutes, during which every request returns Cloudflare's HTML error 1015 instead of Discord JSON. A retry loop calling <code>r.json()</code> on that HTML throws a parse error and masks the cause.</p>
+<div class="table-wrap">
 <table>
 <thead><tr><th>Input</th><th class="num">Value</th><th>Consequence</th></tr></thead>
 <tbody>
@@ -188,9 +139,11 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <tr><td>Response during ban</td><td class="num">HTML 1015</td><td>Not JSON — masks the cause</td></tr>
 </tbody>
 </table>
+</div>
 
 <h2>The headers you have to read, because the ceiling is not published</h2>
 <p class="answer"><b>Discord does not publish per-route bucket sizes, and the docs explicitly say limits should not be hard coded.</b> The only source of truth is the <code>X-RateLimit-Limit</code> header on each response. <code>X-RateLimit-Bucket</code> identifies which routes share a limit, <code>X-RateLimit-Reset-After</code> gives the seconds until reset, and <code>X-RateLimit-Scope</code> appears only on 429s. A single request per route converts an unpublished limit into a locally known one.</p>
+<div class="table-wrap">
 <table>
 <thead><tr><th>Header</th><th>Meaning</th></tr></thead>
 <tbody>
@@ -203,6 +156,7 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <tr><td><code>X-RateLimit-Scope</code></td><td>Present only on 429: <code>user</code>, <code>global</code>, or <code>shared</code></td></tr>
 </tbody>
 </table>
+</div>
 
 <h2>What a 429 actually returns — three shapes</h2>
 <p class="answer"><b>All three 429 variants carry a float <code>retry_after</code> in the JSON body with millisecond precision, and a rounded <code>Retry-After</code> header in whole seconds.</b> The body field is the more precise value — 64.57 versus the header's 65. <code>X-RateLimit-Scope</code> and <code>X-RateLimit-Global</code> appear only on 429 responses, and an optional <code>code</code> field appears for resource-specific limits such as <code>20016</code> (slowmode).</p>
@@ -233,6 +187,7 @@ X-RateLimit-Scope: global
 
 <h2>Buckets and the major parameters</h2>
 <p class="answer"><b>Discord's per-route limits split by major parameters: <code>channel_id</code>, <code>guild_id</code>, and <code>webhook_id</code> plus <code>webhook_token</code>.</b> The same endpoint on two different channels is two independent limits, so exceeding <code>/channels/1234</code> does not block <code>/channels/9876</code>. Non-major IDs in the path do not split the bucket. Emoji routes are limited per guild and their headers do not follow normal conventions — the returned quota may be inaccurate.</p>
+<div class="table-wrap">
 <table>
 <thead><tr><th>Concept</th><th>Behaviour</th></tr></thead>
 <tbody>
@@ -244,6 +199,7 @@ X-RateLimit-Scope: global
 <tr><td>Interaction endpoints</td><td>Exempt from the 50 /sec global limit, but still have their own buckets</td></tr>
 </tbody>
 </table>
+</div>
 
 <h2>Retry logic that does not get you banned</h2>
 <p class="answer"><b>The correct retry loop tracks the invalid-request budget locally and refuses new work before the 10,000 threshold, rather than waiting to see the ban.</b> Shared-scope 429s must be excluded from that budget. 401 and 403 must never be retried — a dead token never recovers. The <code>X-RateLimit-Bucket</code> header on every response should be cached as a bucket map, because that header is the only definition of the ceiling that exists.</p>
@@ -293,17 +249,23 @@ def discord_call(client, method, path, token, **kw):
 
     raise RuntimeError("retries exhausted")</code></pre>
 
+<h2>Official SDK behavior</h2>
+<p class="answer"><b>The official Discord libraries — discord.js (v14+) and discord.py (v2+) — retry 429 automatically by reading <code>retry_after</code> from the JSON body and waiting the float duration.</b> discord.js uses <code>@discordjs/rest</code>, which has a <code>retries</code> option (default 3) and a per-bucket queue manager that tracks <code>X-RateLimit-Bucket</code> identities. discord.py's HTTPClient has a <code>max_retries</code> option (default 5) and reads the float <code>retry_after</code> directly. Both handle the three scope values. <b>The trap:</b> every SDK retry produces another 429 response, and every 429 counts toward the 10,000-in-10-min ban budget — an SDK that retries a tight loop on an exhausted bucket can manufacture the ban. Set <code>retries: 0</code> in discord.js and handle the backoff yourself if you want full control of the invalid-request budget. Version: discord.js v14+, discord.py v2+.</p>
+
+<h2>Where do I check my actual limit?</h2>
+<p class="answer"><b>There is no bot-level rate limit dashboard in the Discord Developer Portal.</b> The response headers are the only source: <code>X-RateLimit-Limit</code> (bucket size), <code>X-RateLimit-Remaining</code> (requests left), <code>X-RateLimit-Reset-After</code> (seconds until reset), and <code>X-RateLimit-Bucket</code> (bucket identity). The global 50 req/sec limit is fixed and shown in no dashboard. The developer portal (<code>discord.com/developers/applications → Bot</code>) shows bot settings but not live rate limit state. The Cloudflare ban (HTML error 1015) arrives with no dashboard warning. For gateway rate limits (separate from REST): 120 events per 60 seconds per connection for identify — also not visible in any dashboard. The only reliable signal is the response headers on every call.</p>
+
 <h2>One escape hatch</h2>
 <p class="answer"><b>Treat <code>X-RateLimit-Bucket</code> as the definition of the ceiling, because Discord does not publish one.</b> Cache bucket identity to <code>X-RateLimit-Reset-After</code> on every response, and treat the map as the ceiling: a route is safe when its bucket reset has passed and <code>Remaining</code> is above zero. That converts an unpublished limit into a locally known one after a single request per route. The corollary is that route keys must use the real path with real IDs — <code>channel_id</code> splits the bucket, and a wrong key silently paces two unrelated routes as one.</p>
-
-<div class="foot">
+</article>
+<footer>
 <p><b>What this is.</b> A dated record of Discord's published REST and gateway rate limits, error shapes, and retry behaviour. Numbers are copied verbatim from Discord's own documentation on the date shown. This page does not track you, does not ask for your email, and does not sell anything.</p>
 <p>Source: <a href="https://docs.discord.com/developers/topics/rate-limits">docs.discord.com — rate limits</a> · <a href="https://docs.discord.com/developers/events/gateway">gateway</a> · <a href="https://docs.discord.com/developers/interactions/receiving-and-responding">interactions</a><br>
-Wrong or stale? <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
-<p><a href="index.html">← All APIs</a> · <a href="openai.html">OpenAI</a> · <a href="anthropic.html">Anthropic</a> · <a href="stripe.html">Stripe</a> · <a href="github.html">GitHub</a> · <a href="aws-s3.html">AWS S3</a> · <a href="twilio.html">Twilio</a> · <a href="slack.html">Slack</a></p>
-</div>
-
-</div>
+Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
+<p><a href="index.html">← All APIs</a> · <a href="discord/data.json">data.json</a> · <a href="openai.html">OpenAI</a> · <a href="anthropic.html">Anthropic</a> · <a href="stripe.html">Stripe</a> · <a href="github.html">GitHub</a> · <a href="aws-s3.html">AWS S3</a> · <a href="twilio.html">Twilio</a> · <a href="slack.html">Slack</a></p>
+<p class="footer-note">Last verified 2026-11-11 · Every number dated · Every error shape verbatim</p>
+</footer>
+</main>
 <script src="assets/ceiling.js" defer></script>
 </body>
 </html>
