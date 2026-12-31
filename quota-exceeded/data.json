@@ -1,28 +1,54 @@
+
 {
   "api": "Cross-vendor",
   "slug": "quota-exceeded",
-  "product": "Any API that returns a quota or spend-cap 429",
-  "last_verified_at": "2026-12-07",
+  "product": "Any API that returns a quota, usage-limit or spend-cap error",
+  "last_verified_at": "2026-12-31",
   "source": "https://platform.claude.com/docs/en/api/rate-limits",
   "source_pages": [
     "https://platform.claude.com/docs/en/api/rate-limits",
+    "https://platform.claude.com/docs/en/api/errors",
     "https://developers.openai.com/api/docs/guides/error-codes",
+    "https://developers.openai.com/api/docs/guides/spend-limits",
     "https://ai.google.dev/gemini-api/docs/troubleshooting",
-    "https://support.airtable.com/docs/managing-api-call-limits-in-airtable"
+    "https://ai.google.dev/gemini-api/docs/rate-limits",
+    "https://support.airtable.com/articles/7735693959-Managing-API-call-limits-in-Airtable",
+    "https://support.airtable.com/articles/2111090641-airtable-api-common-troubleshooting",
+    "https://developers.cloudflare.com/fundamentals/api/reference/limits/",
+    "https://docs.discord.com/developers/topics/rate-limits"
   ],
-  "note": "A quota_exceeded 429 is the same status code as a rate limit and the opposite failure. It clears on a billing boundary, not a clock. The discriminator is the error code in the body, not the HTTP status.",
+  "note": "HTTP 429 does not identify the reset condition. A temporary rate limit clears when its short request or token window recovers. A hard quota or spend wall may require a billing change, a limit increase, or a daily or monthly reset. Read the provider-specific error code and details before deciding whether to retry.",
   "distinction": {
-    "rate_limit": {"clears_on": "clock interval", "unit": "seconds", "retryable": true},
-    "quota_wall": {"clears_on": "billing event or long reset", "unit": "hours to months", "retryable": false}
+    "rate_limit": {
+      "clears_on": "Short clock interval or rolling window",
+      "unit": "Seconds to minutes",
+      "retryable": true,
+      "action": "Reduce traffic and retry with bounded exponential backoff and jitter"
+    },
+    "quota_wall": {
+      "clears_on": "Billing event, capacity restoration, or long quota reset",
+      "unit": "Hours to months",
+      "retryable": false,
+      "action": "Stop affected requests, alert, and restore capacity"
+    },
+    "unknown": {
+      "clears_on": "Unknown until provider-specific error details are inspected",
+      "retryable": false,
+      "action": "Do not blindly retry or classify from HTTP status or missing headers alone"
+    }
   },
   "vendors": {
     "anthropic": {
       "error_type": "rate_limit_error",
       "error_code": "enforced_spend_limit_reached",
+      "additional_error_codes": [
+        "contract_spend_limit_reached"
+      ],
       "location": "error.details.error_code",
       "retry_after_header_present": false,
-      "resets_on": "2026-01-01T00:00:00Z (1st of next month, 00:00 UTC)",
-      "action": "do not retry — raise tier or wait for the 1st"
+      "resets_on": "Monthly tier threshold: 00:00 UTC on the first day of the next calendar month; contract limit: according to contract or restored capacity",
+      "action": "Do not retry a confirmed spend-cap error. Raise the usage tier or restore the relevant capacity.",
+      "important_distinction": "A user-configured organization or workspace spend limit can return HTTP 400 with invalid_request_error rather than a 429. Ramp-limit errors are temporary and should not be classified as monthly spend walls."
     },
     "openai": {
       "error_type": "insufficient_quota",
@@ -30,50 +56,85 @@
         "credit_balance_exhausted",
         "organization_spend_limit_exceeded",
         "project_spend_limit_exceeded",
+        "api_key_spend_limit_exceeded",
         "organization_usage_limit_exceeded"
       ],
-      "retry_after_header_present": false,
-      "resets_on": "credit top-up, limit raise, or monthly period reset",
-      "action": "do not retry — add credits or raise the limit"
+      "retry_after_header_present": "Do not rely on Retry-After to classify billing errors",
+      "resets_on": "Credit top-up, applicable organization/project/API-key limit change, or monthly period reset; organization usage limits may require approval",
+      "action": "Do not retry confirmed billing or spend errors. Identify the affected organization, project, key or prepaid balance and restore capacity.",
+      "important_distinction": "The broader error.type can be insufficient_quota. Inspect error.code for the actual cause. A project or API-key limit does not necessarily stop unrelated projects or keys."
     },
     "gemini": {
       "status": "RESOURCE_EXHAUSTED",
-      "error_code": "quota_exceeded",
-      "contrast_code": "rate_limit_exceeded",
-      "retry_after_header_present": "varies",
-      "resets_on": "daily quota reset, hours later",
-      "action": "do not retry — wait for the daily reset or move to a paid tier"
+      "error_code": "No single documented quota_exceeded code should be assumed",
+      "quota_dimensions": [
+        "Requests per minute (RPM)",
+        "Input tokens per minute (TPM)",
+        "Requests per day (RPD)",
+        "Spend-based rolling 10-minute limit"
+      ],
+      "retry_after_header_present": "Varies; inspect the response and quota details",
+      "resets_on": {
+        "RPM": "Short request window",
+        "TPM": "Short token window",
+        "RPD": "Midnight Pacific time",
+        "spend_based": "Rolling 10-minute window"
+      },
+      "action": "Inspect the error description, project limits and usage tier. Retry transient RPM, TPM and spend-window limits with backoff. Wait for the daily reset for RPD exhaustion. Restore prepaid credits if the billing balance is depleted.",
+      "important_distinction": "RESOURCE_EXHAUSTED alone does not prove a permanent quota wall. Gemini documents multiple independent rate-limit dimensions and recommends exponential backoff for transient errors."
     },
     "airtable": {
-      "error_type": "RATE_LIMIT_REACHED",
-      "retry_after_header_present": false,
-      "resets_on": "30-second fixed penalty",
-      "note": "not a quota, but the same missing-header shape — the body has no quota code"
+      "monthly_quota_error": "PUBLIC_API_BILLING_LIMIT_EXCEEDED",
+      "rate_limit_error": "TOO_MANY_REQUESTS",
+      "retry_after_header_present": "Not required by the documented 30-second rate-limit guidance",
+      "monthly_limits": {
+        "Free": "1,000 API calls per workspace per calendar month",
+        "Team": "100,000 API calls per workspace per calendar month",
+        "Business_and_Enterprise_Scale": "No monthly API-call cap"
+      },
+      "resets_on": {
+        "monthly_quota": "First day of the next calendar month",
+        "rate_limit": "30-second penalty after exceeding the short-window rate limit"
+      },
+      "action": "For PUBLIC_API_BILLING_LIMIT_EXCEEDED, stop and wait for the monthly reset or upgrade the workspace. For TOO_MANY_REQUESTS, wait 30 seconds and reduce request frequency.",
+      "important_distinction": "Free workspaces receive a one-time 30-day grace period after exceeding the monthly allowance. Team workspaces are throttled to 2 requests per second after exceeding their monthly allowance. Monthly billing limits and short-window rate limits are separate."
     }
   },
   "ambiguous_missing_header": {
-    "rule": "a missing Retry-After is not a conclusion; it is a signal to read the body",
+    "rule": "A missing Retry-After is not a conclusion. Read the response body, provider-specific headers and documented error shape.",
     "examples": [
-      "Anthropic: quota wall, clears on the 1st",
-      "OpenAI: quota wall, clears on credit top-up",
-      "Airtable: fixed 30s penalty",
-      "Cloudflare: IETF Ratelimit header the wrapper may not parse",
-      "Discord: float Retry-After in the body"
+      "Anthropic: enforced_spend_limit_reached is a spend-cap 429 without Retry-After.",
+      "OpenAI: billing and spend-limit errors must be identified through error.code.",
+      "Airtable: TOO_MANY_REQUESTS has a documented 30-second penalty; PUBLIC_API_BILLING_LIMIT_EXCEEDED is the separate monthly quota error.",
+      "Cloudflare: REST APIs expose Ratelimit and Ratelimit-Policy headers; Retry-After is returned when the rate limit is exceeded.",
+      "Discord: retry_after is a floating-point number in the JSON body, and Retry-After is also documented as a response header."
     ]
   },
   "retry_guidance": {
-    "default": "do not retry until the body code is read",
+    "default": "Classify the provider-specific error before retrying. Unknown 429 responses must be surfaced for inspection rather than blindly retried.",
     "stop_codes": [
       "enforced_spend_limit_reached",
+      "contract_spend_limit_reached",
       "insufficient_quota",
       "credit_balance_exhausted",
       "organization_spend_limit_exceeded",
       "project_spend_limit_exceeded",
+      "api_key_spend_limit_exceeded",
       "organization_usage_limit_exceeded",
-      "quota_exceeded"
+      "PUBLIC_API_BILLING_LIMIT_EXCEEDED"
     ],
-    "retry_codes": ["rate_limit_exceeded", "slow_down"],
-    "action_on_stop": "throw, alert, set a state that says 'cannot succeed until capacity is restored'"
+    "retry_codes": [
+      "rate_limit_exceeded",
+      "slow_down",
+      "ramp_limit_exceeded",
+      "TOO_MANY_REQUESTS"
+    ],
+    "conditional_retry": [
+      "Gemini RESOURCE_EXHAUSTED when response details identify a transient RPM, TPM or rolling spend-window limit"
+    ],
+    "action_on_stop": "Throw the error, alert billing or operations, and set a state indicating that the affected request cannot succeed until capacity is restored.",
+    "unknown_error_action": "Do not assume retryability. Preserve the request ID, response body and relevant headers for provider-specific diagnosis.",
+    "safety": "Only retry operations that are safe to repeat. Use idempotency protection where supported and cap retry attempts."
   },
-  "escape_hatch": "console alerts at 50% and 80% of the cap so the wall arrives with a warning; raise tier or add credits for Anthropic/OpenAI; wait for daily reset or paid tier for Gemini"
+  "escape_hatch": "Configure spend alerts before hard limits are reached. For OpenAI, monitor organization, project and API-key limits and prepaid credit balances. For Anthropic, monitor tier and contract spend limits. For Gemini, monitor project RPM, TPM, RPD, spend windows and billing status in AI Studio. For Airtable, monitor workspace monthly API usage and reduce unnecessary calls through caching, batching and webhooks."
 }
