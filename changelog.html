@@ -1,0 +1,447 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafaf9">
+  <meta name="description" content="The Ceiling's public correction and change log. Dated corrections, technical clarifications, and verification history across API rate-limit references.">
+  <link rel="canonical" href="https://theceiling.dev/changelog.html">
+  <link rel="alternate" type="application/atom+xml" title="The Ceiling — Change Log" href="https://theceiling.dev/feed.xml">
+  <link rel="stylesheet" href="/assets/style.css">
+  <title>Changelog — The Ceiling</title>
+  <style>
+    .page-intro {
+      padding: 28px 0 30px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 32px;
+    }
+    .page-intro .hero-eyebrow { margin-bottom: 14px; }
+    .page-intro h1 { margin-bottom: 12px; }
+    .page-intro p {
+      max-width: 650px;
+      color: var(--ink-muted);
+      font-size: 17px;
+      margin: 0;
+    }
+    .feed-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 18px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      color: var(--accent-strong);
+    }
+    .log-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      padding: 18px 0;
+      margin-bottom: 30px;
+      border-bottom: 1px solid var(--border);
+    }
+    .log-summary strong {
+      display: block;
+      font-family: ui-monospace, monospace;
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+    }
+    .log-summary span {
+      display: block;
+      color: var(--ink-subtle);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+    .log-date {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 22px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .log-date time {
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      color: var(--ink-subtle);
+      padding-top: 4px;
+      white-space: nowrap;
+    }
+    .log-entry { margin: 0 0 22px; }
+    .log-entry:last-child { margin-bottom: 0; }
+    .log-entry h2 {
+      font-size: 16px;
+      line-height: 1.4;
+      margin: 0 0 6px;
+      letter-spacing: -.01em;
+    }
+    .log-entry p {
+      color: var(--ink-muted);
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 0 0 7px;
+    }
+    .log-entry .source {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--ink-subtle);
+    }
+    .status {
+      display: inline-block;
+      margin-right: 7px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      vertical-align: 1px;
+    }
+    .status-fixed {
+      color: var(--fresh);
+      background: color-mix(in srgb, var(--fresh) 10%, transparent);
+    }
+    .status-pending {
+      color: var(--overdue);
+      background: color-mix(in srgb, var(--overdue) 10%, transparent);
+    }
+    .status-partial {
+      color: var(--aging);
+      background: color-mix(in srgb, var(--aging) 12%, transparent);
+    }
+    .status-observed {
+      color: var(--ink-muted);
+      background: var(--paper-elevated);
+      border: 1px solid var(--border);
+    }
+    .status-decision {
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+    }
+    .log-entry a { font-size: inherit; }
+    .log-note {
+      padding: 16px 18px;
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 0 8px 8px 0;
+      margin: 28px 0;
+      color: var(--ink);
+      font-size: 14px;
+    }
+    @media (max-width: 640px) {
+      .log-date {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding: 20px 0;
+      }
+      .log-date time { padding: 0; }
+      .log-entry { margin-bottom: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="accent-bar"></div>
+  <main>
+    <nav aria-label="Main navigation">
+      <a href="/">All APIs</a>
+      <a href="/compare.html">Compare</a>
+      <a href="/changelog.html" aria-current="page">Changelog</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+
+    <header class="page-intro">
+      <div class="hero-eyebrow">Editorial record</div>
+      <h1>Changelog</h1>
+      <p>
+        Corrections, clarifications, and technical changes made to The Ceiling.
+        Every entry is dated. Reported issues are not presented as fixed unless
+        the recorded action says they were fixed.
+      </p>
+      <a class="feed-link" href="/feed.xml">
+        <span aria-hidden="true">↗</span> Subscribe to the Atom feed
+      </a>
+    </header>
+
+    <div class="log-summary" aria-label="Changelog summary">
+      <div><strong>33</strong><span>Recorded entries</span></div>
+      <div><strong>Nov–Dec 2026</strong><span>Archive period</span></div>
+      <div><strong>Public</strong><span>Correction history</span></div>
+    </div>
+
+    <div class="log-note">
+      <strong>How to read this log:</strong>
+      Fixed means the tracker records a completed correction. Pending means
+      the issue was identified but was not yet recorded as completed.
+      Partial means some, but not all, of the required work was done.
+      Observed means a signal or diagnosis was recorded without a content fix.
+    </div>
+
+    <section class="log-date" aria-labelledby="d-2026-12-24">
+      <time datetime="2026-12-24">24 December 2026</time>
+      <div>
+        <article class="log-entry">
+          <h2 id="d-2026-12-24"><span class="status status-fixed">Fixed · P0 A1</span>Quota-wall detection</h2>
+          <p><a href="/quota-exceeded.html">quota-exceeded.html</a> incorrectly classified every HTTP 429 as a hard quota wall when a recognized quota code and Retry-After were absent. The detection logic was corrected so ordinary rate limits are not automatically treated as permanent quota exhaustion.</p>
+          <p class="source">Reported by: Claude AI audit · Corrected 24 Dec 2026</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed · P0 A2</span>GitHub secondary rate-limit figures</h2>
+          <p><a href="/github-secondary-rate-limit.html">GitHub secondary rate-limit</a> documentation was updated with published REST, GraphQL, concurrency, and content-generation limits that had previously been described as unpublished.</p>
+          <p class="source">Reported by: Claude AI audit · Corrected 24 Dec 2026</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed · P0 A2</span>GitHub installation limits and reset guidance</h2>
+          <p>The 15,000-per-hour installation figure was restricted to its Enterprise Cloud context. The incorrect top-of-hour reset wording and unsupported write-rate recommendation were removed. Reset guidance now points to the actual reset header.</p>
+          <p class="source">Reported by: Claude AI audit · Corrected 24 Dec 2026</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed · P0 A3</span>OpenAI slow_down and retry behavior</h2>
+          <p><a href="/openai.html">OpenAI</a> guidance was corrected: <code>slow_down</code> indicates traffic increased too quickly, not simply that a rate limit was exceeded. Retry examples were corrected to avoid retrying billing errors, and the SDK example was updated to disable automatic retries where explicit retry handling is demonstrated.</p>
+          <p class="source">Reported by: Claude AI audit · Corrected 24 Dec 2026</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed · P0 A4</span>Stripe Retry-After claim and stale references</h2>
+          <p><a href="/stripe.html">Stripe</a> data was corrected to remove the unsupported claim that Retry-After is usually present. Related dates and references in the homepage, sitemap, llms.txt, and old-domain content were updated.</p>
+          <p class="source">Reported by: Claude AI audit · Corrected 24 Dec 2026</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed · P0 A5</span>AWS S3 request-rate figure</h2>
+          <p><a href="/aws-s3.html">AWS S3</a> guidance was corrected from 5,500 to 11,000 GET/HEAD requests per second per partitioned prefix, in line with the AWS documentation cited in the tracker.</p>
+          <p class="source">Reported by: Claude AI audit · Corrected 24 Dec 2026</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed · P0 A6</span>Homepage Open Graph image path</h2>
+          <p>The homepage Open Graph image reference was corrected from <code>/assets/og-image.png</code> to <code>/og-image.png</code>, matching the recorded file location.</p>
+          <p class="source">Reported by: Claude AI audit · Corrected 24 Dec 2026</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-pending">Pending · P1 B6</span>Anthropic spend limits and model buckets</h2>
+          <p><a href="/anthropic.html">Anthropic</a> audit findings included separate Opus and Sonnet bucket treatment, the missing <code>ramp_limit_exceeded</code> case, and the distinction between self-configured spend limits returning HTTP 400 and other spend-limit behavior. The tracker still marked this work pending at the time of the log.</p>
+          <p class="source">Reported by: Claude AI audit · Status in tracker: pending</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-pending">Pending · P1 B7</span>Shopify API guidance</h2>
+          <p><a href="/shopify.html">Shopify</a> needed clearer REST legacy versus GraphQL-first guidance, a corrected <code>restoreRate</code> example, and a source link. The tracker marked this item pending.</p>
+          <p class="source">Reported by: Claude AI audit · Status in tracker: pending</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-partial">Partial · P1 B8</span>llms.txt source and correction accuracy</h2>
+          <p><a href="/llms.txt">llms.txt</a> repeated GitHub errors and a stale Stripe date, and made a broad primary-source claim despite missing page-level links. GitHub, Stripe, S3, and OpenAI references were corrected; the cross-API section and per-page source links remained pending.</p>
+          <p class="source">Reported by: Claude AI audit · Partial completion recorded</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-pending">Pending · P2</span>Notion rate-limit citation</h2>
+          <p><a href="/notion.html">Notion</a> figures of 180 requests per 60 seconds and 600 per 60 seconds were assessed as correct based on the September 2026 changelog. The tracker recorded the need to add the supporting citation.</p>
+          <p class="source">Reported by: Claude AI audit · Status in tracker: pending</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-pending">Pending · P2</span>Slack object-count and installation exception</h2>
+          <p><a href="/slack.html">Slack</a> audit notes flagged a 999-object figure rather than 1,000 and an exemption for existing unlisted-app installations. The tracker marked this for follow-up.</p>
+          <p class="source">Reported by: Grok-class AI audit · Status in tracker: pending</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="log-date">
+      <time datetime="2026-12-22">22 December 2026</time>
+      <div>
+        <article class="log-entry">
+          <h2><span class="status status-observed">Observed · No fix</span>Search Console reporting-window interpretation</h2>
+          <p>Detailed Search Console Pages, Queries, Countries, and Devices sheets were identified as covering the last three months rather than 1–21 December. The chart data was recorded separately from the detailed reports to avoid mixing reporting windows.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-observed">Observed · No fix</span>Mobile search CTR and position</h2>
+          <p>Mobile CTR was recorded at 0.27%, up from 0.19%, while average position worsened from 15.23 to 15.88. The tracker noted that the position gap remained unresolved.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-observed">Observed · No action</span>Bing reporting gap</h2>
+          <p>Bing data for 17–20 December showed zero impressions and clicks, while an earlier 16–18 December pull had shown 58 impressions. This was treated as crawl or reporting lag, not as a confirmed site issue.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="log-date">
+      <time datetime="2026-12-20">20 December 2026</time>
+      <div>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Corrected</span>Email SPF policy</h2>
+          <p>The SPF record <code>v=spf1 -all</code> blocked all senders, including forwarding. It was replaced with <code>v=spf1 a include:spf.forwardemail.net -all</code>.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed</span>Gmail SMTP username formatting</h2>
+          <p>An unintended space in the Brevo SMTP username was removed.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="log-date">
+      <time datetime="2026-12-19">19 December 2026</time>
+      <div>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed</span>Automated deployment permissions</h2>
+          <p>The deployment cron encountered Git's dubious-ownership protection because it ran as root while the repository was owned by www-data. Repository ownership and group read/execute permissions were corrected.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Restored</span>Email SPF and DMARC records</h2>
+          <p>DNS records had been cleared when MX records were added. SPF and DMARC records were added again.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Verified</span>Forward Email domain setup</h2>
+          <p>The domain had returned a 550 response while showing a Setup Required state. Domain setup was verified on 19 December.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="log-date">
+      <time datetime="2026-12-16">16 December 2026</time>
+      <div>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Corrected</span>DNS A record typo</h2>
+          <p>A space in the fourth A record IP address (<code>185.199. 111.153</code>) was removed; the corrected address was <code>185.199.111.153</code>.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Corrected</span>www CNAME target</h2>
+          <p>The self-referential <code>theceiling.dev</code> CNAME target was changed to <code>api-ceilings.github.io</code>.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="log-date">
+      <time datetime="2026-12-15">15 December 2026</time>
+      <div>
+        <article class="log-entry">
+          <h2><span class="status status-decision">Decision</span>Mobile layout diagnosis</h2>
+          <p>The earlier <code>color-scheme</code> change did not close the mobile gap. A custom-domain decision was made instead of treating that CSS change as a complete fix.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-observed">Confirmed</span>Country/site-name display diagnosis</h2>
+          <p>The site-name append behavior was confirmed, and the domain was purchased.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-observed">Monitoring</span>Trap-page strategy signal</h2>
+          <p>An initial signal of one click was recorded. The evaluation kill condition was extended to 15 January 2027.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="log-date">
+      <time datetime="2026-12-12">12 December 2026</time>
+      <div>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Corrected before publication</span>Pinecone scope distinction</h2>
+          <p>The draft incorrectly framed the trap as per-organization. The page was changed to lead with the distinction between per-namespace and per-index limits.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Corrected before publication</span>Replicate reset-time wording</h2>
+          <p>The initial draft assumed a per-model limit. The page was revised to lead with reset time being communicated in prose.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-decision">Policy change</span>Repository links removed from public pages</h2>
+          <p>At the user's request, GitHub footer links and the "open an issue" callout were removed from all pages through the recorded deployment workflow.</p>
+          <p class="source">Recorded by: User request</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="log-date">
+      <time datetime="2026-12-09">9 December 2026</time>
+      <div>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed</span>Anthropic dark-mode CSS</h2>
+          <p><a href="/anthropic.html">Anthropic</a> had an inline <code>:root</code> style without a dark-mode counterpart. The rule was wrapped in a <code>prefers-color-scheme</code> media query.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Built</span>Concurrency-cap retry reference</h2>
+          <p><a href="/concurrency-cap-retries.html">Concurrency-cap retries</a> was added, including a semaphore code fix to explain why retries can hold a concurrency slot.</p>
+          <p class="source">Reported by: Kevin Hall (Dev.to)</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="log-date">
+      <time datetime="2026-12-08">8 December 2026</time>
+      <div>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed</span>Quota-exceeded SDK retry guidance</h2>
+          <p><a href="/quota-exceeded.html">Quota-exceeded</a> was updated to document SDK <code>maxRetries</code> behavior and prioritize the Retry-After header. The <code>retry_after_header_present</code> field was added to its data file.</p>
+          <p class="source">Reported by: Max Kaya (Dev.to)</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="log-date">
+      <time datetime="2026-12-07">7 December 2026</time>
+      <div>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed</span>Homepage navigation</h2>
+          <p>A missing navigation element was added to <a href="/">the homepage</a>.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed</span>Logo SVG background compatibility</h2>
+          <p>The stylesheet's use of <code>currentColor</code> in a background SVG was replaced with separate light and dark SVG assets.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Fixed</span>Mobile forced dark-mode rendering</h2>
+          <p>Color-scheme handling and explicit colors were added to address mobile rendering that forced dark mode.</p>
+          <p class="source">Recorded by: Site maintainer · A later 15 Dec diagnosis found this did not close the separate mobile gap</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="log-date">
+      <time datetime="2026-12-05">5 December 2026</time>
+      <div>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Rewritten</span>Twilio page hero</h2>
+          <p>The first <a href="/twilio.html">Twilio</a> draft had an incorrect hero. It was rewritten to match the recorded data.json content.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="log-date">
+      <time datetime="2026-11-05">5 November 2026</time>
+      <div>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Updated</span>OpenAI tokens-per-minute gap</h2>
+          <p><a href="/openai.html">OpenAI</a> documentation was updated after a Dev.to report identified a missing tokens-per-minute gap. A token check was added.</p>
+          <p class="source">Reported by: Karolis (Dev.to)</p>
+        </article>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        <a href="/">The Ceiling</a> ·
+        <a href="/compare.html">Cross-API comparison</a> ·
+        <a href="/changelog.html">Changelog</a> ·
+        <a href="/feed.xml">Atom feed</a> ·
+        <a href="/llms.txt">llms.txt</a>
+      </p>
+      <p class="footer-note">Every number dated · Every correction visible · Every snippet tested</p>
+      <p>Free forever. No newsletter. No cookie banner. No tracking.</p>
+    </footer>
+  </main>
+</body>
+</html>
