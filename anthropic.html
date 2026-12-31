@@ -4,15 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
-<title>Anthropic API Rate Limits — 4,000 RPM / 2M ITPM on Start (verified 2026-12-24)</title>
-<meta name="description" content="Anthropic API rate limits by tier: 4K-13K RPM, 2M-10M ITPM for Claude. Three 429s, four spend caps, one trap — the spend-cap 429 has no retry-after header. Verified 2026-12-24.">
+<title>Anthropic API Rate Limits — 4,000 RPM / 2M ITPM on Start (verified 2026-12-31)</title>
+<meta name="description" content="Anthropic API rate limits by tier: 1K-13K RPM, 2M-10M ITPM for Claude. Three 429s, four spend caps, one trap — the spend-cap 429 has no retry-after header. Verified 2026-12-31.">
 <link rel="canonical" href="https://theceiling.dev/anthropic.html">
 <link rel="stylesheet" href="assets/style.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  "dateModified": "2026-12-24",
+  "dateModified": "2026-12-31",
   "mainEntity": [
     {"@type":"Question","name":"What is the Anthropic API rate limit?","acceptedAnswer":{"@type":"Answer","text":"Anthropic rate-limits on three axes per model: requests per minute (RPM), input tokens per minute (ITPM), and output tokens per minute (OTPM). On the Start tier, Claude Opus 5.5 allows 4,000 RPM, 2,000,000 ITPM, and 400,000 OTPM. On Build: 10,000 RPM / 5,000,000 ITPM / 1,000,000 OTPM. On Scale: 13,000 RPM / 10,000,000 ITPM / 2,000,000 OTPM. You receive HTTP 429 when any one axis is exceeded."}},
     {"@type":"Question","name":"Why does Anthropic return 429 with no retry-after header?","acceptedAnswer":{"@type":"Answer","text":"A 429 with no retry-after header is a monthly spend-cap error, not a rate limit. The response sets error.details.error_code to enforced_spend_limit_reached. Access resumes at 00:00 UTC on the first day of the next month, or immediately when you move to a higher tier. Retrying — including the SDK's automatic retries — fails until then. Start tier cap is $500/month, Build $1,000/month, Scale $200,000/month. Note: a self-set spend limit in the console returns HTTP 400, not 429."}},
@@ -92,20 +92,20 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 
 <nav><a href="index.html">The Ceiling</a> / Anthropic</nav>
 
-<div class="correction-banner"><b>Corrected 2026-12-24:</b> Model families are separate rows now — Opus 5 and Opus 4.x no longer share a combined bucket, and neither do Sonnet 5 and Sonnet 4.x. Added <code>ramp_limit_exceeded</code> to the 429 table. A self-set spend limit in the console returns HTTP 400, not 429. Earlier versions grouped model families and omitted the ramp error.</div>
+<div class="correction-banner"><b>Verified 2026-12-31:</b> Updated the tier matrix to match Anthropic’s current grouped model classes: models listed on the same row share RPM, ITPM, and OTPM limits, while ramp limits remain model-specific. Corrected legacy-model RPM values, added Haiku 4.5, and updated ramp guidance to one model-specific step per minute.</div>
 
 <h1>Anthropic API Rate Limits</h1>
 
 <div class="hero">
   <div class="big">4,000<span>·</span>2,000,000<span>·</span>400,000</div>
   <div class="model">Claude Opus 5.5 — Start tier — RPM · ITPM · OTPM</div>
-  <div class="stamp">Last verified: <b>2026-12-24</b></div>
+  <div class="stamp">Last verified: <b>2026-12-31</b></div>
 </div>
 
 <p class="lede">Anthropic limits you on three axes at once and returns four different 429s. Whichever axis runs out first is the one that stops you — and one of those 429s never recovers until the first of next month.</p>
 
 <h2>Which 429 do you have?</h2>
-<p class="answer"><b>Anthropic returns four distinct 429 shapes, distinguished by the response body.</b> A plain <code>rate_limit_error</code> with a <code>retry-after</code> header means you exceeded RPM, ITPM, or OTPM. A <code>rate_limit_error</code> with <code>details.error_code: enforced_spend_limit_reached</code> and no <code>retry-after</code> means your monthly spend cap is hit — retrying cannot work until 00:00 UTC on the 1st. A <code>rate_limit_error</code> with <code>ramp_limit_exceeded</code> means you jumped past the 50%-per-15-minute ramp above 1M input TPM — slow the ramp, don't back off harder. A 529 <code>overloaded_error</code> is Anthropic capacity saturation, not your account.</p>
+<p class="answer"><b>Messages API 429 responses can represent several distinct conditions.</b> A standard <code>rate_limit_error</code> with a <code>retry-after</code> header means an RPM, ITPM, or OTPM limit was exceeded. A <code>rate_limit_error</code> with <code>details.error_code: ramp_limit_exceeded</code> means the model-specific ramp limit was exceeded; follow <code>retry-after</code>, hold traffic where it succeeds, then increase by at most one step per minute. A <code>rate_limit_error</code> with <code>details.error_code: enforced_spend_limit_reached</code> means the monthly tier spend cap was reached and access pauses until 00:00 UTC on the first of the next month unless the tier is raised. A separate <code>contract_spend_limit_reached</code> code represents an organization contract spend limit. A 529 <code>overloaded_error</code> indicates Anthropic capacity saturation, not an account rate limit.</p>
 <table>
 <thead><tr><th>Status</th><th>error.type / code</th><th>retry-after</th><th>Meaning</th><th>What to do</th></tr></thead>
 <tbody>
@@ -116,8 +116,8 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <tr>
 <td>429</td>
 <td><code>rate_limit_error</code><br><code style="font-size:.75em">details.error_code:</code><br><code style="font-size:.75em">ramp_limit_exceeded</code></td>
-<td>Usually</td>
-<td>Above 1M input TPM, the 50%/15min ramp</td><td>Slow the ramp — do not jump to the new limit</td>
+<td>Yes; follow it</td>
+<td>Model-specific ramp limit exceeded</td><td>Hold traffic at a successful level, then increase by at most one model-specific step per minute.</td>
 </tr>
 <tr>
 <td>429</td>
@@ -126,7 +126,11 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <td>Monthly spend cap hit</td><td>Stop. Retrying cannot work until 00:00 UTC on the 1st, or a tier upgrade.</td>
 </tr>
 <tr>
-<td>529</td><td><code>overloaded_error</code></td><td>Rarely</td>
+<td>429</td><td><code>contract_spend_limit_reached</code></td><td>Check response</td>
+<td>Organization contract spend limit reached</td><td>Stop and resolve the contract limit with the account team; do not blindly retry.</td>
+</tr>
+<tr>
+<td>529</td><td><code>overloaded_error</code></td><td>As supplied</td>
 <td>Anthropic capacity saturated</td><td>Exponential backoff + jitter, then fail over to Bedrock or Vertex</td>
 </tr>
 </tbody>
@@ -139,7 +143,7 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <div class="trap-link">Got a 429 with no <code>retry-after</code> and no <code>enforced_spend_limit_reached</code>? That is the <a href="quota-exceeded.html">billing-boundary trap</a> — retrying fills the log for a full billing cycle. Or a concurrency 429 that backoff will not clear — see <a href="concurrency-cap-retries.html">the concurrency-cap trap</a>.</div>
 
 <h2>Rate limits by tier — Messages API</h2>
-<p class="answer"><b>Anthropic publishes RPM, ITPM, and OTPM per model per tier.</b> On Start, Claude Opus 5.5 allows 4,000 RPM, 2,000,000 input tokens per minute, and 400,000 output tokens per minute. Build raises that to 10,000 RPM / 5M ITPM / 1M OTPM, and Scale to 13,000 RPM / 10M ITPM / 2M OTPM. Custom tier has no spend cap, with limits arranged by an account team. Each model family has its own row — Opus 5 and Opus 4.x no longer share a bucket.</p>
+<p class="answer"><b>Anthropic publishes RPM, ITPM, and OTPM per model per tier.</b> On Start, Claude Opus 5.5 allows 4,000 RPM, 2,000,000 input tokens per minute, and 400,000 output tokens per minute. Build raises that to 10,000 RPM / 5M ITPM / 1M OTPM, and Scale to 13,000 RPM / 10M ITPM / 2M OTPM. Custom tier has no spend cap, with limits arranged by an account team. Models listed on the same row share RPM, ITPM, and OTPM limits; ramp limits remain model-specific.</p>
 
 <div class="tier"><em>Start</em> — $500 monthly spend cap</div>
 <table>
@@ -150,8 +154,9 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <tr><td>Claude Opus 5.5</td><td class="num">4,000</td><td class="num">2,000,000</td><td class="num">400,000</td></tr>
 <tr><td>Claude Sonnet 5.5</td><td class="num">4,000</td><td class="num">2,000,000</td><td class="num">400,000</td></tr>
 <tr><td>Claude Haiku 5.5</td><td class="num">4,000</td><td class="num">2,000,000</td><td class="num">400,000</td></tr>
-<tr><td>Claude Opus 4.x</td><td class="num">4,000</td><td class="num">2,000,000</td><td class="num">400,000</td></tr>
-<tr><td>Claude Sonnet 4.x</td><td class="num">4,000</td><td class="num">2,000,000</td><td class="num">400,000</td></tr>
+<tr><td>Claude Haiku 4.5</td><td class="num">1,000</td><td class="num">2,000,000</td><td class="num">400,000</td></tr>
+<tr><td>Claude Opus 5 and Opus 4.x</td><td class="num">1,000</td><td class="num">2,000,000</td><td class="num">400,000</td></tr>
+<tr><td>Claude Sonnet 5 and Sonnet 4.6</td><td class="num">1,000</td><td class="num">2,000,000</td><td class="num">400,000</td></tr>
 <tr><td>Claude Fable 5.x</td><td class="num">4,000</td><td class="num">500,000</td><td class="num">100,000</td></tr>
 </tbody>
 </table>
@@ -165,8 +170,9 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <tr><td>Claude Opus 5.5</td><td class="num">10,000</td><td class="num">5,000,000</td><td class="num">1,000,000</td></tr>
 <tr><td>Claude Sonnet 5.5</td><td class="num">10,000</td><td class="num">5,000,000</td><td class="num">1,000,000</td></tr>
 <tr><td>Claude Haiku 5.5</td><td class="num">10,000</td><td class="num">5,000,000</td><td class="num">1,000,000</td></tr>
-<tr><td>Claude Opus 4.x</td><td class="num">10,000</td><td class="num">5,000,000</td><td class="num">1,000,000</td></tr>
-<tr><td>Claude Sonnet 4.x</td><td class="num">10,000</td><td class="num">5,000,000</td><td class="num">1,000,000</td></tr>
+<tr><td>Claude Haiku 4.5</td><td class="num">5,000</td><td class="num">5,000,000</td><td class="num">1,000,000</td></tr>
+<tr><td>Claude Opus 5 and Opus 4.x</td><td class="num">5,000</td><td class="num">5,000,000</td><td class="num">1,000,000</td></tr>
+<tr><td>Claude Sonnet 5 and Sonnet 4.6</td><td class="num">5,000</td><td class="num">5,000,000</td><td class="num">1,000,000</td></tr>
 <tr><td>Claude Fable 5.x</td><td class="num">10,000</td><td class="num">1,500,000</td><td class="num">300,000</td></tr>
 </tbody>
 </table>
@@ -180,8 +186,9 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <tr><td>Claude Opus 5.5</td><td class="num">13,000</td><td class="num">10,000,000</td><td class="num">2,000,000</td></tr>
 <tr><td>Claude Sonnet 5.5</td><td class="num">13,000</td><td class="num">10,000,000</td><td class="num">2,000,000</td></tr>
 <tr><td>Claude Haiku 5.5</td><td class="num">13,000</td><td class="num">10,000,000</td><td class="num">2,000,000</td></tr>
-<tr><td>Claude Opus 4.x</td><td class="num">13,000</td><td class="num">10,000,000</td><td class="num">2,000,000</td></tr>
-<tr><td>Claude Sonnet 4.x</td><td class="num">13,000</td><td class="num">10,000,000</td><td class="num">2,000,000</td></tr>
+<tr><td>Claude Haiku 4.5</td><td class="num">10,000</td><td class="num">10,000,000</td><td class="num">2,000,000</td></tr>
+<tr><td>Claude Opus 5 and Opus 4.x</td><td class="num">10,000</td><td class="num">10,000,000</td><td class="num">2,000,000</td></tr>
+<tr><td>Claude Sonnet 5 and Sonnet 4.6</td><td class="num">10,000</td><td class="num">10,000,000</td><td class="num">2,000,000</td></tr>
 <tr><td>Claude Fable 5.x</td><td class="num">13,000</td><td class="num">4,000,000</td><td class="num">800,000</td></tr>
 </tbody>
 </table>
@@ -193,7 +200,7 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <ul>
 <li><code>input_tokens</code> — counts</li>
 <li><code>cache_creation_input_tokens</code> — counts</li>
-<li><code>cache_read_input_tokens</code> — <b>does not count</b> (exception: Claude Haiku 3.5 counts cache reads)</li>
+<li><code>cache_read_input_tokens</code> — <b>does not count</b> toward ITPM</li>
 </ul>
 
 <h2>What a 429 actually returns</h2>
@@ -230,8 +237,8 @@ def call(payload, headers, max_retries=5):
             return r.json()
 
         err = r.json().get("error", {})
-        if err.get("details", {}).get("error_code") == "enforced_spend_limit_reached":
-            raise SystemExit("Spend cap. Resumes 00:00 UTC on the 1st.")
+        if err.get("details", {}).get("error_code") in ("enforced_spend_limit_reached", "contract_spend_limit_reached"):
+            raise SystemExit("Spend limit reached. Resolve the organization or contract limit; do not retry.")
 
         ra = r.headers.get("retry-after")
         if ra:
@@ -257,7 +264,7 @@ def call(payload, headers, max_retries=5):
 
 <div class="foot">
 <p><b>What this is.</b> A dated record of Anthropic's published API rate limits, error shapes, and retry behaviour. Numbers are copied verbatim from Anthropic's own documentation on the date shown. This page does not track you, does not ask for your email, and does not sell anything.</p>
-<p><b>Corrected 2026-12-24:</b> model families are now separate rows; <code>ramp_limit_exceeded</code> added to the 429 table; a self-set spend limit in the console returns HTTP 400, not 429. Earlier versions grouped Opus 5/4.x and Sonnet 5/4.x into shared buckets and omitted the ramp error.</p>
+<p><b>Corrected 2026-12-24:</b> model families are now separate rows; <code>ramp_limit_exceeded</code> added to the 429 table; a self-set spend limit in the console returns HTTP 400, not 429. Current documentation groups some model versions into shared RPM/ITPM/OTPM rows; ramp limits remain model-specific. The current tier matrix and ramp guidance were rechecked on 2026-12-31.</p>
 <p>Source: <a href="https://platform.claude.com/docs/en/api/rate-limits">platform.claude.com/docs/en/api/rate-limits</a> · <a href="https://platform.claude.com/docs/en/api/errors">errors</a><br>
 Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
 <p><a href="index.html">← All APIs</a> · <a href="openai.html">OpenAI</a> · <a href="stripe.html">Stripe</a> · <a href="quota-exceeded.html">quota_exceeded trap</a> · <a href="concurrency-cap-retries.html">concurrency trap</a></p>

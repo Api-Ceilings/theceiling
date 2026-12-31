@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
 <title>Stripe Rate Limits — 5 types of 429, by header</title>
-<meta name="description" content="Stripe returns 5 different 429s. The Stripe-Rate-Limited-Reason header tells you which. 100 req/sec live, 25 test, 50 concurrent. Verified 2026-12-22.">
+<meta name="description" content="Stripe returns 5 different 429s. The Stripe-Rate-Limited-Reason header tells you which. 100 req/sec live, 25 test, 50 concurrent. Verified 2026-12-31.">
 <link rel="canonical" href="https://theceiling.dev/stripe.html">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://theceiling.dev/stripe.html">
@@ -24,7 +24,7 @@
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-31",
   "mainEntity": [
     {
       "@type": "Question",
@@ -32,7 +32,7 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Stripe's global API rate limit is 100 requests per second per account in live mode and 25 requests per second in test mode. Most individual API endpoints are limited to 25 requests per second, independent of the global limit. A default global concurrency limit of 50 in-progress requests also applies to standard live-mode API traffic.",
-        "dateModified": "2026-12-22"
+        "dateModified": "2026-12-31"
       }
     },
     {
@@ -41,7 +41,7 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Stripe returns HTTP 429 when any of five limits is exceeded. The response carries a Stripe-Rate-Limited-Reason header whose value tells you which one: global-rate, endpoint-rate, global-concurrency, endpoint-concurrency, or resource-specific. If a 429 arrives without that header, it did not come from a rate limiter — it is usually a lock timeout.",
-        "dateModified": "2026-12-22"
+        "dateModified": "2026-12-31"
       }
     },
     {
@@ -50,7 +50,7 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "No — Stripe documents no Retry-After header (and no X-RateLimit-* headers). A 429 carries a Stripe-Rate-Limited-Reason header telling you which of the five limits you hit. Stripe recommends exponential backoff starting at 1000 ms, doubling, capping at 32000 ms, with a maximum of 5 attempts and jitter added.",
-        "dateModified": "2026-12-22"
+        "dateModified": "2026-12-31"
       }
     },
     {
@@ -59,7 +59,7 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Files API: 20 read + 20 write requests per second. Search API: 20 read requests per second. Payouts API: 15 create requests per second with 30 concurrent per business. Payment Intents API: 1,000 updates per PaymentIntent object per hour. Subscriptions API: 10 new invoices per subscription per minute, 20 per day, 200 quantity updates per hour. Connect: 30 account creations per second live, 5 in test.",
-        "dateModified": "2026-12-22"
+        "dateModified": "2026-12-31"
       }
     },
     {
@@ -68,7 +68,7 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "A Stripe 429 without a Stripe-Rate-Limited-Reason header did not come from a rate limiter. Stripe's documentation states these are usually lock timeouts, not rate limits. The correct response is a short fixed delay under one second, not exponential backoff. Treating a no-header 429 as a rate limit wastes your retry budget and adds latency on a transient failure that would have cleared in milliseconds.",
-        "dateModified": "2026-12-22"
+        "dateModified": "2026-12-31"
       }
     },
     {
@@ -77,7 +77,7 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Both return HTTP 429. The Stripe-Rate-Limited-Reason header distinguishes them. global-rate means the account-wide 100 requests per second ceiling was exceeded, and the fix is to slow the overall request rate. global-concurrency means more than 50 requests are simultaneously in flight, and the fix is fewer concurrent connections, not longer waits. Exponential backoff never fixes a concurrency 429.",
-        "dateModified": "2026-12-22"
+        "dateModified": "2026-12-31"
       }
     },
     {
@@ -86,7 +86,7 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Yes, but quickly. A 429 without the Stripe-Rate-Limited-Reason header is usually a lock timeout, not a rate limit. Retry with a short fixed delay under one second rather than exponential backoff. Exponential backoff is correct only for 429s that carry the reason header. Applying backoff to a lock timeout converts a transient failure into a multi-second slowdown for no benefit.",
-        "dateModified": "2026-12-22"
+        "dateModified": "2026-12-31"
       }
     },
     {
@@ -95,7 +95,7 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Stripe enforces both simultaneously. The global limit is 100 requests per second per account in live mode. The per-endpoint limit is 25 requests per second per endpoint. A request counts toward both. Exceeding either returns HTTP 429 with a distinguishing Stripe-Rate-Limited-Reason header — global-rate or endpoint-rate — so you can tell which ceiling you hit and apply the correct fix.",
-        "dateModified": "2026-12-22"
+        "dateModified": "2026-12-31"
       }
     }
   ]
@@ -172,10 +172,10 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <div class="hero">
   <div class="big">100<span>·</span>25<span>·</span>50</div>
   <div class="model">Live req/sec · test req/sec · concurrent in-progress</div>
-  <div class="stamp">Last verified: <b>2026-12-22</b></div>
+  <div class="stamp">Last verified: <b>2026-12-31</b></div>
 </div>
 
-<p class="lede">Stripe returns five different 429s and the same status code for all of them. The header most retry loops never read tells you which one you actually hit.</p>
+<p class="lede">Stripe documents five rate-limit 429 categories, all using the same status code. The reason header tells you which one you actually hit.</p>
 
 <h2>Which 429 do you have?</h2>
 <p class="answer"><b>Stripe returns five different 429s, distinguished by the <code>Stripe-Rate-Limited-Reason</code> response header.</b> Values are <code>global-rate</code>, <code>endpoint-rate</code>, <code>global-concurrency</code>, <code>endpoint-concurrency</code>, or <code>resource-specific</code>. If a 429 arrives without that header, it did not come from a rate limiter — it is usually a lock timeout, and treating it as a rate limit wastes your retry budget.</p>
@@ -195,7 +195,7 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <strong>The expensive one.</strong> A 429 with no <code>Stripe-Rate-Limited-Reason</code> header is not a rate limit at all. Any retry loop that treats all 429s the same will back off on a lock timeout (which should be retried quickly) and will fail to slow down on a global-concurrency 429 (which needs fewer simultaneous requests, not a longer wait).
 </div>
 
-<div class="trap-link">Got a 429 with no <code>Stripe-Rate-Limited-Reason</code> header? That is the <a href="stripe-lock-timeout.html">lock_timeout trap</a> — serialize writes per object, do not back off. Exponential backoff converts a millisecond failure into a multi-second latency spike.</div>
+<div class="trap-link">Got a 429 with no <code>Stripe-Rate-Limited-Reason</code> header? It may be the <a href="stripe-lock-timeout.html">lock_timeout trap</a> — retry with exponential backoff and jitter, and serialize writes to the same object when contention persists.</div>
 
 <h2>Rate limits by scope</h2>
 <p class="answer"><b>Stripe's global API limit is 100 requests per second per account in live mode and 25 in test mode.</b> Most individual API endpoints allow 25 requests per second, counted in addition to the global limit. A default global concurrency limit of 50 in-progress requests also applies to standard live-mode traffic. Higher limits are available on request through Stripe Support.</p>
@@ -211,14 +211,15 @@ font-size:.8rem;color:var(--muted);line-height:1.7}
 <tr><td>Payouts API</td><td class="num">15 create /sec</td><td>30 concurrent per business</td></tr>
 <tr><td>Payment Intents API</td><td class="num">1,000 updates /object /hr</td><td>Per PaymentIntent object</td></tr>
 <tr><td>Subscriptions API</td><td class="num">10 new invoices/sub/min</td><td>Also 20/day, 200 quantity updates/hr</td></tr>
-<tr><td>Connect — live</td><td class="num">30 account creates /sec</td><td></td></tr>
-<tr><td>Connect — test</td><td class="num">5 account creates /sec</td><td></td></tr>
+<tr><td>Connect Accounts v1 — live</td><td class="num">30 account creates /sec</td><td></td></tr>
+<tr><td>Connect Accounts v1 — sandbox</td><td class="num">5 account creates /sec</td><td></td></tr>
+<tr><td>Connect Accounts v2 — live and sandbox</td><td class="num">20 account creates /sec</td><td>Separate v2 limit</td></tr>
 </tbody>
 </table>
-<p class="src">Source: <a href="https://docs.stripe.com/rate-limits">docs.stripe.com/rate-limits</a>, checked 2026-12-22.</p>
+<p class="src">Source: <a href="https://docs.stripe.com/rate-limits">docs.stripe.com/rate-limits</a>, checked 2026-12-31.</p>
 
 <h2>What a 429 actually returns</h2>
-<p class="answer"><b>A Stripe 429 carries a <code>Stripe-Rate-Limited-Reason</code> header and a <code>rate_limit_error</code> body — and no <code>Retry-After</code>.</b> Stripe does not tell you how long to wait. The reason header is the entire diagnostic: it tells you which of the five limits you hit, and therefore what to slow down.</p>
+<p class="answer"><b>A Stripe rate-limit 429 is identified by the <code>Stripe-Rate-Limited-Reason</code> header and a <code>rate_limit_error</code> body.</b> Stripe documents this reason header and recommends exponential backoff; do not rely on a <code>Retry-After</code> header being present. The reason header tells you which limit you hit and therefore whether to reduce request rate, concurrency, or per-resource activity.</p>
 <pre><code>HTTP/1.1 429 Too Many Requests
 Stripe-Rate-Limited-Reason: global-rate
 
@@ -229,10 +230,10 @@ Stripe-Rate-Limited-Reason: global-rate
                 an exponential backoff of your requests."
   }
 }</code></pre>
-<p class="note">A generic retry helper that waits for <code>Retry-After</code> will get nothing from Stripe and fall through to its default. Branch on the reason header instead, and time the wait yourself with exponential backoff and jitter.</p>
+<p class="note">Do not make <code>Retry-After</code> a prerequisite for retry handling. Branch on <code>Stripe-Rate-Limited-Reason</code> and apply exponential backoff with jitter for rate-limit responses; treat a missing reason header as a possible non-rate-limit condition such as <code>lock_timeout</code>.</p>
 
 <h2>Retry logic that does not hammer the wall</h2>
-<p class="answer"><b>Stripe recommends exponential backoff starting at 1,000 ms, doubling, capping at 32,000 ms, with a maximum of 5 attempts and jitter added; there is no <code>Retry-After</code> to honour.</b> Branch on <code>Stripe-Rate-Limited-Reason</code>: a 429 with no reason header is a lock timeout, not throttling — Stripe's SDKs retry those automatically. Rate-limit 429s are not retried by the SDKs; that retry is yours to write. On <code>global-concurrency</code> / <code>endpoint-concurrency</code>, reduce simultaneous calls rather than just waiting longer; on <code>global-rate</code> / <code>endpoint-rate</code>, slow the request rate for the account or that endpoint respectively.</p>
+<p class="answer"><b>Stripe recommends exponential backoff with jitter for rate-limit responses; its public guidance does not prescribe one universal delay schedule or maximum attempt count.</b> Branch on <code>Stripe-Rate-Limited-Reason</code>. A 429 with no reason header may be a <code>lock_timeout</code>: retry with exponential backoff and jitter, and serialize writes to the same object if contention persists. Stripe's SDKs automatically retry eligible lock-timeout 429s when network retries are enabled, but rate-limit 429s require your own rate-control strategy. On <code>global-concurrency</code> / <code>endpoint-concurrency</code>, reduce simultaneous calls rather than just waiting longer; on <code>global-rate</code> / <code>endpoint-rate</code>, slow the request rate for the account or that endpoint respectively.</p>
 <pre><code>import time, random, httpx
 
 def call(method, url, headers, max_retries=5, **kw):
@@ -244,14 +245,18 @@ def call(method, url, headers, max_retries=5, **kw):
 
         reason = r.headers.get("Stripe-Rate-Limited-Reason")
 
-        # No reason header -> lock timeout, not a rate limit. Retry fast.
+        # No reason header may indicate lock_timeout. Back off with jitter;
+        # serialize writes to the same object if contention persists.
         if reason is None:
-            time.sleep(0.5 + random.random())
+            body = r.json() if r.content else {}
+            error = body.get('error', {})
+            if error.get('code') != 'lock_timeout':
+                r.raise_for_status()
+            time.sleep(min(32, 2 ** attempt) + random.random())
             continue
 
-        # Reason header present -> real rate limit. Stripe sends no
-        # Retry-After, so back off with exponential delay + jitter.
-        # concurrency reasons need fewer simultaneous calls, not longer waits.
+        # Reason header present -> rate limit. Use backoff + jitter.
+        # Concurrency reasons also require fewer simultaneous calls.
         wait = min(32, 2 ** attempt) + random.random()
         time.sleep(wait)
 
@@ -269,6 +274,7 @@ def call(method, url, headers, max_retries=5, **kw):
 <div class="foot">
 <p><b>What this is.</b> A dated record of Stripe's published API rate limits, error shapes, and retry behaviour. Numbers are copied verbatim from Stripe's own documentation on the date shown. This page does not track you, does not ask for your email, and does not sell anything.</p>
 <p><b>Corrected 2026-12-22:</b> Earlier versions of this page said Stripe sends a <code>Retry-After</code> header. It does not. Stripe documents <code>Stripe-Rate-Limited-Reason</code> and exponential backoff; no <code>Retry-After</code> is promised or documented.</p>
+<p><b>Verified 2026-12-31:</b> Retry guidance now distinguishes rate-limit 429s from <code>lock_timeout</code>. Stripe documents exponential backoff with jitter, not a fixed 1s-to-32s schedule or a universal five-attempt cap. Connect account-creation limits are identified by Accounts API version.</p>
 <p>Source: <a href="https://docs.stripe.com/rate-limits">docs.stripe.com/rate-limits</a><br>
 Wrong or stale? <a href="mailto:hello@theceiling.dev">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a> — corrections are the point.</p>
 <p><a href="index.html">← All APIs</a> · <a href="openai.html">OpenAI</a> · <a href="anthropic.html">Anthropic</a> · <a href="stripe-lock-timeout.html">lock_timeout trap</a></p>
