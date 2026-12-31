@@ -1,0 +1,478 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>API Rate Limit Comparison — The Ceiling</title>
+<meta name="description" content="Compare rate-limit errors, retry headers, quota signals and SDK retry behaviour across 25 major APIs. Every provider row links to its source and dated reference page.">
+<link rel="canonical" href="https://theceiling.dev/compare.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="API Rate Limit Comparison — The Ceiling">
+<meta property="og:description" content="A practical comparison of 25 APIs: 429 errors, retry headers, remaining quota and SDK retry behaviour.">
+<meta property="og:url" content="https://theceiling.dev/compare.html">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "dateModified": "2026-12-31",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Do all APIs return Retry-After on HTTP 429?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Some providers return Retry-After, some expose reset information in other headers or response bodies, and some document a fixed wait without a Retry-After header. Check the provider-specific row and source."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does a 429 always mean a rate limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. A 429 can represent a short-window rate limit, a concurrency or resource limit, or a quota or billing condition. Inspect the provider's error code and response details."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do official SDKs retry 429 responses automatically?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It depends on the provider, SDK, language and version. A retry setting does not guarantee that every 429 subtype is retried or that Retry-After is honoured."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are remaining-quota headers available on every API response?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Header names, scope and availability differ by provider and endpoint. Some APIs expose remaining and reset values; others expose them only on selected endpoints or after a limit is reached."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the difference between a rate limit and a quota wall?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A rate limit normally clears after a time interval or resource becomes available. A quota wall may require a billing event, a limit change or a longer reset period. The HTTP status alone is not enough to distinguish them."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What should I do when Retry-After is missing?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Read the response body and other rate-limit headers. Do not assume that a missing Retry-After means zero seconds or that the error is safe to retry immediately."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are the SDK retry settings identical across languages?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Retry defaults and configuration options can differ between language SDKs and major versions. Verify the exact SDK and version used by your application."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How should I use this comparison?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Use the matrix as a cross-provider index, then open the linked API page and official provider documentation before implementing retry logic."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p><a href="index.html">← All APIs</a></p>
+<h1>25 APIs. One comparison.</h1>
+<p class="scope">A cross-provider reference for 429 errors, retry headers, remaining-quota signals and SDK behaviour.</p>
+<p class="verified">Matrix assembled and checked: 2026-12-31</p>
+</header>
+
+<article>
+<h2>What this table tells you</h2>
+<p class="answer">There is no universal 429 contract. A provider may return a numeric <code>Retry-After</code>, expose a reset timestamp in another header, return a provider-specific error code, or require a fixed wait. SDK retry defaults are a separate question: retrying a response does not automatically mean the SDK honours the server's wait instruction.</p>
+
+<p><b>Read the evidence carefully:</b> “Not universal” means behaviour differs by endpoint, SDK or language. “Not verified” means this matrix does not make a claim. Neither means the provider definitely does not support the feature.</p>
+
+<h2>Cross-API comparison</h2>
+<p class="answer">Use the provider page for the complete error shape and implementation details. The source column links to the provider's own documentation; the date column is the date recorded for the corresponding API reference page.</p>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>429 / throttle signal</th>
+<th>Retry-After</th>
+<th>Remaining / reset headers</th>
+<th>SDK default retries</th>
+<th>SDK honours Retry-After</th>
+<th>Quota vs rate signal</th>
+<th>API reference</th>
+<th>Official source</th>
+<th>Page date</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><b>OpenAI</b></td>
+<td><code>rate_limit_exceeded</code>; <code>insufficient_quota</code></td>
+<td>Can be present; seconds or date form. Check response.</td>
+<td><code>x-ratelimit-limit-*</code>, <code>x-ratelimit-remaining-*</code>, <code>x-ratelimit-reset-*</code></td>
+<td>Yes in official SDKs; configurable</td>
+<td>SDK/version dependent; inspect exact implementation</td>
+<td>Inspect <code>error.code</code>. <code>insufficient_quota</code> is not a short-window rate limit.</td>
+<td><a href="openai.html">OpenAI page</a></td>
+<td><a href="https://platform.openai.com/docs/guides/rate-limits">Rate limits</a> · <a href="https://platform.openai.com/docs/guides/error-codes">Error codes</a></td>
+<td>2026-12-24</td>
+</tr>
+<tr>
+<td><b>Anthropic</b></td>
+<td><code>rate_limit_error</code>; spend-limit details can identify a hard cap</td>
+<td>Not guaranteed for every 429 subtype</td>
+<td>Rate-limit headers include limit, remaining and reset information</td>
+<td>Yes in official SDKs; configurable</td>
+<td>SDK/version dependent; verify exact behaviour</td>
+<td>Inspect <code>error.details.error_code</code>. Spend-cap codes differ from temporary rate limits.</td>
+<td><a href="anthropic.html">Anthropic page</a></td>
+<td><a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a> · <a href="https://platform.claude.com/docs/en/api/errors">Errors</a></td>
+<td>2026-11-08</td>
+</tr>
+<tr>
+<td><b>Stripe</b></td>
+<td><code>rate_limit</code>; <code>lock_timeout</code> is a distinct condition</td>
+<td>Not sent for the documented lock-timeout case</td>
+<td>Rate-limit headers are not a universal remaining-quota counter</td>
+<td>Automatic retries are limited to configured retryable conditions</td>
+<td>Do not assume; the documented lock-timeout case has no header to honour</td>
+<td>Distinguish rate limiting from lock contention and idempotency errors.</td>
+<td><a href="stripe.html">Stripe page</a></td>
+<td><a href="https://docs.stripe.com/rate-limits">Rate limits</a> · <a href="https://docs.stripe.com/error-codes">Error codes</a></td>
+<td>2026-12-22</td>
+</tr>
+<tr>
+<td><b>GitHub</b></td>
+<td>HTTP 403 or 429; primary and secondary rate-limit messages</td>
+<td>Returned for some limits; secondary limits can also use reset information</td>
+<td><code>x-ratelimit-limit</code>, <code>x-ratelimit-remaining</code>, <code>x-ratelimit-reset</code>, <code>x-ratelimit-resource</code></td>
+<td>Depends on client and optional retry/throttling plugins</td>
+<td>Not a universal default across GitHub SDKs</td>
+<td>Inspect status, response message, resource and rate-limit headers. A 403 is not automatically a rate limit.</td>
+<td><a href="github.html">GitHub page</a></td>
+<td><a href="https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api">REST rate limits</a></td>
+<td>2026-11-10</td>
+</tr>
+<tr>
+<td><b>AWS S3</b></td>
+<td>503 <code>SlowDown</code> is a key throttling signal</td>
+<td>No reliable Retry-After for the documented SlowDown case</td>
+<td>No general remaining-quota header for request-rate capacity</td>
+<td>AWS SDK retry modes retry selected throttling and transient errors</td>
+<td>Do not assume a Retry-After header is available</td>
+<td><code>SlowDown</code> is a service-side throttling signal, not a billing quota code.</td>
+<td><a href="aws-s3.html">AWS S3 page</a></td>
+<td><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html">Performance guidance</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/API/ErrorResponses.html">Error responses</a></td>
+<td>2026-12-24</td>
+</tr>
+<tr>
+<td><b>Twilio</b></td>
+<td>HTTP 429; error code <code>20429</code> is a common REST API signal</td>
+<td>Do not assume a universal Retry-After contract</td>
+<td>Endpoint-specific; no universal remaining counter</td>
+<td>Client and language dependent; verify before relying on retries</td>
+<td>Not verified as a universal SDK default</td>
+<td>Inspect the Twilio error code and endpoint-specific limit.</td>
+<td><a href="twilio.html">Twilio page</a></td>
+<td><a href="https://www.twilio.com/docs/usage/rest-api-best-practices#rate-limits">REST API rate limits</a></td>
+<td>2026-11-11</td>
+</tr>
+<tr>
+<td><b>Slack</b></td>
+<td>HTTP 429; <code>{"ok":false,"error":"ratelimited"}</code></td>
+<td>Yes; integer seconds in <code>Retry-After</code></td>
+<td>No universal remaining-request counter; inspect method and workspace scope</td>
+<td>Yes for documented official Web API clients</td>
+<td>Yes; official clients read the header and wait</td>
+<td>Method/workspace rate limits; do not treat all methods as one shared bucket.</td>
+<td><a href="slack.html">Slack page</a></td>
+<td><a href="https://api.slack.com/docs/rate-limits">Rate limits</a></td>
+<td>2026-12-31</td>
+</tr>
+<tr>
+<td><b>Discord</b></td>
+<td>HTTP 429; route, global and shared bucket signals</td>
+<td>Yes; header and floating-point JSON <code>retry_after</code></td>
+<td><code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>, <code>X-RateLimit-Reset</code>, <code>X-RateLimit-Bucket</code></td>
+<td>Official libraries implement rate-limit queues; defaults vary by library</td>
+<td>Yes for documented official library handling</td>
+<td>Inspect route/global scope and the JSON body. Repeated violations can escalate.</td>
+<td><a href="discord.html">Discord page</a></td>
+<td><a href="https://discord.com/developers/docs/topics/rate-limits">Rate limits</a></td>
+<td>2026-12-31</td>
+</tr>
+<tr>
+<td><b>SendGrid</b></td>
+<td>HTTP 429; endpoint and account limits apply</td>
+<td>May be returned; inspect the response rather than assuming it</td>
+<td>Rate-limit headers can include limit, remaining and reset values</td>
+<td>SDK and language dependent; do not assume automatic retries</td>
+<td>Not verified as a universal SDK default</td>
+<td>Distinguish request throttling from account, sender and mail-volume restrictions.</td>
+<td><a href="sendgrid.html">SendGrid page</a></td>
+<td><a href="https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/rate-limits">API rate limits</a></td>
+<td>2026-12-31</td>
+</tr>
+<tr>
+<td><b>Firestore</b></td>
+<td>gRPC <code>RESOURCE_EXHAUSTED</code>; meaning depends on cause</td>
+<td>Not a universal HTTP Retry-After contract</td>
+<td>No general remaining-quota HTTP header</td>
+<td>Client libraries retry selected transient and contention errors</td>
+<td>Not applicable as a universal HTTP-header rule</td>
+<td>Can mean quota exhaustion, capacity pressure or resource exhaustion. Inspect gRPC status and details.</td>
+<td><a href="firestore.html">Firestore page</a></td>
+<td><a href="https://firebase.google.com/docs/firestore/quotas">Firestore quotas</a> · <a href="https://firebase.google.com/docs/firestore/best-practices">Best practices</a></td>
+<td>2026-12-31</td>
+</tr>
+<tr>
+<td><b>Vercel</b></td>
+<td>HTTP 429; named limits and endpoint-specific throttles</td>
+<td>Endpoint/limit dependent; inspect response headers</td>
+<td>Some limits expose <code>x-ratelimit-*</code> headers; not universal across all limits</td>
+<td>No single SDK default applies to all Vercel APIs</td>
+<td>Not verified as a universal default</td>
+<td>Identify the named limit and affected resource; Vercel has multiple independent limits.</td>
+<td><a href="vercel.html">Vercel page</a></td>
+<td><a href="https://vercel.com/docs/limits/overview">Limits overview</a></td>
+<td>2026-12-31</td>
+</tr>
+<tr>
+<td><b>Supabase</b></td>
+<td>HTTP 429 and service-specific resource errors</td>
+<td>Endpoint and gateway dependent; do not assume a common contract</td>
+<td>May vary by service, gateway and endpoint</td>
+<td>Client-library behaviour differs; no universal Supabase-wide default</td>
+<td>Not verified as a universal default</td>
+<td>Separate API rate limiting from database connection, pooler and resource constraints.</td>
+<td><a href="supabase.html">Supabase page</a></td>
+<td><a href="https://supabase.com/docs/guides/platform/going-into-prod#rate-limiting-resource-allocation">Rate limiting and resource allocation</a></td>
+<td>2026-12-04</td>
+</tr>
+<tr>
+<td><b>Cloudflare</b></td>
+<td>HTTP 429; product and API-specific limit responses</td>
+<td>Yes on applicable 429 responses</td>
+<td><code>Ratelimit</code> and <code>Ratelimit-Policy</code>; availability depends on API surface</td>
+<td>Official SDK behaviour depends on SDK and configuration</td>
+<td>Not verified as a universal default across Cloudflare SDKs</td>
+<td>Inspect the endpoint, policy and rate-limit headers; product limits are not interchangeable.</td>
+<td><a href="cloudflare.html">Cloudflare page</a></td>
+<td><a href="https://developers.cloudflare.com/fundamentals/api/reference/limits/">API limits</a> · <a href="https://developers.cloudflare.com/fundamentals/api/reference/ratelimits/">Rate-limit headers</a></td>
+<td>2026-12-05</td>
+</tr>
+<tr>
+<td><b>Firebase</b></td>
+<td>FCM can return 429 <code>RESOURCE_EXHAUSTED</code> or quota-related errors</td>
+<td>Not a universal Retry-After contract; follow FCM retry guidance</td>
+<td>No universal remaining-quota header for FCM project quota</td>
+<td>Admin SDK and client retry behaviour differs by platform</td>
+<td>Not verified as a universal default</td>
+<td>Distinguish message quota, device rate limits and overload. A 429 is not always a permanent quota wall.</td>
+<td><a href="firebase.html">Firebase page</a></td>
+<td><a href="https://firebase.google.com/docs/cloud-messaging/throttling-and-quotas">FCM throttling and quotas</a></td>
+<td>2026-12-31</td>
+</tr>
+<tr>
+<td><b>Notion</b></td>
+<td>HTTP 429; <code>code: "rate_limited"</code></td>
+<td>Yes; seconds in header and response details</td>
+<td>No general remaining-quota counter</td>
+<td>Official client retry behaviour is version/configuration dependent</td>
+<td>Verify the exact client version; do not assume</td>
+<td>Inspect the response code and retry delay. A blocked request is not an ordinary throttle.</td>
+<td><a href="notion.html">Notion page</a></td>
+<td><a href="https://developers.notion.com/reference/request-limits">Request limits</a> · <a href="https://developers.notion.com/reference/status-codes">Status codes</a></td>
+<td>2026-12-31</td>
+</tr>
+<tr>
+<td><b>Airtable</b></td>
+<td>HTTP 429; <code>TOO_MANY_REQUESTS</code> or <code>PUBLIC_API_BILLING_LIMIT_EXCEEDED</code></td>
+<td>No for the documented 30-second rate-limit penalty</td>
+<td><code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code> on supported endpoints</td>
+<td>Official JavaScript client handles the documented 429 wait</td>
+<td>No header to honour for the documented fixed-wait case</td>
+<td>Body code distinguishes the short-window 30-second penalty from monthly billing quota.</td>
+<td><a href="airtable.html">Airtable page</a></td>
+<td><a href="https://airtable.com/developers/web/api/rate-limits">Rate limits</a> · <a href="https://support.airtable.com/docs/managing-api-call-limits-in-airtable">Monthly API call limits</a></td>
+<td>2026-12-31</td>
+</tr>
+<tr>
+<td><b>Shopify</b></td>
+<td>REST 429; GraphQL throttling is reported in GraphQL cost/throttle data</td>
+<td>REST provides a wait signal; GraphQL uses throttle status and restore rate</td>
+<td>REST exposes call-limit information; GraphQL exposes <code>extensions.cost.throttleStatus</code></td>
+<td>SDK and API generation dependent</td>
+<td>Do not generalise REST behaviour to GraphQL</td>
+<td>REST bucket and GraphQL cost-based throttling are different models.</td>
+<td><a href="shopify.html">Shopify page</a></td>
+<td><a href="https://shopify.dev/docs/api/usage/rate-limits">API rate limits</a></td>
+<td>2026-12-06</td>
+</tr>
+<tr>
+<td><b>Auth0</b></td>
+<td>HTTP 429; tenant and endpoint-specific rate limits</td>
+<td>Check response; reset information may be exposed separately</td>
+<td><code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>, <code>X-RateLimit-Reset</code></td>
+<td>Management SDK behaviour depends on language and version</td>
+<td>Not verified as a universal default</td>
+<td>Inspect tenant, endpoint and burst/sustained scope. A concurrency cap is not a request-per-minute limit.</td>
+<td><a href="auth0.html">Auth0 page</a></td>
+<td><a href="https://auth0.com/docs/troubleshoot/customer-support/operational-policies/rate-limit-policy">Rate-limit policy</a></td>
+<td>2026-12-08</td>
+</tr>
+<tr>
+<td><b>AWS Lambda</b></td>
+<td>HTTP 429 <code>TooManyRequestsException</code>; throttling and concurrency limits</td>
+<td>Not a universal Retry-After contract</td>
+<td>No general remaining-concurrency response header</td>
+<td>AWS SDK retry modes retry selected throttling errors</td>
+<td>Do not assume a Retry-After header is available</td>
+<td>Inspect throttling reason and concurrency scope. Concurrency exhaustion is not an RPM quota.</td>
+<td><a href="aws-lambda.html">AWS Lambda page</a></td>
+<td><a href="https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html">Lambda quotas</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html">Concurrency</a></td>
+<td>2026-12-08</td>
+</tr>
+<tr>
+<td><b>MongoDB Atlas</b></td>
+<td>HTTP 429; endpoint-set and token-bucket rate-limit errors</td>
+<td>May be present; response/body fallback is endpoint-set specific</td>
+<td><code>RateLimit-Limit</code>, <code>RateLimit-Remaining</code> where returned; rate-limits endpoint provides bucket details</td>
+<td>Official Go, Java and Python SDKs provide retry configuration</td>
+<td>Documented SDKs read Retry-After when present</td>
+<td>Rate limits are per endpoint set and scope, not one account-wide bucket.</td>
+<td><a href="mongodb-atlas.html">MongoDB Atlas page</a></td>
+<td><a href="https://www.mongodb.com/docs/atlas/reference/api/api-rate-limits/">Atlas API rate limits</a></td>
+<td>2026-12-08</td>
+</tr>
+<tr>
+<td><b>Algolia</b></td>
+<td>HTTP 429; rate-limit response depends on API and service</td>
+<td>Do not assume a universal Retry-After header</td>
+<td>Service-specific; no universal remaining-quota header</td>
+<td>Official client behaviour is language and client-version dependent</td>
+<td>Not verified as a universal default</td>
+<td>Distinguish per-server and service limits from a cluster-wide request counter.</td>
+<td><a href="algolia.html">Algolia page</a></td>
+<td><a href="https://www.algolia.com/doc/guides/scaling/algolia-service-limits/">Service limits</a></td>
+<td>2026-12-10</td>
+</tr>
+<tr>
+<td><b>Mapbox</b></td>
+<td>HTTP 429; endpoint-specific rate limits</td>
+<td>Check endpoint response; not a universal guarantee</td>
+<td>Rate-limit headers may be available on supported endpoints</td>
+<td>SDK behaviour differs by language and service</td>
+<td>Not verified as a universal default</td>
+<td>Limits and caching rules differ between geocoding and other APIs.</td>
+<td><a href="mapbox.html">Mapbox page</a></td>
+<td><a href="https://docs.mapbox.com/api/overview/#rate-limits">API rate limits</a></td>
+<td>2026-12-10</td>
+</tr>
+<tr>
+<td><b>Pinecone</b></td>
+<td>HTTP 429; data-plane and control-plane limits differ</td>
+<td>No reliable universal Retry-After for the documented data-plane case</td>
+<td>No universal remaining-quota header for all data-plane limits</td>
+<td>Official SDK retry behaviour depends on SDK and configuration</td>
+<td>Do not assume a Retry-After signal is available</td>
+<td>Inspect namespace, index, operation and resource-unit scope.</td>
+<td><a href="pinecone.html">Pinecone page</a></td>
+<td><a href="https://docs.pinecone.io/reference/api/rate-limits">API rate limits</a></td>
+<td>2026-12-12</td>
+</tr>
+<tr>
+<td><b>Replicate</b></td>
+<td>HTTP 429; create and account limits</td>
+<td>Reset timing may be described in response details rather than a Retry-After header</td>
+<td>No universal remaining-quota header</td>
+<td>Official client behaviour is version dependent</td>
+<td>Not verified as a universal default</td>
+<td>Separate request-rate limits from account capacity and prediction lifecycle.</td>
+<td><a href="replicate.html">Replicate page</a></td>
+<td><a href="https://replicate.com/docs/topics/predictions/rate-limits">Rate limits</a></td>
+<td>2026-12-12</td>
+</tr>
+<tr>
+<td><b>Hugging Face</b></td>
+<td>HTTP 429; API, Resolver and Pages limits are separate</td>
+<td>May be returned; inspect the specific service response</td>
+<td>IETF-style <code>RateLimit</code> headers on supported surfaces</td>
+<td>Client and endpoint dependent</td>
+<td>Not verified as a universal default</td>
+<td>Identify the affected bucket: API, Resolver or Spaces/Pages-related service.</td>
+<td><a href="huggingface.html">Hugging Face page</a></td>
+<td><a href="https://huggingface.co/docs/api-inference/rate-limits">API rate limits</a></td>
+<td>2026-12-14</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h2>How to read the SDK columns</h2>
+<p class="answer">“Default retries” asks whether the named official SDK retries automatically without application code. “Honours Retry-After” asks whether it reads and respects the server-provided delay. These are separate behaviours. A client can retry without reading the header, or honour the header only for selected errors.</p>
+<ul>
+<li><b>Yes:</b> documented behaviour for the referenced SDK family; still verify the exact language and version.</li>
+<li><b>Depends / not universal:</b> SDKs, endpoints or configurations differ.</li>
+<li><b>Not verified:</b> this matrix does not have enough evidence to make a reliable claim.</li>
+<li><b>Not applicable:</b> the provider's documented case does not use that header or transport.</li>
+</ul>
+
+<h2>Three rules before you write a retry loop</h2>
+<p class="answer">First, classify the error from the response body and headers. Second, honour an explicit server delay where the provider documents one. Third, stop retrying when the response identifies a billing, permission or hard-quota condition.</p>
+<ul>
+<li>Never treat every 429 as the same error.</li>
+<li>Never convert a missing <code>Retry-After</code> header into a zero-second wait.</li>
+<li>Never assume an SDK retries the same error types as your own wrapper.</li>
+</ul>
+
+<h2>Related failure patterns</h2>
+<p class="answer">These pages explain cases where a generic retry loop can make the problem worse or fail to fix it.</p>
+<ul>
+<li><a href="github-secondary-rate-limit.html">GitHub secondary rate limit</a> — secondary budgets and concurrency.</li>
+<li><a href="stripe-lock-timeout.html">Stripe lock timeout</a> — missing Retry-After does not mean retry immediately.</li>
+<li><a href="cloudflare-mitigation-timeout.html">Cloudflare mitigation timeout</a> — the penalty window matters.</li>
+<li><a href="supabase-prepared-statements.html">Supabase prepared statements</a> — connection mode changes the behaviour.</li>
+<li><a href="quota-exceeded.html">Quota exceeded</a> — a billing wall is not a short rate limit.</li>
+<li><a href="concurrency-cap-retries.html">Concurrency cap and retries</a> — retries can keep the slot occupied.</li>
+</ul>
+
+<h2>Frequently asked questions</h2>
+<p class="answer"><b>Does a 429 always mean I should retry?</b> No. Inspect the error code and details first. Some 429 responses identify hard quota or spend limits that cannot be fixed by waiting a few seconds.</p>
+<p class="answer"><b>Which header should I trust?</b> Follow the provider's documentation for the endpoint you are calling. Header names and units are not consistent across APIs.</p>
+<p class="answer"><b>Can I use one retry wrapper for all 25 APIs?</b> You can share the retry framework, but the classification rules and delay extraction must be provider-aware.</p>
+<p class="answer"><b>Does a reset header mean the request will succeed at that exact time?</b> Not necessarily. Other limits, concurrency, billing state or shared capacity can still block the request.</p>
+<p class="answer"><b>Why does the table say “not verified”?</b> Because a missing source-backed SDK claim is better than a confident but incorrect default.</p>
+<p class="answer"><b>Are these limits identical across every endpoint?</b> No. Most providers have endpoint, product, account, plan or resource-specific limits.</p>
+<p class="answer"><b>Where should I start debugging?</b> Start with the provider-specific API page, capture the complete response, then compare the error code and headers with the official documentation.</p>
+<p class="answer"><b>How often should this table be checked?</b> Recheck it whenever an API page or official SDK changes materially. Keep the provider row's date tied to the underlying page verification.</p>
+</article>
+
+<footer>
+<p><b>What this is.</b> A dated cross-provider index of API rate-limit signals and retry behaviour. Provider-specific claims should be checked against the linked official documentation and the linked API reference page. SDK behaviour is version-sensitive; this page does not claim that one language's SDK behaviour applies to every language.</p>
+<p><b>Matrix assembled:</b> 2026-12-31. Row dates refer to the corresponding API reference page, not a claim that every provider document was re-audited on the matrix date.</p>
+<p>Wrong or stale? <a href="mailto:hello@theceiling.dev?subject=Correction%20to%20API%20comparison">Email a correction</a> · <a href="https://github.com/Api-Ceilings/theceiling/issues">Open an issue</a>.</p>
+<p><a href="index.html">← All APIs</a> · <a href="llms.txt">llms.txt</a> · <a href="sitemap.xml">Sitemap</a></p>
+<p class="footer-note">Every number dated. Every correction visible. Every snippet tested.</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
