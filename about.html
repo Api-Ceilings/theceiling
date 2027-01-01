@@ -1,0 +1,90 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>About The Ceiling — Independent API Rate Limit Reference</title>
+<meta name="description" content="Learn about The Ceiling, an independently maintained reference for API rate limits, error responses, and retry behaviour.">
+<link rel="canonical" href="https://theceiling.dev/about.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav>
+  <a href="index.html">The Ceiling</a>
+  <span class="sep">·</span>
+  <a href="index.html#all">All APIs</a>
+  <span class="sep">·</span>
+  <a href="methodology.html">Methodology</a>
+</nav>
+
+<article>
+<div class="hero-eyebrow">About this project</div>
+<h1>About The Ceiling</h1>
+<p class="lede">Every API has a ceiling. The hard part is knowing where it is, what happens when you hit it, and what to do next.</p>
+
+<h2>What is The Ceiling?</h2>
+<p>The Ceiling is an independent technical reference for API rate limits, error responses, quotas, concurrency limits, and retry behaviour.</p>
+
+<p>It brings together information that developers often have to piece together from provider documentation, error messages, changelogs, and practical implementation experience.</p>
+
+<p>The goal is straightforward: make the limits and failure behaviour of popular APIs easier to understand before they become production incidents.</p>
+
+<h2>What you will find here</h2>
+<ul>
+<li><strong>Rate limits:</strong> Published request, token, concurrency, and resource limits, with their applicable scope and conditions.</li>
+<li><strong>Error responses:</strong> HTTP status codes, provider-specific error codes, response shapes, and distinctions between errors that can look similar.</li>
+<li><strong>Retry behaviour:</strong> Retry headers, reset guidance, backoff strategies, and situations where retrying is the wrong response.</li>
+<li><strong>Where to check:</strong> Links and directions to provider dashboards, documentation, and other authoritative sources.</li>
+<li><strong>Corrections:</strong> A public record of material corrections and technical clarifications.</li>
+</ul>
+
+<h2>Who maintains it?</h2>
+<p>The Ceiling is an independently maintained project. Its content is researched, written, reviewed, and updated as time and source evidence permit.</p>
+
+<p>The project is not an official publication of OpenAI, Anthropic, Stripe, GitHub, or any other API provider covered here. Provider names and trademarks belong to their respective owners.</p>
+
+<p>No provider endorsement or approval is implied by inclusion in this reference.</p>
+
+<h2>Editorial principles</h2>
+<ul>
+<li><strong>Specificity over generalisation.</strong> A limit should identify the endpoint, plan, model, account type, or other scope to which it applies.</li>
+<li><strong>Evidence over assumptions.</strong> Published facts, observed behaviour, and unverified claims should not be presented as interchangeable.</li>
+<li><strong>Dates matter.</strong> Verification dates help readers judge how current a claim may be.</li>
+<li><strong>Corrections stay visible.</strong> Material mistakes should be corrected transparently rather than silently rewritten.</li>
+<li><strong>Practical guidance matters.</strong> Error explanations should help developers decide whether to wait, reduce traffic, change configuration, or stop retrying.</li>
+</ul>
+
+<h2>Free access</h2>
+<p>The Ceiling is free to read. There is no paid tier or subscription required to access the reference pages.</p>
+
+<p>The project is designed to remain a straightforward technical resource rather than a gated product.</p>
+
+<h2>Corrections and feedback</h2>
+<p>API documentation changes. Limits can vary by account, endpoint, model, region, and contract. Errors and omissions are possible.</p>
+
+<p>If you find an outdated figure, an incorrect interpretation, a broken example, or a missing source, please send a correction with the relevant provider documentation or reproducible evidence.</p>
+
+<p><a href="mailto:hello@theceiling.dev">Email a correction</a>. Material corrections are recorded in the <a href="changelog.html">public changelog</a>.</p>
+
+<h2>Related pages</h2>
+<ul>
+<li><a href="methodology.html">Methodology and evidence classifications</a></li>
+<li><a href="changelog.html">Corrections and changelog</a></li>
+<li><a href="feed.xml">Atom correction feed</a></li>
+<li><a href="index.html">Browse all API references</a></li>
+</ul>
+
+</article>
+
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="methodology.html">Methodology</a> · <a href="changelog.html">Changelog</a></p>
+<p class="footer-note">The Ceiling · Independent API rate-limit reference · Free to read</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
