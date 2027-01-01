@@ -6,7 +6,7 @@
   <subtitle>Dated corrections, technical clarifications, and verification history across API rate-limit references.</subtitle>
   <link href="https://theceiling.dev/changelog.html" rel="alternate" type="text/html"/>
   <link href="https://theceiling.dev/feed.xml" rel="self" type="application/atom+xml"/>
-  <updated>2026-12-24T00:00:00Z</updated>
+  <updated>2026-12-31T14:00:00Z</updated>
   <author>
     <name>The Ceiling</name>
     <uri>https://theceiling.dev/</uri>
@@ -146,6 +146,13 @@
     <summary>Removed an unintended space from the Brevo SMTP username.</summary>
     <category term="fixed"/>
   </entry>
+  <entry>
+    <id>https://theceiling.dev/changelog.html#2026-12-20-brevo-dns</id>
+    <title>Authenticated: Brevo DNS authentication records</title>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary>Added all three missing Brevo DKIM and brevo-code DNS records to Hostinger DNS. Brevo subsequently showed the domain as Authenticated.</summary>
+    <category term="fixed"/>
+  </entry>
 
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-19-cron</id>
@@ -181,6 +188,13 @@
     <title>Corrected: www CNAME target</title>
     <updated>2026-12-16T00:00:00Z</updated>
     <summary>Changed a self-referential www CNAME target to api-ceilings.github.io.</summary>
+    <category term="fixed"/>
+  </entry>
+  <entry>
+    <id>https://theceiling.dev/changelog.html#2026-12-16-vps-command-path</id>
+    <title>Corrected: VPS command execution path</title>
+    <updated>2026-12-16T00:00:00Z</updated>
+    <summary>A sed command intended for The Ceiling was run from the Ego Echo VPS location instead. The update process was replaced with a GitHub Action to avoid repeating the manual path error.</summary>
     <category term="fixed"/>
   </entry>
 
