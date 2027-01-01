@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Methodology — How The Ceiling Verifies API Limits</title>
+<meta name="description" content="How The Ceiling researches, classifies, and verifies API rate limits, error responses, and retry behaviour.">
+<link rel="canonical" href="https://theceiling.dev/methodology.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="accent-bar"></div>
+<main>
+<nav>
+  <a href="index.html">The Ceiling</a>
+  <span class="sep">·</span>
+  <a href="index.html#all">All APIs</a>
+  <span class="sep">·</span>
+  <a href="about.html">About</a>
+</nav>
+
+<article>
+<div class="hero-eyebrow">Editorial standards</div>
+<h1>Methodology</h1>
+<p class="lede">A rate limit is only useful when its scope, source, and reliability are clear. This page explains how The Ceiling evaluates and presents API information.</p>
+
+<h2>What does “Verified” mean?</h2>
+<p>A verification label describes the evidence supporting a specific claim. It does not mean that every possible account, endpoint, region, model, or plan has been tested.</p>
+<p>Provider limits can change without notice and may differ across customers. A verification date tells you when the available evidence was last reviewed, not how long the information is guaranteed to remain accurate.</p>
+
+<h2>Evidence classifications</h2>
+
+<h3>Documented</h3>
+<p><strong>Meaning:</strong> The claim is supported by an official provider source, such as API documentation, a published limits page, an official changelog, or provider guidance.</p>
+<p><strong>How to interpret it:</strong> This is the provider's published position. Check the cited source for scope, account eligibility, exceptions, and the date of the information.</p>
+
+<h3>Tested</h3>
+<p><strong>Meaning:</strong> The behaviour was reproduced through a direct technical test against the relevant API or service.</p>
+<p><strong>How to interpret it:</strong> A test demonstrates behaviour under the tested conditions. It does not establish a universal limit for every customer or environment.</p>
+
+<h3>Observed</h3>
+<p><strong>Meaning:</strong> The behaviour was seen in a real response, error message, operational trace, or other credible implementation evidence, but has not been independently reproduced as a controlled test.</p>
+<p><strong>How to interpret it:</strong> Observations are useful evidence, but may be specific to a particular account, endpoint, model, region, or point in time.</p>
+
+<h3>Undocumented</h3>
+<p><strong>Meaning:</strong> The provider does not clearly publish the relevant behaviour, or the available official material does not establish the claim.</p>
+<p><strong>How to interpret it:</strong> Treat the information as uncertain. Do not mistake an estimate, inference, or community-reported figure for a provider guarantee.</p>
+
+<h2>How information is reviewed</h2>
+<ol>
+<li><strong>Find the primary source.</strong> Start with official API documentation, provider dashboards, published limits, changelogs, and support material where available.</li>
+<li><strong>Identify the scope.</strong> Determine whether a limit applies to a request, token, model, endpoint, account, organisation, project, IP address, or another unit.</li>
+<li><strong>Separate different limits.</strong> Request rates, token throughput, concurrency, daily quotas, monthly allowances, and spending limits are not interchangeable.</li>
+<li><strong>Inspect error behaviour.</strong> Review HTTP status codes, provider error codes, response bodies, retry headers, and reset information.</li>
+<li><strong>Check retry guidance.</strong> Distinguish temporary throttling from quota exhaustion, billing restrictions, permission failures, and other conditions that should not be blindly retried.</li>
+<li><strong>Record the evidence.</strong> Classify claims according to the strongest available evidence and preserve relevant source links and qualifications.</li>
+<li><strong>Review and update.</strong> Revisit information when provider documentation, changelogs, or credible technical evidence indicates a change.</li>
+</ol>
+
+<h2>How to read a rate-limit figure</h2>
+<p>A number without context can be misleading. Before applying a published figure, check:</p>
+<ul>
+<li><strong>Scope:</strong> Which endpoint, model, product, or operation does it cover?</li>
+<li><strong>Account conditions:</strong> Does it depend on plan, organisation, usage tier, or contract?</li>
+<li><strong>Measurement window:</strong> Is it per second, minute, hour, day, or another period?</li>
+<li><strong>Measurement unit:</strong> Is it requests, tokens, concurrent operations, or resource units?</li>
+<li><strong>Exceptions:</strong> Are there separate limits, burst allowances, or special conditions?</li>
+<li><strong>Freshness:</strong> When was the claim last checked, and does the original source still support it?</li>
+</ul>
+
+<h2>Retry guidance and error interpretation</h2>
+<p>Retry advice should reflect the actual error condition. A temporary rate-limit response may justify waiting and retrying with backoff. A billing, quota, authentication, or permission error may require a different action.</p>
+<p>Where a provider supplies retry headers or explicit retry instructions, those signals should be considered before applying generic backoff advice. The Ceiling aims to distinguish documented provider behaviour from general engineering recommendations.</p>
+
+<h2>Editorial policy</h2>
+<ul>
+<li><strong>No false precision.</strong> Unpublished or uncertain limits are not presented as confirmed facts.</li>
+<li><strong>Scope stays visible.</strong> Figures are qualified when they depend on a plan, model, endpoint, or account type.</li>
+<li><strong>Evidence is distinguished.</strong> Documented, tested, observed, and undocumented claims are not treated as equivalent.</li>
+<li><strong>Dates are important.</strong> Verification dates help readers assess whether information may be stale.</li>
+<li><strong>Corrections are transparent.</strong> Material corrections and technical clarifications are recorded in the public changelog.</li>
+<li><strong>Provider independence.</strong> The Ceiling is an independent reference, not an official provider publication or an endorsement by the services it covers.</li>
+</ul>
+
+<h2>Limitations</h2>
+<p>No reference can guarantee that an API will behave identically for every customer or at every moment. Providers may change limits, apply undisclosed controls, or enforce additional restrictions based on account history, traffic patterns, infrastructure, or contractual terms.</p>
+<p>Always consult the provider's current documentation and account-specific dashboard before making production capacity or reliability decisions.</p>
+
+<h2>Corrections and feedback</h2>
+<p>If you find an incorrect figure, outdated source, misleading classification, or reproducible difference in API behaviour, please send the details and supporting evidence.</p>
+<p><a href="mailto:hello@theceiling.dev">Email a correction</a>. Material changes are recorded in the <a href="changelog.html">public changelog</a>.</p>
+
+<h2>Related pages</h2>
+<ul>
+<li><a href="about.html">About The Ceiling</a></li>
+<li><a href="changelog.html">Corrections and changelog</a></li>
+<li><a href="feed.xml">Atom correction feed</a></li>
+<li><a href="index.html">Browse all API references</a></li>
+</ul>
+</article>
+
+<footer>
+<p><a href="index.html">← All APIs</a> · <a href="about.html">About</a> · <a href="changelog.html">Changelog</a></p>
+<p class="footer-note">The Ceiling · Independent API rate-limit reference · Free to read</p>
+</footer>
+</main>
+<script src="assets/ceiling.js" defer></script>
+</body>
+</html>
