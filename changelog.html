@@ -166,7 +166,7 @@
     </header>
 
     <div class="log-summary" aria-label="Changelog summary">
-      <div><strong>33</strong><span>Recorded entries</span></div>
+      <div><strong>38</strong><span>Recorded entries</span></div>
       <div><strong>Nov–Dec 2026</strong><span>Archive period</span></div>
       <div><strong>Public</strong><span>Correction history</span></div>
     </div>
@@ -279,6 +279,11 @@
           <p>An unintended space in the Brevo SMTP username was removed.</p>
           <p class="source">Recorded by: Site maintainer</p>
         </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Authenticated</span>Brevo DNS authentication records</h2>
+          <p>Brevo DKIM and <code>brevo-code</code> DNS records were missing from Hostinger DNS. All three required records were added, and Brevo subsequently showed the domain as Authenticated.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
       </div>
     </section>
 
@@ -314,6 +319,11 @@
         <article class="log-entry">
           <h2><span class="status status-fixed">Corrected</span>www CNAME target</h2>
           <p>The self-referential <code>theceiling.dev</code> CNAME target was changed to <code>api-ceilings.github.io</code>.</p>
+          <p class="source">Recorded by: Site maintainer</p>
+        </article>
+        <article class="log-entry">
+          <h2><span class="status status-fixed">Corrected</span>VPS command execution path</h2>
+          <p>A <code>sed</code> command intended for The Ceiling was run from the Ego Echo VPS location instead. The update process was replaced with a GitHub Action to avoid repeating the manual path error.</p>
           <p class="source">Recorded by: Site maintainer</p>
         </article>
       </div>
