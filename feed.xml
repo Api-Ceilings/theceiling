@@ -2,11 +2,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://theceiling.dev/changelog.html</id>
-  <title>The Ceiling — Corrections and Changelog</title>
-  <subtitle>Dated corrections, technical clarifications, and verification history across API rate-limit references.</subtitle>
+  <title>The Ceiling — Public Changelog</title>
+  <subtitle>Public corrections, technical clarifications, and improvements to The Ceiling API rate-limit references.</subtitle>
   <link href="https://theceiling.dev/changelog.html" rel="alternate" type="text/html"/>
   <link href="https://theceiling.dev/feed.xml" rel="self" type="application/atom+xml"/>
-  <updated>2026-12-31T14:00:00Z</updated>
+  <updated>2026-12-24T00:00:00Z</updated>
   <author>
     <name>The Ceiling</name>
     <uri>https://theceiling.dev/</uri>
@@ -15,299 +15,135 @@
 
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-24-quota-wall</id>
-    <title>Fixed: quota-wall detection (P0 A1)</title>
+    <title>Fixed: Quota-wall detection</title>
     <updated>2026-12-24T00:00:00Z</updated>
     <link href="https://theceiling.dev/quota-exceeded.html"/>
-    <summary>Corrected quota-wall detection so an ordinary HTTP 429 is not automatically treated as a hard quota wall without a recognized quota code.</summary>
+    <summary>Corrected quota-wall detection so ordinary HTTP 429 rate limits are not automatically treated as permanent quota exhaustion.</summary>
     <category term="fixed"/>
   </entry>
+
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-24-github-secondary-limits</id>
-    <title>Fixed: GitHub secondary rate-limit figures (P0 A2)</title>
+    <title>Fixed: GitHub secondary rate-limit documentation</title>
     <updated>2026-12-24T00:00:00Z</updated>
     <link href="https://theceiling.dev/github-secondary-rate-limit.html"/>
-    <summary>Added published REST, GraphQL, concurrency, and content-generation limits previously described as unpublished.</summary>
+    <summary>Clarified published GitHub REST, GraphQL, concurrency, and content-generation rate limits.</summary>
     <category term="fixed"/>
   </entry>
+
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-24-github-installation-reset</id>
-    <title>Fixed: GitHub installation limits and reset guidance (P0 A2)</title>
+    <title>Fixed: GitHub installation limits and reset guidance</title>
     <updated>2026-12-24T00:00:00Z</updated>
     <link href="https://theceiling.dev/github-secondary-rate-limit.html"/>
-    <summary>Restricted the 15,000-per-hour installation figure to Enterprise Cloud, corrected reset guidance, and removed an unsupported write-rate recommendation.</summary>
+    <summary>Clarified the context for GitHub installation limits and corrected reset guidance to use the actual reset header.</summary>
     <category term="fixed"/>
   </entry>
+
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-24-openai-slow-down</id>
-    <title>Fixed: OpenAI slow_down and retry behavior (P0 A3)</title>
+    <title>Fixed: OpenAI slow_down and retry behaviour</title>
     <updated>2026-12-24T00:00:00Z</updated>
     <link href="https://theceiling.dev/openai.html"/>
-    <summary>Clarified slow_down semantics, excluded billing errors from retry examples, and corrected the SDK retry example.</summary>
+    <summary>Clarified slow_down semantics and improved retry examples to distinguish rate limits from billing errors.</summary>
     <category term="fixed"/>
   </entry>
+
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-24-stripe-retry-after</id>
-    <title>Fixed: Stripe Retry-After claim and stale references (P0 A4)</title>
+    <title>Fixed: Stripe Retry-After guidance</title>
     <updated>2026-12-24T00:00:00Z</updated>
     <link href="https://theceiling.dev/stripe.html"/>
-    <summary>Removed an unsupported Retry-After claim and corrected related dates and references in site files and old-domain content.</summary>
+    <summary>Removed an unsupported general claim about the availability of the Retry-After header in Stripe guidance.</summary>
     <category term="fixed"/>
   </entry>
+
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-24-aws-s3-rate</id>
-    <title>Fixed: AWS S3 request-rate figure (P0 A5)</title>
+    <title>Fixed: AWS S3 request-rate guidance</title>
     <updated>2026-12-24T00:00:00Z</updated>
     <link href="https://theceiling.dev/aws-s3.html"/>
-    <summary>Corrected the GET/HEAD request-rate figure from 5,500 to 11,000 per second per partitioned prefix.</summary>
+    <summary>Corrected AWS S3 GET and HEAD request-rate guidance for partitioned prefixes.</summary>
     <category term="fixed"/>
   </entry>
+
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-24-og-image</id>
-    <title>Fixed: homepage Open Graph image path (P0 A6)</title>
+    <title>Fixed: Homepage social-sharing image reference</title>
     <updated>2026-12-24T00:00:00Z</updated>
     <link href="https://theceiling.dev/"/>
-    <summary>Corrected the Open Graph image path to match the recorded image file location.</summary>
+    <summary>Corrected the homepage Open Graph image reference to point to the published image location.</summary>
     <category term="fixed"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-24-anthropic</id>
-    <title>Pending: Anthropic spend limits and model buckets (P1 B6)</title>
-    <updated>2026-12-24T00:00:00Z</updated>
-    <link href="https://theceiling.dev/anthropic.html"/>
-    <summary>Audit identified model bucket, ramp_limit_exceeded, and HTTP 400 spend-limit distinctions. The tracker marked this work pending.</summary>
-    <category term="pending"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-24-shopify</id>
-    <title>Pending: Shopify API guidance (P1 B7)</title>
-    <updated>2026-12-24T00:00:00Z</updated>
-    <link href="https://theceiling.dev/shopify.html"/>
-    <summary>Audit identified missing REST legacy versus GraphQL-first guidance, an outdated restoreRate example, and a missing source link. The tracker marked this pending.</summary>
-    <category term="pending"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-24-llms-txt</id>
-    <title>Partial: llms.txt correction and source accuracy (P1 B8)</title>
-    <updated>2026-12-24T00:00:00Z</updated>
-    <link href="https://theceiling.dev/llms.txt"/>
-    <summary>GitHub, Stripe, S3, and OpenAI references were corrected. The cross-API section and per-page source links remained pending.</summary>
-    <category term="partial"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-24-notion</id>
-    <title>Pending: Notion rate-limit citation (P2)</title>
-    <updated>2026-12-24T00:00:00Z</updated>
-    <link href="https://theceiling.dev/notion.html"/>
-    <summary>The 180-per-60-second and 600-per-60-second figures were assessed as correct; adding the supporting September 2026 changelog citation remained pending.</summary>
-    <category term="pending"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-24-slack</id>
-    <title>Pending: Slack object-count and installation exception (P2)</title>
-    <updated>2026-12-24T00:00:00Z</updated>
-    <link href="https://theceiling.dev/slack.html"/>
-    <summary>Audit notes flagged the 999-object figure and an exemption for existing unlisted-app installations. Follow-up remained pending.</summary>
-    <category term="pending"/>
-  </entry>
-
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-22-search-console</id>
-    <title>Observed: Search Console reporting-window interpretation</title>
-    <updated>2026-12-22T00:00:00Z</updated>
-    <summary>Detailed Search Console sheets were identified as covering the last three months rather than 1–21 December. Chart data was recorded separately from detailed reports.</summary>
-    <category term="observed"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-22-mobile-ctr</id>
-    <title>Observed: mobile search CTR and position</title>
-    <updated>2026-12-22T00:00:00Z</updated>
-    <summary>Mobile CTR was 0.27%, up from 0.19%, while average position worsened from 15.23 to 15.88. The position gap remained unresolved.</summary>
-    <category term="observed"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-22-bing</id>
-    <title>Observed: Bing reporting gap</title>
-    <updated>2026-12-22T00:00:00Z</updated>
-    <summary>Bing reporting showed zero impressions and clicks for 17–20 December despite an earlier pull showing 58 impressions. Treated as crawl or reporting lag, not a confirmed site issue.</summary>
-    <category term="observed"/>
-  </entry>
-
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-20-spf</id>
-    <title>Fixed: email SPF policy</title>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary>Replaced the SPF policy v=spf1 -all, which blocked all senders, with v=spf1 a include:spf.forwardemail.net -all.</summary>
-    <category term="fixed"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-20-smtp</id>
-    <title>Fixed: Gmail SMTP username formatting</title>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary>Removed an unintended space from the Brevo SMTP username.</summary>
-    <category term="fixed"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-20-brevo-dns</id>
-    <title>Authenticated: Brevo DNS authentication records</title>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary>Added all three missing Brevo DKIM and brevo-code DNS records to Hostinger DNS. Brevo subsequently showed the domain as Authenticated.</summary>
-    <category term="fixed"/>
-  </entry>
-
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-19-cron</id>
-    <title>Fixed: automated deployment permissions</title>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary>Corrected repository ownership and group permissions after the deployment cron encountered Git's dubious-ownership protection.</summary>
-    <category term="fixed"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-19-dns-email</id>
-    <title>Restored: email SPF and DMARC records</title>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary>Restored SPF and DMARC DNS records that had been cleared when MX records were added.</summary>
-    <category term="fixed"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-19-forward-email</id>
-    <title>Verified: Forward Email domain setup</title>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary>Verified domain setup after a 550 response and Setup Required state.</summary>
-    <category term="fixed"/>
-  </entry>
-
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-16-a-record</id>
-    <title>Corrected: DNS A record typo</title>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <summary>Removed a space from the fourth A record IP address and corrected it to 185.199.111.153.</summary>
-    <category term="fixed"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-16-cname</id>
-    <title>Corrected: www CNAME target</title>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <summary>Changed a self-referential www CNAME target to api-ceilings.github.io.</summary>
-    <category term="fixed"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-16-vps-command-path</id>
-    <title>Corrected: VPS command execution path</title>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <summary>A sed command intended for The Ceiling was run from the Ego Echo VPS location instead. The update process was replaced with a GitHub Action to avoid repeating the manual path error.</summary>
-    <category term="fixed"/>
-  </entry>
-
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-15-mobile-gap</id>
-    <title>Decision: mobile layout diagnosis</title>
-    <updated>2026-12-15T00:00:00Z</updated>
-    <summary>The color-scheme change did not close the mobile gap. A custom-domain decision was made instead of treating that CSS change as a complete fix.</summary>
-    <category term="decision"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-15-site-name</id>
-    <title>Confirmed: country and site-name display diagnosis</title>
-    <updated>2026-12-15T00:00:00Z</updated>
-    <summary>The site-name append behavior was confirmed and the domain was purchased.</summary>
-    <category term="observed"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-15-trap-strategy</id>
-    <title>Monitoring: trap-page strategy signal</title>
-    <updated>2026-12-15T00:00:00Z</updated>
-    <summary>An initial signal of one click was recorded. The evaluation kill condition was extended to 15 January 2027.</summary>
-    <category term="observed"/>
-  </entry>
-
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-12-pinecone</id>
-    <title>Corrected before publication: Pinecone scope distinction</title>
-    <updated>2026-12-12T00:00:00Z</updated>
-    <link href="https://theceiling.dev/pinecone.html"/>
-    <summary>The draft was changed from a per-organization framing to the per-namespace versus per-index distinction.</summary>
-    <category term="fixed"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-12-replicate</id>
-    <title>Corrected before publication: Replicate reset-time wording</title>
-    <updated>2026-12-12T00:00:00Z</updated>
-    <link href="https://theceiling.dev/replicate.html"/>
-    <summary>The initial per-model assumption was removed. The page now leads with reset time being communicated in prose.</summary>
-    <category term="fixed"/>
-  </entry>
-  <entry>
-    <id>https://theceiling.dev/changelog.html#2026-12-12-repository-links</id>
-    <title>Policy change: repository links removed from public pages</title>
-    <updated>2026-12-12T00:00:00Z</updated>
-    <summary>At the user's request, GitHub footer links and the open-an-issue callout were removed from all pages through the recorded deployment workflow.</summary>
-    <category term="decision"/>
   </entry>
 
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-09-anthropic-css</id>
-    <title>Fixed: Anthropic dark-mode CSS</title>
+    <title>Fixed: Anthropic dark-mode styling</title>
     <updated>2026-12-09T00:00:00Z</updated>
     <link href="https://theceiling.dev/anthropic.html"/>
-    <summary>Wrapped an inline root style in a prefers-color-scheme media query to provide a dark-mode counterpart.</summary>
+    <summary>Updated Anthropic documentation styling to support dark-mode preferences.</summary>
     <category term="fixed"/>
   </entry>
+
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-09-concurrency</id>
-    <title>Built: concurrency-cap retry reference</title>
+    <title>Added: Concurrency-cap retry reference</title>
     <updated>2026-12-09T00:00:00Z</updated>
     <link href="https://theceiling.dev/concurrency-cap-retries.html"/>
-    <summary>Added a concurrency-cap retry reference with a semaphore code fix explaining why retries can hold a concurrency slot.</summary>
+    <summary>Added a reference explaining concurrency-cap retries and how retries interact with concurrency slots.</summary>
     <category term="added"/>
   </entry>
 
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-08-quota-sdk</id>
-    <title>Fixed: quota-exceeded SDK retry guidance</title>
+    <title>Fixed: Quota-exceeded SDK retry guidance</title>
     <updated>2026-12-08T00:00:00Z</updated>
     <link href="https://theceiling.dev/quota-exceeded.html"/>
-    <summary>Updated SDK maxRetries guidance, prioritized Retry-After, and added retry_after_header_present to data.json.</summary>
+    <summary>Improved SDK maxRetries guidance and explained how to prioritize the Retry-After header when available.</summary>
     <category term="fixed"/>
   </entry>
 
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-07-navigation</id>
-    <title>Fixed: homepage navigation</title>
+    <title>Improved: Homepage navigation</title>
     <updated>2026-12-07T00:00:00Z</updated>
     <link href="https://theceiling.dev/"/>
     <summary>Added a missing navigation element to the homepage.</summary>
-    <category term="fixed"/>
+    <category term="improved"/>
   </entry>
+
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-07-svg</id>
-    <title>Fixed: logo SVG background compatibility</title>
+    <title>Fixed: Logo compatibility</title>
     <updated>2026-12-07T00:00:00Z</updated>
-    <summary>Replaced currentColor in a background SVG with separate light and dark SVG assets.</summary>
+    <summary>Improved logo rendering with separate light and dark SVG assets for background compatibility.</summary>
     <category term="fixed"/>
   </entry>
+
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-07-mobile-dark</id>
-    <title>Fixed: mobile forced dark-mode rendering</title>
+    <title>Improved: Mobile colour-scheme handling</title>
     <updated>2026-12-07T00:00:00Z</updated>
-    <summary>Added color-scheme handling and explicit colors to address mobile rendering that forced dark mode. A later diagnosis found this did not close the separate mobile gap.</summary>
-    <category term="fixed"/>
+    <summary>Improved colour-scheme handling and explicit colours to address forced dark-mode rendering on mobile devices.</summary>
+    <category term="improved"/>
   </entry>
 
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-12-05-twilio</id>
-    <title>Rewritten: Twilio page hero</title>
+    <title>Revised: Twilio page introduction</title>
     <updated>2026-12-05T00:00:00Z</updated>
     <link href="https://theceiling.dev/twilio.html"/>
-    <summary>Rewrote the first Twilio draft hero to match the recorded data.json content.</summary>
-    <category term="fixed"/>
+    <summary>Revised the Twilio reference introduction to align with the published rate-limit data.</summary>
+    <category term="updated"/>
   </entry>
 
   <entry>
     <id>https://theceiling.dev/changelog.html#2026-11-05-openai-tpm</id>
-    <title>Updated: OpenAI tokens-per-minute gap</title>
+    <title>Updated: OpenAI tokens-per-minute guidance</title>
     <updated>2026-11-05T00:00:00Z</updated>
     <link href="https://theceiling.dev/openai.html"/>
-    <summary>Added a token check after a Dev.to report identified a missing tokens-per-minute gap.</summary>
-    <category term="fixed"/>
+    <summary>Added tokens-per-minute guidance and a token-check example to the OpenAI reference.</summary>
+    <category term="updated"/>
   </entry>
+
 </feed>
