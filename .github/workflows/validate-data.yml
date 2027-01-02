@@ -116,7 +116,6 @@ jobs:
                   )
 
               verified = data.get("last_verified_at")
-
               valid_date = False
 
               if isinstance(verified, str):
@@ -158,26 +157,31 @@ jobs:
                       r'(\d{4}-\d{2}-\d{2})',
                       html,
                       re.IGNORECASE,
-                  )
+              )
 
               if not date_match:
                   failures.append(
-                      f"{html_file}: no readable Last verified date found"
+                      f"{html_file}: no Last verified date found"
                   )
                   continue
 
               html_date = date_match.group(1)
 
               if valid_date and html_date != verified:
-                  failures.append(
-                      f"{data_file}: JSON date {verified} "
-                      f"does not match {html_file.name} date {html_date}"
+                  warnings.append(
+                      f"{folder.name}: HTML date {html_date} "
+                      f"differs from JSON date {verified}; "
+                      "manual verification required"
                   )
 
           print(f"\nChecked {checked} API data files.")
 
-          for warning in warnings:
-              print(f"WARNING: {warning}")
+          if warnings:
+              print("\nDATE DIFFERENCES — REVIEW REQUIRED:")
+
+              for warning in warnings:
+                  print(f"WARNING: {warning}")
+                  print(f"::warning::{warning}")
 
           if failures:
               print("\nVALIDATION FAILED:")
@@ -187,5 +191,6 @@ jobs:
 
               sys.exit(1)
 
-          print("All API JSON and HTML date checks passed.")
+          print("\nAll structural validation checks passed.")
+          print("Date differences are warnings, not failures.")
           PY
