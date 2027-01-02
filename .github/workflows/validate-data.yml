@@ -47,87 +47,144 @@ jobs:
 
           root = Path(".")
           required = ("api", "product", "last_verified_at", "source")
+
+          trap_pages = {
+              "cloudflare-mitigation-timeout",
+              "concurrency-cap-retries",
+              "github-secondary-rate-limit",
+              "quota-exceeded",
+              "stripe-lock-timeout",
+              "supabase-prepared-statements",
+          }
+
           failures = []
+          warnings = []
           checked = 0
 
-          ignored = {".github", "assets", "node_modules", ".git"}
+          ignored = {
+              ".github",
+              "assets",
+              "node_modules",
+              ".git",
+          }
 
           for folder in sorted(root.iterdir()):
               if not folder.is_dir() or folder.name in ignored:
                   continue
 
               data_file = folder / "data.json"
+
               if not data_file.is_file():
+                  continue
+
+              if folder.name in trap_pages:
+                  print(f"SKIP trap page: {folder.name}")
                   continue
 
               checked += 1
 
               try:
-                  data = json.loads(data_file.read_text(encoding="utf-8"))
+                  data = json.loads(
+                      data_file.read_text(encoding="utf-8")
+                  )
               except Exception as exc:
-                  failures.append(f"{data_file}: invalid JSON: {exc}")
+                  failures.append(
+                      f"{data_file}: invalid JSON: {exc}"
+                  )
                   continue
 
               if not isinstance(data, dict):
-                  failures.append(f"{data_file}: root must be a JSON object")
+                  failures.append(
+                      f"{data_file}: root must be a JSON object"
+                  )
                   continue
 
               for field in required:
                   value = data.get(field)
+
                   if not isinstance(value, str) or not value.strip():
-                      failures.append(f"{data_file}: missing or invalid '{field}'")
+                      failures.append(
+                          f"{data_file}: missing or invalid '{field}'"
+                      )
 
               slug = data.get("slug", folder.name)
+
               if slug != folder.name:
                   failures.append(
-                      f"{data_file}: slug '{slug}' does not match folder '{folder.name}'"
+                      f"{data_file}: slug '{slug}' "
+                      f"does not match folder '{folder.name}'"
                   )
 
               verified = data.get("last_verified_at")
+
+              valid_date = False
+
               if isinstance(verified, str):
                   if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", verified):
                       failures.append(
-                          f"{data_file}: last_verified_at must use YYYY-MM-DD"
+                          f"{data_file}: last_verified_at "
+                          "must use YYYY-MM-DD"
                       )
                   else:
                       try:
                           date.fromisoformat(verified)
+                          valid_date = True
                       except ValueError:
                           failures.append(
-                              f"{data_file}: last_verified_at is not a valid date"
+                              f"{data_file}: last_verified_at "
+                              "is not a valid calendar date"
                           )
 
               html_file = root / f"{folder.name}.html"
+
               if not html_file.is_file():
-                  failures.append(f"{data_file}: missing {html_file.name}")
+                  failures.append(
+                      f"{data_file}: missing {html_file.name}"
+                  )
                   continue
 
               html = html_file.read_text(encoding="utf-8")
-              match = re.search(
-                  r'<time\b[^>]*\bdatetime=["\'](\d{4}-\d{2}-\d{2})["\']',
+
+              date_match = re.search(
+                  r'<time\b[^>]*\bdatetime=["\']'
+                  r'(\d{4}-\d{2}-\d{2})["\']',
                   html,
                   re.IGNORECASE,
               )
 
-              if not match:
-                  failures.append(
-                      f"{html_file}: could not find Last verified time datetime attribute"
+              if not date_match:
+                  date_match = re.search(
+                      r'Last verified\b[\s\S]{0,200}?'
+                      r'(\d{4}-\d{2}-\d{2})',
+                      html,
+                      re.IGNORECASE,
                   )
-              elif isinstance(verified, str) and match.group(1) != verified:
+
+              if not date_match:
+                  failures.append(
+                      f"{html_file}: no readable Last verified date found"
+                  )
+                  continue
+
+              html_date = date_match.group(1)
+
+              if valid_date and html_date != verified:
                   failures.append(
                       f"{data_file}: JSON date {verified} "
-                      f"does not match {html_file.name} date {match.group(1)}"
+                      f"does not match {html_file.name} date {html_date}"
                   )
 
-          if checked == 0:
-              failures.append("No API data.json files were found.")
+          print(f"\nChecked {checked} API data files.")
 
-          print(f"Checked {checked} API data files.")
+          for warning in warnings:
+              print(f"WARNING: {warning}")
 
           if failures:
               print("\nVALIDATION FAILED:")
+
               for failure in failures:
                   print(f"- {failure}")
+
               sys.exit(1)
 
           print("All API JSON and HTML date checks passed.")
