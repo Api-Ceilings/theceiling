@@ -104,6 +104,7 @@ Content-Type: application/json
 
 <h2>Retry logic that branches on reason</h2>
 <p class="answer">Pause new requests for at least the Retry-After duration, then retry the failed request. If another 429 or 529 arrives, increase the delay with exponential backoff and jitter. Set a retry limit. Never retry a 429 with <code>public_api_request_blocked</code>. A shared queue is preferable to independent worker retry loops, which can create another traffic spike when they all wake up together.</p>
+<p>For a general guide to understanding HTTP 429 responses, quota exhaustion, and safe retry behaviour, see <a href="quota-exceeded.html">the quota-exceeded guide</a>.</p>
 <pre><code>async function notionRequest(url, options = {}, attempt = 0) {
   const response = await fetch(url, options);
 
@@ -151,7 +152,8 @@ Content-Type: application/json
 <footer>
 <p><a href="index.html">← All APIs</a> · <a href="notion/data.json">data.json</a></p>
 <p class="footer-note">Last verified 2026-12-31 · Every number dated · Every error shape verbatim</p>
-<p><a href="about.html">About</a></p>\n</footer>
+<p><a href="about.html">About</a></p>
+</footer>
 </main>
 <script src="assets/ceiling.js" defer></script>
 </body>
